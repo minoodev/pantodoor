@@ -22,7 +22,7 @@ export type Difficulty = 1 | 2 | 3;
 
 export type GameMode = 'pantomime' | 'dowr';
 
-export type DowrSubMode = 'classic_teams' | 'circle_pass' | 'bomb_rush';
+export type DowrSubMode = 'classic_teams' | 'dowr_plus';
 
 export type TabRoute = 'home' | 'pantomime' | 'dowr' | 'words' | 'settings';
 

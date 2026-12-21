@@ -8,9 +8,8 @@ enum class GameMode {
 }
 
 enum class DowrSubMode(val titleFa: String, val subtitleFa: String) {
-    CLASSIC_TEAMS("تیم‌های ۲ نفره (کلاسیک)", "تا ۵ تیم دونفره؛ برنده بیشترین حدس در کمترین زمان"),
-    CIRCLE_PASS("حلقه دورهمی (نفر به نفر)", "چرخش گوشی بین ۲ تا ۱۰ نفر روی صندلی‌های میز"),
-    BOMB_RUSH("رقابت سریع (بمب زمانی)", "کلمه را سریع توضیح بده و قبل از پایان زمان رد کن")
+    CLASSIC_TEAMS("دُور کلاسیک", "تیم‌های دونفره؛ کرنومتر از صفر می‌شمارد و کمترین زمان کل برنده است"),
+    DOWR_PLUS("دُور پلاس", "یک زمان ۶۰ تا ۱۲۰ ثانیه‌ای برای یک تیم؛ بیشترین کلمه برنده است")
 }
 
 enum class AdNetworkId(val titleFa: String, val descFa: String) {
@@ -72,12 +71,12 @@ data class GameConfig(
     val mode: GameMode,
     val dowrSubMode: DowrSubMode = DowrSubMode.CLASSIC_TEAMS,
     val rounds: Int = 3,
-    val turnDurationSec: Int = 90,
+    val turnDurationSec: Int = 60,
     val selectedCategories: Set<String> = emptySet(),
     val difficulties: Set<Int> = setOf(1, 2, 3),
     val speedRound: Boolean = false,
-    val foulPenalty: Int = 1,
-    val maxSkipsPerTurn: Int = 2,
+    val foulPenalty: Int = 1, // In CLASSIC_TEAMS Dowr, seconds penalty (5, 10, 15). Otherwise points penalty.
+    val maxSkipsPerTurn: Int = 3,
     val threeCardChoice: Boolean = true,
     val showForbiddenWords: Boolean = true,
     val avoidRepeats: Boolean = true,

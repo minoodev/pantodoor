@@ -1,4 +1,14 @@
-import {Plus, RotateCcw, Search, Trash2, X} from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  Lock,
+  PlusCircle,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Trash2,
+} from 'lucide-react';
 import {useMemo, useState} from 'react';
 import {CATEGORIES, CATEGORY_MAP, DIFFICULTY_LABELS} from '../data/categories';
 import {
@@ -6,6 +16,7 @@ import {
   formatFaNumber,
   getAllWords,
   getCategoryCounts,
+  loadCustomWords,
   loadSeenWordIds,
   resetSeenWords,
   saveCustomWord,
@@ -22,20 +33,16 @@ interface WordBankViewProps {
 
 export function WordBankView({adConfig, onOpenAdSettings, onToast}: WordBankViewProps) {
   const [refreshKey, setRefreshKey] = useState(0);
-  const [search, setSearch] = useState('');
-  const [activeCat, setActiveCat] = useState<CategoryId | 'all' | 'custom'>('all');
-  const [diffFilter, setDiffFilter] = useState<Difficulty | 0>(0);
-  const [showAddModal, setShowAddModal] = useState(false);
-
   const [newText, setNewText] = useState('');
   const [newCat, setNewCat] = useState<CategoryId>('general');
   const [newDiff, setNewDiff] = useState<Difficulty>(1);
   const [newForbidden, setNewForbidden] = useState('');
-  const [visibleLimit, setVisibleLimit] = useState(60);
+  // Hidden by default when passing the phone around so players don't spoil custom words
+  const [showCustomList, setShowCustomList] = useState(false);
 
-  const allWords = useMemo(() => {
+  const totalCount = useMemo(() => {
     void refreshKey;
-    return getAllWords();
+    return getAllWords().length;
   }, [refreshKey]);
 
   const counts = useMemo(() => {
@@ -43,245 +50,393 @@ export function WordBankView({adConfig, onOpenAdSettings, onToast}: WordBankView
     return getCategoryCounts();
   }, [refreshKey]);
 
+  const customWords = useMemo(() => {
+    void refreshKey;
+    return loadCustomWords();
+  }, [refreshKey]);
+
   const seenCount = useMemo(() => {
     void refreshKey;
     return loadSeenWordIds().size;
   }, [refreshKey]);
 
-  const filteredWords = useMemo(() => {
-    const q = search.trim();
-    return allWords.filter((w) => {
-      if (activeCat === 'custom' && !w.isCustom) return false;
-      if (activeCat !== 'all' && activeCat !== 'custom' && w.category !== activeCat) return false;
-      if (diffFilter !== 0 && w.difficulty !== diffFilter) return false;
-      if (q && !w.text.includes(q)) return false;
-      return true;
-    });
-  }, [allWords, activeCat, diffFilter, search]);
+  const selectedCatMeta = CATEGORY_MAP[newCat];
+  const parsedForbidden = newForbidden
+    .split(/[،,]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 
   const handleAddWord = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = newText.trim();
     if (!cleaned) return;
-    const forbidden = newForbidden
-      .split(/[،,]/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    saveCustomWord(cleaned, newCat, newDiff, forbidden);
+    saveCustomWord(cleaned, newCat, newDiff, parsedForbidden);
     setNewText('');
     setNewForbidden('');
-    setShowAddModal(false);
     setRefreshKey((k) => k + 1);
-    onToast(`کلمه «${cleaned}» به بانک کلمات اضافه شد.`);
+    onToast(`کلمه «${cleaned}» با موفقیت داخل صندوقچه اضافه شد!`);
   };
 
   const handleDelete = (id: string) => {
     deleteCustomWord(id);
     setRefreshKey((k) => k + 1);
-    onToast('کلمه دلخواه حذف شد.');
+    onToast('کلمه دلخواه شما حذف شد.');
   };
 
   const handleResetSeen = () => {
     resetSeenWords();
     setRefreshKey((k) => k + 1);
-    onToast('فهرست کلمات دیده‌شده بازنشانی شد.');
+    onToast('صندوقچه کلمات بازنشانی شد؛ همه کلمات دوباره در بازی می‌آیند!');
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-28 md:pb-14 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <div>
-          <p className="text-xs font-medium text-[#1E3085] dark:text-[#748FFC] tabular-nums">
-            {formatFaNumber(allWords.length)} کلمه و چالش فعال · {formatFaNumber(seenCount)} دیده‌شده
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl text-slate-900 dark:text-white mt-0.5">
-            بانک کلمات آفلاین
-          </h1>
-        </div>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-28 md:pb-14 space-y-6">
+      {/* Locked Vault Hero Banner */}
+      <section className="game-card bg-gradient-to-l from-[#2AD883] via-[#12B066] to-[#0D9458] border-[#99F0C6] border-b-[#086E40] text-white p-6 sm:p-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-start gap-4 max-w-2xl">
+            <span className="w-16 h-16 rounded-3xl bg-white/20 flex items-center justify-center shrink-0 animate-float-slow">
+              <Lock className="w-8 h-8 text-[#FFF3B0]" />
+            </span>
+            <div className="space-y-1.5">
+              <p className="text-xs font-bold text-[#FFF3B0] inline-flex items-center gap-1">
+                <ShieldCheck className="w-4 h-4" />
+                <span>محافظت‌شده برای حفظ هیجان بازی</span>
+              </p>
+              <h1 className="font-display text-3xl sm:text-4xl drop-shadow">
+                استودیوی افزودن کلمه
+              </h1>
+              <p className="text-xs sm:text-sm text-white/95 leading-relaxed font-medium">
+                کلمات اصلی بازی کاملاً <strong>قفل و مخفی</strong> هستند تا هیچ بازیکنی آن‌ها را نبیند و بازی لو نرود. اینجا می‌توانید کلمات اختصاصی خودتان را بسازید و به قرعه‌کشی بازی اضافه کنید!
+              </p>
+            </div>
+          </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+          <div className="grid grid-cols-3 gap-2.5 bg-white/15 rounded-2xl p-3 text-center shrink-0 min-w-[240px]">
+            <div>
+              <p className="font-display text-2xl sm:text-3xl tabular-nums text-[#FFF3B0]">
+                {formatFaNumber(totalCount)}
+              </p>
+              <p className="text-[11px] font-bold text-white/90">کل مخفی</p>
+            </div>
+            <div>
+              <p className="font-display text-2xl sm:text-3xl tabular-nums">
+                {formatFaNumber(customWords.length)}
+              </p>
+              <p className="text-[11px] font-bold text-white/90">کلمات من</p>
+            </div>
+            <div>
+              <p className="font-display text-2xl sm:text-3xl tabular-nums">
+                {formatFaNumber(seenCount)}
+              </p>
+              <p className="text-[11px] font-bold text-white/90">بازی‌شده</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Creator Studio: Form + Live Game Card Preview */}
+      <section className="grid lg:grid-cols-12 gap-5 items-stretch">
+        <form
+          onSubmit={handleAddWord}
+          className="lg:col-span-7 game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#1F7AE0] p-5 sm:p-6 space-y-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-2xl text-[#162238] dark:text-white inline-flex items-center gap-2">
+              <PlusCircle className="w-6 h-6 text-[#12B066]" />
+              <span>ساخت کارت کلمه جدید</span>
+            </h2>
+            <span className="text-[11px] font-bold text-[#12B066] inline-flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5" />
+              ذخیره آفلاین
+            </span>
+          </div>
+
+          <label className="block space-y-1.5">
+            <span className="text-xs font-extrabold text-[#4E6180] dark:text-slate-300">
+              متن کلمه یا عبارت چالشی
+            </span>
+            <input
+              type="text"
+              required
+              value={newText}
+              onChange={(e) => setNewText(e.target.value)}
+              placeholder="مثلاً: قورمه‌سبزی با ته‌دیگ برشته"
+              maxLength={60}
+              className="w-full min-h-[50px] rounded-2xl border-2 border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33] px-4 text-base font-bold text-[#162238] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#12B066]"
+            />
+          </label>
+
+          {/* Category Quick Grid */}
+          <div className="space-y-2">
+            <span className="text-xs font-extrabold text-[#4E6180] dark:text-slate-300 block">
+              انتخاب دسته‌بندی کارت
+            </span>
+            <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1">
+              {CATEGORIES.map((cat) => {
+                const active = newCat === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setNewCat(cat.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border-2 transition-all cursor-pointer ${
+                      active
+                        ? 'text-white border-transparent shadow-sm scale-[1.03]'
+                        : 'bg-[#F7FAFF] dark:bg-[#141D33] text-[#4E6180] dark:text-slate-300 border-[#D5E6FA] dark:border-[#2C3E66]'
+                    }`}
+                    style={active ? {backgroundColor: cat.accent} : undefined}
+                  >
+                    <CategoryIcon id={cat.id} className="w-3.5 h-3.5" />
+                    <span>{cat.shortTitle}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Difficulty Stars */}
+          <div className="space-y-2">
+            <span className="text-xs font-extrabold text-[#4E6180] dark:text-slate-300 block">
+              سطح دشواری (تعداد ستاره)
+            </span>
+            <div className="grid grid-cols-3 gap-2.5">
+              {([1, 2, 3] as Difficulty[]).map((d) => {
+                const active = newDiff === d;
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setNewDiff(d)}
+                    className={`game-btn min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-xs font-extrabold cursor-pointer ${
+                      active
+                        ? d === 1
+                          ? 'game-btn-green'
+                          : d === 2
+                          ? 'game-btn-yellow'
+                          : 'game-btn-red'
+                        : 'game-btn-slate'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-0.5">
+                      {Array.from({length: d}).map((_, idx) => (
+                        <Star key={idx} className="w-3.5 h-3.5 fill-current" />
+                      ))}
+                    </span>
+                    <span>{DIFFICULTY_LABELS[d]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <label className="block space-y-1.5">
+            <span className="text-xs font-extrabold text-[#4E6180] dark:text-slate-300">
+              کلمات ممنوعه برای دُور (اختیاری، با ویرگول جدا کنید)
+            </span>
+            <input
+              type="text"
+              value={newForbidden}
+              onChange={(e) => setNewForbidden(e.target.value)}
+              placeholder="مثلاً: برنج، سبزی، لوبیا، دیگ"
+              className="w-full min-h-[46px] rounded-2xl border-2 border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33] px-4 text-sm font-semibold text-[#162238] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F25F16]"
+            />
+          </label>
+
+          <button
+            type="submit"
+            className="game-btn game-btn-green w-full min-h-[54px] rounded-2xl font-display text-2xl flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <PlusCircle className="w-6 h-6" />
+            <span>اضافه کردن به صندوقچه بازی</span>
+          </button>
+        </form>
+
+        {/* Live Game Card Preview */}
+        <div className="lg:col-span-5 flex flex-col gap-4">
+          <div className="game-card flex-1 bg-gradient-to-br from-[#FFF9E8] to-[#FFFFFF] dark:from-[#1D2845] dark:to-[#19233D] border-[#FFE082] dark:border-[#4B4425] border-b-[#F5B100] p-6 flex flex-col items-center justify-center text-center gap-4">
+            <p className="text-[11px] font-extrabold text-[#A07200] dark:text-[#FFD447]">
+              پیش‌نمایش زنده کارت در بازی
+            </p>
+
+            <span
+              className="w-16 h-16 rounded-3xl flex items-center justify-center text-white shadow-md"
+              style={{backgroundColor: selectedCatMeta.accent}}
+            >
+              <CategoryIcon id={newCat} className="w-8 h-8" />
+            </span>
+
+            <div className="space-y-1">
+              <p className="text-xs font-bold" style={{color: selectedCatMeta.accent}}>
+                {selectedCatMeta.title}
+              </p>
+              <p
+                className="font-display text-3xl sm:text-4xl text-[#162238] dark:text-white break-words max-w-xs"
+                style={{textWrap: 'balance'}}
+              >
+                {newText.trim() || 'کلمه شما اینجا می‌درخشد'}
+              </p>
+            </div>
+
+            <div className="inline-flex items-center gap-1 text-[#F5B100]">
+              {Array.from({length: newDiff}).map((_, i) => (
+                <Star key={i} className="w-5 h-5 fill-[#FFD447] text-[#F5B100]" />
+              ))}
+              <span className="text-xs font-extrabold text-[#4E6180] dark:text-slate-300 mr-1">
+                {DIFFICULTY_LABELS[newDiff]}
+              </span>
+            </div>
+
+            {parsedForbidden.length > 0 && (
+              <div className="w-full rounded-2xl bg-[#FFF0EE] dark:bg-[#3A1E1E] border-2 border-[#FFBEB8] dark:border-[#6B3030] px-4 py-2.5">
+                <p className="text-[11px] font-extrabold text-[#D63636] dark:text-[#FF9191]">
+                  ممنوعه در دُور: {parsedForbidden.join(' · ')}
+                </p>
+              </div>
+            )}
+          </div>
+
           {seenCount > 0 && (
             <button
               type="button"
               onClick={handleResetSeen}
-              className="min-h-[42px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-[#1E2538] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="game-btn game-btn-blue w-full min-h-[50px] rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>بازنشانی دیده‌شده‌ها</span>
+              <RotateCcw className="w-4 h-4" />
+              <span>بازنشانی {formatFaNumber(seenCount)} کلمه بازی‌شده</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="min-h-[42px] px-4 rounded-xl bg-[#1E3085] dark:bg-[#3B5BDB] text-white text-xs sm:text-sm font-semibold hover:bg-[#18266B] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span>افزودن کلمه</span>
-          </button>
         </div>
-      </div>
+      </section>
 
-      {/* Search & Filters */}
-      <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row gap-2.5">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setVisibleLimit(60);
-              }}
-              placeholder="جستجو بین بیش از ۱۰٬۰۰۰ کلمه، فیلم و ضرب‌المثل..."
-              className="w-full min-h-[46px] rounded-xl bg-white dark:bg-[#161B28] border border-slate-200 dark:border-slate-800 pr-10 pl-4 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]"
-            />
-          </div>
-
-          <select
-            value={diffFilter}
-            onChange={(e) => {
-              setDiffFilter(Number(e.target.value) as Difficulty | 0);
-              setVisibleLimit(60);
-            }}
-            className="min-h-[46px] rounded-xl bg-white dark:bg-[#161B28] border border-slate-200 dark:border-slate-800 px-3.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]"
-          >
-            <option value={0}>همه سطوح دشواری</option>
-            <option value={1}>ساده</option>
-            <option value={2}>متوسط</option>
-            <option value={3}>سخت</option>
-          </select>
-        </div>
-
-        {/* Category Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveCat('all');
-              setVisibleLimit(60);
-            }}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-              activeCat === 'all'
-                ? 'bg-[#1E3085] dark:bg-[#3B5BDB] text-white'
-                : 'bg-white dark:bg-[#161B28] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
-            }`}
-          >
-            همه ({formatFaNumber(allWords.length)})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveCat('custom');
-              setVisibleLimit(60);
-            }}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-              activeCat === 'custom'
-                ? 'bg-[#E8590C] text-white'
-                : 'bg-white dark:bg-[#161B28] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
-            }`}
-          >
-            کلمات من ({formatFaNumber(allWords.filter((w) => w.isCustom).length)})
-          </button>
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => {
-                setActiveCat(cat.id);
-                setVisibleLimit(60);
-              }}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                activeCat === cat.id
-                  ? 'text-white'
-                  : 'bg-white dark:bg-[#161B28] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
-              }`}
-              style={activeCat === cat.id ? {backgroundColor: cat.accent} : undefined}
-            >
-              {cat.shortTitle} ({formatFaNumber(counts[cat.id] || 0)})
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Word List */}
-      <section className="rounded-2xl bg-white dark:bg-[#161B28] border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span className="tabular-nums">
-            {formatFaNumber(filteredWords.length)} نتیجه یافت شد
-          </span>
-          <span>مناسب پانتومیم و دُور</span>
-        </div>
-
-        {filteredWords.length === 0 ? (
-          <div className="p-10 text-center space-y-2">
-            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-              کلمه‌ای با این فیلتر پیدا نشد
+      {/* User's Own Custom Words (Hidden by default for privacy) */}
+      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] overflow-hidden">
+        <div className="px-5 py-4 border-b-2 border-[#EDF5FF] dark:border-[#243252] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-2xl text-[#162238] dark:text-white">
+              کلمات دلخواه من ({formatFaNumber(customWords.length)})
+            </h2>
+            <p className="text-xs text-[#5C7194] dark:text-slate-400">
+              فقط کلماتی که خودتان اضافه کرده‌اید اینجا مدیریت می‌شوند
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              می‌توانید عبارت جستجو را تغییر دهید یا کلمه دلخواه خودتان را اضافه کنید.
+          </div>
+          {customWords.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowCustomList((v) => !v)}
+              className="game-btn game-btn-slate px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer min-h-[40px]"
+            >
+              {showCustomList ? (
+                <>
+                  <EyeOff className="w-4 h-4" />
+                  <span>مخفی کردن قبل از پاس گوشی</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="w-4 h-4" />
+                  <span>نمایش کلمات من</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+
+        {customWords.length === 0 ? (
+          <div className="p-8 text-center space-y-1.5">
+            <p className="text-sm font-extrabold text-[#253654] dark:text-slate-200">
+              هنوز کلمه دلخواهی اضافه نکرده‌اید
+            </p>
+            <p className="text-xs text-[#5C7194] dark:text-slate-400">
+              از فرم بالا کلمات طنز فامیلی یا خاطرات گروهتان را وارد کنید تا وسط بازی سورپرایز شوند!
+            </p>
+          </div>
+        ) : !showCustomList ? (
+          <div className="p-8 text-center space-y-2 bg-[#F7FAFF] dark:bg-[#141D33]">
+            <Lock className="w-9 h-9 text-[#12B066] mx-auto" />
+            <p className="text-sm font-extrabold text-[#162238] dark:text-white tabular-nums">
+              {formatFaNumber(customWords.length)} کلمه اختصاصی شما محفوظ و مخفی است
+            </p>
+            <p className="text-xs text-[#5C7194] dark:text-slate-400">
+              برای مشاهده یا حذف آن‌ها، روی دکمه «نمایش کلمات من» بزنید.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {filteredWords.slice(0, visibleLimit).map((w) => {
+          <div className="divide-y divide-[#EDF5FF] dark:divide-[#243252]">
+            {customWords.map((w) => {
               const cat = CATEGORY_MAP[w.category];
               return (
                 <div
                   key={w.id}
-                  className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#1C2334]/60 transition-colors"
+                  className="px-5 py-3.5 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-white shrink-0"
+                      className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0"
                       style={{backgroundColor: cat.accent}}
                     >
                       <CategoryIcon id={w.category} className="w-4 h-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                      <p className="text-sm font-extrabold text-[#162238] dark:text-white truncate">
                         {w.text}
                       </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {cat.shortTitle}
-                        <span aria-hidden="true"> · </span>
-                        {DIFFICULTY_LABELS[w.difficulty]}
-                        {w.forbidden && w.forbidden.length > 0 && (
-                          <>
-                            <span aria-hidden="true"> · </span>
-                            <span className="truncate">ممنوعه: {w.forbidden.join('، ')}</span>
-                          </>
-                        )}
+                      <p className="text-[11px] font-semibold text-[#5C7194] dark:text-slate-400">
+                        {cat.shortTitle} · {DIFFICULTY_LABELS[w.difficulty]}
+                        {w.forbidden && w.forbidden.length > 0 && ` · ممنوعه: ${w.forbidden.join('، ')}`}
                       </p>
                     </div>
                   </div>
-                  {w.isCustom && (
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(w.id)}
-                      className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-[#E03131] cursor-pointer shrink-0"
-                      aria-label="حذف کلمه"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(w.id)}
+                    className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#E03A3A] hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer shrink-0"
+                    aria-label="حذف کلمه"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
               );
             })}
           </div>
         )}
+      </section>
 
-        {filteredWords.length > visibleLimit && (
-          <div className="p-4 border-t border-slate-100 dark:border-slate-800 text-center">
-            <button
-              type="button"
-              onClick={() => setVisibleLimit((v) => v + 60)}
-              className="min-h-[42px] px-6 rounded-xl bg-slate-100 dark:bg-[#232B3E] text-slate-800 dark:text-white text-sm font-semibold hover:bg-slate-200 dark:hover:bg-[#2E3850] cursor-pointer"
+      {/* Locked Category Vault Grid (Counts ONLY — zero built-in words exposed) */}
+      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-2xl text-[#162238] dark:text-white inline-flex items-center gap-2">
+            <Lock className="w-5 h-5 text-[#1F7AE0]" />
+            <span>موجودی قفل‌شده دسته‌بندی‌ها</span>
+          </h2>
+          <span className="text-xs font-extrabold text-[#5C7194] dark:text-slate-400 tabular-nums">
+            {formatFaNumber(CATEGORIES.length)} موضوع
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+          {CATEGORIES.map((cat) => (
+            <div
+              key={cat.id}
+              className="flex items-center gap-2.5 p-3 rounded-2xl border-2 border-[#E3EEFA] dark:border-[#243252] bg-[#F7FAFF] dark:bg-[#141D33]"
             >
-              نمایش ۶۰ کلمه بیشتر ({formatFaNumber(filteredWords.length - visibleLimit)} باقی‌مانده)
-            </button>
-          </div>
-        )}
+              <span
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white"
+                style={{backgroundColor: cat.accent}}
+              >
+                <CategoryIcon id={cat.id} className="w-4 h-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs sm:text-sm font-extrabold text-[#162238] dark:text-white truncate">
+                  {cat.shortTitle}
+                </p>
+                <p className="text-[11px] font-semibold text-[#5C7194] dark:text-slate-400 tabular-nums inline-flex items-center gap-1">
+                  <Lock className="w-3 h-3" />
+                  {formatFaNumber(counts[cat.id] || 0)} کلمه
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
 
       <AdBannerSlot
@@ -289,104 +444,6 @@ export function WordBankView({adConfig, onOpenAdSettings, onToast}: WordBankView
         placement="words_bottom"
         onOpenAdSettings={onOpenAdSettings}
       />
-
-      {/* Add Custom Word Modal */}
-      {showAddModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setShowAddModal(false)}
-        >
-          <form
-            onSubmit={handleAddWord}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#161B28] border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-xl animate-card-pop"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                افزودن کلمه جدید
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                متن کلمه یا عبارت
-              </span>
-              <input
-                type="text"
-                required
-                value={newText}
-                onChange={(e) => setNewText(e.target.value)}
-                placeholder="مثلاً: قورمه‌سبزی با ته‌دیگ"
-                maxLength={60}
-                className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]"
-              />
-            </label>
-
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  دسته‌بندی
-                </span>
-                <select
-                  value={newCat}
-                  onChange={(e) => setNewCat(e.target.value as CategoryId)}
-                  className="w-full min-h-[44px] rounded-xl bg-slate-100 dark:bg-[#1F2638] px-3 text-sm text-slate-900 dark:text-white"
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.shortTitle}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  سطح دشواری
-                </span>
-                <select
-                  value={newDiff}
-                  onChange={(e) => setNewDiff(Number(e.target.value) as Difficulty)}
-                  className="w-full min-h-[44px] rounded-xl bg-slate-100 dark:bg-[#1F2638] px-3 text-sm text-slate-900 dark:text-white"
-                >
-                  <option value={1}>ساده</option>
-                  <option value={2}>متوسط</option>
-                  <option value={3}>سخت</option>
-                </select>
-              </label>
-            </div>
-
-            <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                کلمات ممنوعه برای دُور (اختیاری، با ویرگول جدا کنید)
-              </span>
-              <input
-                type="text"
-                value={newForbidden}
-                onChange={(e) => setNewForbidden(e.target.value)}
-                placeholder="مثلاً: برنج، سبزی، لوبیا"
-                className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]"
-              />
-            </label>
-
-            <button
-              type="submit"
-              className="w-full min-h-[46px] rounded-xl bg-[#1E3085] dark:bg-[#3B5BDB] text-white text-sm font-bold cursor-pointer"
-            >
-              ذخیره در بانک کلمات
-            </button>
-          </form>
-        </div>
-      )}
     </div>
   );
 }

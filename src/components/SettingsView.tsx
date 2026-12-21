@@ -123,12 +123,12 @@ window.PantomDowrAds = {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-28 md:pb-14 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+      <div className="game-card bg-gradient-to-l from-[#359EFF] to-[#1F7AE0] border-[#8ECBFF] border-b-[#1355A3] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <p className="text-xs font-bold text-[#FFF3B0]">
             پکیج اندروید: <span className="font-mono">{PACKAGE_NAME}</span>
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl text-slate-900 dark:text-white mt-0.5">
+          <h1 className="font-display text-3xl sm:text-4xl drop-shadow mt-0.5">
             تنظیمات، اعلان و تبلیغات
           </h1>
         </div>
@@ -136,7 +136,7 @@ window.PantomDowrAds = {
           <a
             href="/pantomdoor-android-kotlin.zip"
             download="pantomdoor-android-kotlin.zip"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0CA678] hover:bg-[#099268] text-white font-semibold px-4 py-2.5 text-sm min-h-[44px] whitespace-nowrap shrink-0 transition-colors"
+            className="game-btn game-btn-green inline-flex items-center justify-center gap-2 rounded-2xl font-extrabold px-4 py-2.5 text-sm min-h-[48px] whitespace-nowrap shrink-0"
           >
             <Download className="w-4 h-4 shrink-0" />
             <span>دانلود سورس Kotlin و GitHub Action</span>
@@ -146,8 +146,8 @@ window.PantomDowrAds = {
       </div>
 
       {/* Appearance & Audio */}
-      <section className="rounded-2xl bg-white dark:bg-[#161B28] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
-        <h2 className="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
+      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] p-5 sm:p-6 space-y-4">
+        <h2 className="font-display text-2xl text-[#162238] dark:text-white inline-flex items-center gap-2">
           <Volume2 className="w-5 h-5 text-[#1E3085] dark:text-[#748FFC]" />
           <span>ظاهر، صدا و رفتار بازی</span>
         </h2>
@@ -215,10 +215,10 @@ window.PantomDowrAds = {
       </section>
 
       {/* Active Push / Local Notifications */}
-      <section className="rounded-2xl bg-white dark:bg-[#161B28] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
+      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
+            <h2 className="font-display text-2xl text-[#162238] dark:text-white inline-flex items-center gap-2">
               <Bell className="w-5 h-5 text-[#E8590C]" />
               <span>اعلان‌ها و یادآورهای فعال (نوتیفیکیشن)</span>
             </h2>
@@ -238,7 +238,7 @@ window.PantomDowrAds = {
           <button
             type="button"
             onClick={() => void handleRequestNotif()}
-            className="min-h-[42px] px-4 rounded-xl bg-[#E8590C] text-white text-xs sm:text-sm font-semibold hover:bg-[#D9480F] cursor-pointer whitespace-nowrap"
+            className="game-btn game-btn-orange min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap"
           >
             {notifPerm === 'granted' ? 'مجوز فعال است' : 'فعال‌سازی اعلان'}
           </button>
@@ -380,10 +380,10 @@ window.PantomDowrAds = {
       </section>
 
       {/* Banner Ads & Android Store Configuration */}
-      <section className="rounded-2xl bg-white dark:bg-[#161B28] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
+      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
+            <h2 className="font-display text-2xl text-[#162238] dark:text-white inline-flex items-center gap-2">
               <Megaphone className="w-5 h-5 text-[#1E3085] dark:text-[#748FFC]" />
               <span>مدیریت تبلیغات بنری (تپسل، ادوری، یکتانت، AdMob، بازار)</span>
             </h2>

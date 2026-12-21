@@ -1,4 +1,4 @@
-import {Check, Minus, Play, Plus, Trash2, Users} from 'lucide-react';
+import {Check, Lock, Minus, Play, Plus, Theater, Trash2, Users} from 'lucide-react';
 import {useMemo, useState} from 'react';
 import {CATEGORIES, DEFAULT_TEAM_NAMES, DIFFICULTY_LABELS, TEAM_COLORS} from '../data/categories';
 import {formatFaNumber, getCategoryCounts} from '../data/wordBank';
@@ -69,7 +69,9 @@ export function PantomimeSetupView({
   const toggleDifficulty = (d: Difficulty) => {
     setDifficulties((prev) => {
       if (prev.includes(d) && prev.length === 1) return prev;
-      return prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d].sort() as Difficulty[];
+      return prev.includes(d)
+        ? prev.filter((x) => x !== d)
+        : ([...prev, d].sort() as Difficulty[]);
     });
   };
 
@@ -114,33 +116,39 @@ export function PantomimeSetupView({
   const selectedWordsTotal = selectedCategories.reduce((sum, id) => sum + (counts[id] || 0), 0);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-28 md:pb-14 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <div>
-          <p className="text-xs font-medium text-[#1E3085] dark:text-[#748FFC]">
-            حالت بازی ادابازی · ۲ تا ۵ تیم
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-28 md:pb-14 space-y-6">
+      {/* Playful Banner */}
+      <div className="game-card bg-gradient-to-l from-[#9176FF] to-[#6D4EF2] border-[#C9BEFF] border-b-[#4B30BA] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-xs font-bold text-[#FFF3B0] inline-flex items-center gap-1.5">
+            <Theater className="w-4 h-4" />
+            <span>حالت ادابازی · ۲ تا ۵ تیم · بدون صحبت</span>
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl text-slate-900 dark:text-white mt-0.5">
-            تنظیمات پانتومیم
-          </h1>
+          <h1 className="font-display text-3xl sm:text-4xl drop-shadow">تنظیمات پانتومیم</h1>
+          <p className="text-xs sm:text-sm text-white/95 font-medium">
+            فقط با حرکت دست و صورت اجرا کن و از صندوقچه مخفی کلمه بگیر!
+          </p>
         </div>
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums">
-          {formatFaNumber(selectedWordsTotal)} کلمه آماده بازی در {formatFaNumber(selectedCategories.length)} دسته
-        </p>
+        <div className="bg-white/20 rounded-2xl px-4 py-2.5 text-center shrink-0">
+          <p className="font-display text-2xl tabular-nums">{formatFaNumber(selectedWordsTotal)}</p>
+          <p className="text-[11px] font-bold text-[#FFF3B0] tabular-nums">
+            کلمه قفل‌شده آماده
+          </p>
+        </div>
       </div>
 
       {/* Teams Setup */}
-      <section className="rounded-2xl bg-white dark:bg-[#161B28] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
-            <Users className="w-5 h-5 text-[#1E3085] dark:text-[#748FFC]" />
-            <span>تیم‌های مسابقه ({formatFaNumber(teams.length)} از ۵)</span>
+          <h2 className="font-display text-2xl text-[#162238] dark:text-white inline-flex items-center gap-2">
+            <Users className="w-6 h-6 text-[#6D4EF2]" />
+            <span>تیم‌ها ({formatFaNumber(teams.length)} از ۵)</span>
           </h2>
           <button
             type="button"
             onClick={addTeam}
             disabled={teams.length >= 5}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#21283B] text-slate-800 dark:text-slate-100 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-[#2A334B] disabled:opacity-40 cursor-pointer whitespace-nowrap min-h-[40px]"
+            className="game-btn game-btn-yellow inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold disabled:opacity-45 cursor-pointer whitespace-nowrap min-h-[42px]"
           >
             <Plus className="w-4 h-4" />
             <span>افزودن تیم</span>
@@ -151,10 +159,11 @@ export function PantomimeSetupView({
           {teams.map((team, idx) => (
             <div
               key={team.id}
-              className="flex items-center gap-2.5 rounded-xl bg-slate-50 dark:bg-[#1C2334] px-3 py-2"
+              className="flex items-center gap-2.5 rounded-2xl border-2 bg-[#F7FAFF] dark:bg-[#141D33] px-3 py-2"
+              style={{borderColor: `${team.color}55`}}
             >
               <span
-                className="w-4 h-4 rounded-full shrink-0"
+                className="w-5 h-5 rounded-full shrink-0 border-2 border-white dark:border-[#19233D] shadow-sm"
                 style={{backgroundColor: team.color}}
                 aria-hidden="true"
               />
@@ -164,13 +173,13 @@ export function PantomimeSetupView({
                 onChange={(e) => updateTeamName(team.id, e.target.value)}
                 placeholder={`نام تیم ${formatFaNumber(idx + 1)}`}
                 maxLength={24}
-                className="flex-1 min-w-0 bg-transparent text-sm font-semibold text-slate-900 dark:text-white focus:outline-none py-1.5"
+                className="flex-1 min-w-0 bg-transparent text-sm font-extrabold text-[#162238] dark:text-white focus:outline-none py-1.5"
               />
               {teams.length > 2 && (
                 <button
                   type="button"
                   onClick={() => removeTeam(team.id)}
-                  className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-[#E03131] hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer shrink-0"
+                  className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#E03A3A] hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer shrink-0"
                   aria-label="حذف تیم"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -182,8 +191,8 @@ export function PantomimeSetupView({
       </section>
 
       {/* Rounds, Timer & Game Rules */}
-      <section className="rounded-2xl bg-white dark:bg-[#161B28] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-6">
-        <h2 className="text-base font-bold text-slate-900 dark:text-white">
+      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] p-5 sm:p-6 space-y-6">
+        <h2 className="font-display text-2xl text-[#162238] dark:text-white">
           قوانین، زمان و سبک اجرا
         </h2>
 
@@ -191,25 +200,27 @@ export function PantomimeSetupView({
           {/* Rounds */}
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">تعداد دور (راند)</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">نوبت اجرای هر تیم</p>
+              <p className="text-sm font-extrabold text-[#162238] dark:text-white">
+                تعداد دور (راند)
+              </p>
+              <p className="text-xs text-[#4E6180] dark:text-slate-400">نوبت اجرای هر تیم</p>
             </div>
-            <div className="inline-flex items-center gap-2 bg-slate-100 dark:bg-[#1F2638] p-1 rounded-xl">
+            <div className="inline-flex items-center gap-2.5 bg-[#EDF5FF] dark:bg-[#121B30] p-1.5 rounded-2xl">
               <button
                 type="button"
                 onClick={() => setRounds((r) => Math.max(1, r - 1))}
-                className="w-10 h-10 rounded-lg bg-white dark:bg-[#2A334B] flex items-center justify-center text-slate-800 dark:text-white cursor-pointer"
+                className="game-btn game-btn-slate w-11 h-11 rounded-xl flex items-center justify-center cursor-pointer"
                 aria-label="کم کردن راند"
               >
                 <Minus className="w-4 h-4" />
               </button>
-              <span className="w-9 text-center font-bold text-base tabular-nums text-slate-900 dark:text-white">
+              <span className="w-9 text-center font-display text-2xl tabular-nums text-[#162238] dark:text-white">
                 {formatFaNumber(rounds)}
               </span>
               <button
                 type="button"
                 onClick={() => setRounds((r) => Math.min(10, r + 1))}
-                className="w-10 h-10 rounded-lg bg-white dark:bg-[#2A334B] flex items-center justify-center text-slate-800 dark:text-white cursor-pointer"
+                className="game-btn game-btn-slate w-11 h-11 rounded-xl flex items-center justify-center cursor-pointer"
                 aria-label="اضافه کردن راند"
               >
                 <Plus className="w-4 h-4" />
@@ -220,8 +231,8 @@ export function PantomimeSetupView({
           {/* Turn Duration */}
           <div className="space-y-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="font-semibold text-slate-900 dark:text-white">زمان هر نوبت</span>
-              <span className="font-bold tabular-nums text-[#1E3085] dark:text-[#748FFC]">
+              <span className="font-extrabold text-[#162238] dark:text-white">زمان هر نوبت</span>
+              <span className="font-extrabold tabular-nums text-[#6D4EF2] dark:text-[#A894FF]">
                 {formatFaNumber(turnDurationSec)} ثانیه
               </span>
             </div>
@@ -231,10 +242,8 @@ export function PantomimeSetupView({
                   key={sec}
                   type="button"
                   onClick={() => setTurnDurationSec(sec)}
-                  className={`min-h-[42px] rounded-xl text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
-                    turnDurationSec === sec
-                      ? 'bg-[#1E3085] dark:bg-[#3B5BDB] text-white'
-                      : 'bg-slate-100 dark:bg-[#1F2638] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#2A334B]'
+                  className={`game-btn min-h-[44px] rounded-xl text-xs font-extrabold tabular-nums cursor-pointer ${
+                    turnDurationSec === sec ? 'game-btn-violet' : 'game-btn-slate'
                   }`}
                 >
                   {formatFaNumber(sec)}
@@ -245,7 +254,7 @@ export function PantomimeSetupView({
 
           {/* Difficulty */}
           <div className="space-y-2">
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">سطح دشواری کلمات</p>
+            <p className="text-sm font-extrabold text-[#162238] dark:text-white">سطح دشواری کلمات</p>
             <div className="grid grid-cols-3 gap-2">
               {([1, 2, 3] as Difficulty[]).map((d) => {
                 const active = difficulties.includes(d);
@@ -254,13 +263,11 @@ export function PantomimeSetupView({
                     key={d}
                     type="button"
                     onClick={() => toggleDifficulty(d)}
-                    className={`min-h-[44px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[#1E3085] dark:bg-[#3B5BDB] text-white'
-                        : 'bg-slate-100 dark:bg-[#1F2638] text-slate-600 dark:text-slate-400'
+                    className={`game-btn min-h-[46px] rounded-xl text-xs font-extrabold cursor-pointer ${
+                      active ? 'game-btn-blue' : 'game-btn-slate'
                     }`}
                   >
-                    {DIFFICULTY_LABELS[d]} ({formatFaNumber(d * 2)} امتیاز)
+                    {DIFFICULTY_LABELS[d]} ({formatFaNumber(d * 2)})
                   </button>
                 );
               })}
@@ -270,13 +277,13 @@ export function PantomimeSetupView({
           {/* Foul & Skip Limits */}
           <div className="grid grid-cols-2 gap-3">
             <label className="space-y-1.5">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+              <span className="text-xs font-extrabold text-[#4E6180] dark:text-slate-300 block">
                 جریمه خطا
               </span>
               <select
                 value={foulPenalty}
                 onChange={(e) => setFoulPenalty(Number(e.target.value))}
-                className="w-full min-h-[44px] rounded-xl bg-slate-100 dark:bg-[#1F2638] text-slate-900 dark:text-white text-sm font-medium px-3 focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]"
+                className="w-full min-h-[46px] rounded-xl border-2 border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33] text-[#162238] dark:text-white text-sm font-bold px-3 focus:outline-none focus:ring-2 focus:ring-[#6D4EF2]"
               >
                 <option value={0}>بدون کسر امتیاز</option>
                 <option value={1}>۱ امتیاز منفی</option>
@@ -285,13 +292,13 @@ export function PantomimeSetupView({
             </label>
 
             <label className="space-y-1.5">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+              <span className="text-xs font-extrabold text-[#4E6180] dark:text-slate-300 block">
                 تعویض مجاز کلمه
               </span>
               <select
                 value={maxSkipsPerTurn}
                 onChange={(e) => setMaxSkipsPerTurn(Number(e.target.value))}
-                className="w-full min-h-[44px] rounded-xl bg-slate-100 dark:bg-[#1F2638] text-slate-900 dark:text-white text-sm font-medium px-3 focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]"
+                className="w-full min-h-[46px] rounded-xl border-2 border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33] text-[#162238] dark:text-white text-sm font-bold px-3 focus:outline-none focus:ring-2 focus:ring-[#6D4EF2]"
               >
                 <option value={0}>بدون تعویض</option>
                 <option value={1}>۱ بار</option>
@@ -303,25 +310,29 @@ export function PantomimeSetupView({
           </div>
         </div>
 
-        {/* Toggle switches */}
-        <div className="grid sm:grid-cols-3 gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+        {/* Toggle cards */}
+        <div className="grid sm:grid-cols-3 gap-3 pt-4 border-t-2 border-[#EDF5FF] dark:border-[#243252]">
           <button
             type="button"
             onClick={() => setSpeedRound((v) => !v)}
-            className={`p-3.5 rounded-xl border text-right transition-colors cursor-pointer ${
+            className={`game-btn p-4 rounded-2xl border-2 text-right cursor-pointer ${
               speedRound
-                ? 'border-[#1E3085] dark:border-[#5C7CFA] bg-indigo-50/70 dark:bg-indigo-950/30'
-                : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-[#1C2334]'
+                ? 'border-[#6D4EF2] bg-[#F3EEFF] dark:bg-[#271F4B]'
+                : 'border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33]'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-slate-900 dark:text-white">دور سرعت</span>
-              <span className={`text-xs font-bold ${speedRound ? 'text-[#1E3085] dark:text-[#748FFC]' : 'text-slate-400'}`}>
+              <span className="text-sm font-extrabold text-[#162238] dark:text-white">دور سرعت</span>
+              <span
+                className={`text-xs font-extrabold ${
+                  speedRound ? 'text-[#6D4EF2] dark:text-[#A894FF]' : 'text-slate-400'
+                }`}
+              >
                 {speedRound ? 'فعال' : 'خاموش'}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              حدس پشت‌سرهم کلمات در زمان یک نوبت
+            <p className="text-xs text-[#4E6180] dark:text-slate-400 mt-1">
+              حدس پشت‌سرهم کلمات در یک نوبت
             </p>
           </button>
 
@@ -329,19 +340,27 @@ export function PantomimeSetupView({
             type="button"
             disabled={speedRound}
             onClick={() => setThreeCardChoice((v) => !v)}
-            className={`p-3.5 rounded-xl border text-right transition-colors cursor-pointer disabled:opacity-45 ${
+            className={`game-btn p-4 rounded-2xl border-2 text-right cursor-pointer disabled:opacity-45 ${
               threeCardChoice && !speedRound
-                ? 'border-[#1E3085] dark:border-[#5C7CFA] bg-indigo-50/70 dark:bg-indigo-950/30'
-                : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-[#1C2334]'
+                ? 'border-[#6D4EF2] bg-[#F3EEFF] dark:bg-[#271F4B]'
+                : 'border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33]'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-slate-900 dark:text-white">انتخاب از ۳ کارت</span>
-              <span className={`text-xs font-bold ${threeCardChoice && !speedRound ? 'text-[#1E3085] dark:text-[#748FFC]' : 'text-slate-400'}`}>
+              <span className="text-sm font-extrabold text-[#162238] dark:text-white">
+                انتخاب از ۳ کارت
+              </span>
+              <span
+                className={`text-xs font-extrabold ${
+                  threeCardChoice && !speedRound
+                    ? 'text-[#6D4EF2] dark:text-[#A894FF]'
+                    : 'text-slate-400'
+                }`}
+              >
                 {threeCardChoice && !speedRound ? 'فعال' : 'خاموش'}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p className="text-xs text-[#4E6180] dark:text-slate-400 mt-1">
               قبل از تایمر بین ساده، متوسط و سخت انتخاب کن
             </p>
           </button>
@@ -349,36 +368,48 @@ export function PantomimeSetupView({
           <button
             type="button"
             onClick={() => setAvoidRepeats((v) => !v)}
-            className={`p-3.5 rounded-xl border text-right transition-colors cursor-pointer ${
+            className={`game-btn p-4 rounded-2xl border-2 text-right cursor-pointer ${
               avoidRepeats
-                ? 'border-[#1E3085] dark:border-[#5C7CFA] bg-indigo-50/70 dark:bg-indigo-950/30'
-                : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-[#1C2334]'
+                ? 'border-[#12B066] bg-[#E8FCF2] dark:bg-[#143326]'
+                : 'border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33]'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-slate-900 dark:text-white">عدم تکرار کلمات</span>
-              <span className={`text-xs font-bold ${avoidRepeats ? 'text-[#1E3085] dark:text-[#748FFC]' : 'text-slate-400'}`}>
+              <span className="text-sm font-extrabold text-[#162238] dark:text-white">
+                عدم تکرار کلمات
+              </span>
+              <span
+                className={`text-xs font-extrabold ${
+                  avoidRepeats ? 'text-[#12B066]' : 'text-slate-400'
+                }`}
+              >
                 {avoidRepeats ? 'فعال' : 'خاموش'}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p className="text-xs text-[#4E6180] dark:text-slate-400 mt-1">
               کلمات دیده‌شده دوباره تکرار نمی‌شوند
             </p>
           </button>
         </div>
       </section>
 
-      {/* Categories Selector */}
-      <section className="rounded-2xl bg-white dark:bg-[#161B28] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+      {/* Categories Selector (Locked) */}
+      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
-            موضوعات و دسته‌بندی‌ها
-          </h2>
-          <div className="flex items-center gap-2 text-xs font-semibold">
+          <div>
+            <h2 className="font-display text-2xl text-[#162238] dark:text-white">
+              موضوعات و دسته‌بندی‌ها
+            </h2>
+            <p className="text-[11px] font-semibold text-[#5C7194] dark:text-slate-400 inline-flex items-center gap-1">
+              <Lock className="w-3.5 h-3.5" />
+              محتوای کلمات مخفی است و فقط حین بازی نمایش داده می‌شود
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-extrabold">
             <button
               type="button"
               onClick={() => setSelectedCategories(CATEGORIES.map((c) => c.id))}
-              className="text-[#1E3085] dark:text-[#748FFC] hover:underline px-2 py-1 cursor-pointer"
+              className="text-[#6D4EF2] dark:text-[#A894FF] hover:underline px-2 py-1 cursor-pointer"
             >
               انتخاب همه
             </button>
@@ -386,7 +417,7 @@ export function PantomimeSetupView({
             <button
               type="button"
               onClick={() => setSelectedCategories([])}
-              className="text-slate-500 dark:text-slate-400 hover:underline px-2 py-1 cursor-pointer"
+              className="text-[#5C7194] dark:text-slate-400 hover:underline px-2 py-1 cursor-pointer"
             >
               پاک کردن
             </button>
@@ -401,28 +432,31 @@ export function PantomimeSetupView({
                 key={cat.id}
                 type="button"
                 onClick={() => toggleCategory(cat.id)}
-                className={`flex items-center gap-2.5 p-3 rounded-xl border text-right transition-colors cursor-pointer min-h-[58px] ${
+                className={`flex items-center gap-2.5 p-3 rounded-2xl border-2 text-right transition-all cursor-pointer min-h-[58px] active:scale-[0.98] ${
                   active
-                    ? 'border-[#1E3085] dark:border-[#5C7CFA] bg-indigo-50/70 dark:bg-indigo-950/30'
-                    : 'border-slate-200 dark:border-slate-800 bg-transparent hover:bg-slate-50 dark:hover:bg-[#1C2334]'
+                    ? 'border-[#6D4EF2] bg-[#F3EEFF] dark:bg-[#271F4B]'
+                    : 'border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33]'
                 }`}
               >
                 <span
-                  className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-white"
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm"
                   style={{backgroundColor: active ? cat.accent : '#94A3B8'}}
                 >
                   <CategoryIcon id={cat.id} className="w-4 h-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">
+                  <p className="text-xs sm:text-sm font-extrabold text-[#162238] dark:text-white truncate">
                     {cat.shortTitle}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                  <p className="text-[11px] font-semibold text-[#5C7194] dark:text-slate-400 tabular-nums">
                     {formatFaNumber(counts[cat.id] || 0)} کلمه
                   </p>
                 </div>
                 {active && (
-                  <Check className="w-4 h-4 text-[#1E3085] dark:text-[#748FFC] shrink-0" />
+                  <Check
+                    className="w-4 h-4 text-[#6D4EF2] dark:text-[#A894FF] shrink-0"
+                    strokeWidth={3}
+                  />
                 )}
               </button>
             );
@@ -430,18 +464,17 @@ export function PantomimeSetupView({
         </div>
 
         {errorMsg && (
-          <p className="text-sm font-medium text-[#E03131] dark:text-[#FF6B6B]">{errorMsg}</p>
+          <p className="text-sm font-bold text-[#E03A3A] dark:text-[#FF7A7A]">{errorMsg}</p>
         )}
       </section>
 
-      {/* Primary CTA */}
-      <div className="sticky bottom-18 md:bottom-4 z-20">
+      <div className="sticky bottom-20 md:bottom-4 z-20">
         <button
           type="button"
           onClick={handleStart}
-          className="w-full min-h-[54px] rounded-2xl bg-[#1E3085] dark:bg-[#3B5BDB] text-white font-bold text-base shadow-lg hover:bg-[#18266B] dark:hover:bg-[#4C6EF5] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+          className="game-btn game-btn-violet w-full min-h-[58px] rounded-2xl font-display text-2xl flex items-center justify-center gap-2.5 cursor-pointer"
         >
-          <Play className="w-5 h-5 fill-current" />
+          <Play className="w-6 h-6 fill-current" />
           <span>شروع مسابقه پانتومیم</span>
         </button>
       </div>

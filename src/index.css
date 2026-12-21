@@ -20,6 +20,13 @@
   body {
     overscroll-behavior-y: contain;
     min-height: 100dvh;
+    background-color: #EDF6FF;
+    color: #162238;
+  }
+
+  html.dark body {
+    background-color: #10172A;
+    color: #F4F7FF;
   }
 
   button,
@@ -31,11 +38,103 @@
   }
 }
 
-/* Smooth compositor-only micro animations */
-@keyframes cardPop {
+/* Tactile chunky 3D-pressable mobile game buttons */
+.game-btn {
+  transition: transform 110ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 120ms ease, box-shadow 110ms ease;
+}
+.game-btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+.game-btn:active:not(:disabled) {
+  transform: translateY(4px);
+}
+
+.game-btn-blue {
+  background: linear-gradient(180deg, #359EFF 0%, #1F7AE0 100%);
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 #1355A3, 0 10px 18px rgba(31, 122, 224, 0.28);
+}
+.game-btn-blue:active:not(:disabled) {
+  box-shadow: 0 1px 0 #1355A3, 0 4px 8px rgba(31, 122, 224, 0.25);
+}
+
+.game-btn-orange {
+  background: linear-gradient(180deg, #FF8A3D 0%, #F25F16 100%);
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 #B84209, 0 10px 18px rgba(242, 95, 22, 0.30);
+}
+.game-btn-orange:active:not(:disabled) {
+  box-shadow: 0 1px 0 #B84209, 0 4px 8px rgba(242, 95, 22, 0.25);
+}
+
+.game-btn-green {
+  background: linear-gradient(180deg, #2AD883 0%, #12B066 100%);
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 #0A7D46, 0 10px 18px rgba(18, 176, 102, 0.28);
+}
+.game-btn-green:active:not(:disabled) {
+  box-shadow: 0 1px 0 #0A7D46, 0 4px 8px rgba(18, 176, 102, 0.25);
+}
+
+.game-btn-red {
+  background: linear-gradient(180deg, #FF6464 0%, #E03A3A 100%);
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 #A62020, 0 10px 18px rgba(224, 58, 58, 0.26);
+}
+.game-btn-red:active:not(:disabled) {
+  box-shadow: 0 1px 0 #A62020, 0 4px 8px rgba(224, 58, 58, 0.22);
+}
+
+.game-btn-violet {
+  background: linear-gradient(180deg, #9176FF 0%, #6D4EF2 100%);
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 #4B30BA, 0 10px 18px rgba(109, 78, 242, 0.28);
+}
+.game-btn-violet:active:not(:disabled) {
+  box-shadow: 0 1px 0 #4B30BA, 0 4px 8px rgba(109, 78, 242, 0.24);
+}
+
+.game-btn-yellow {
+  background: linear-gradient(180deg, #FFD447 0%, #F5B100 100%);
+  color: #3D2600;
+  box-shadow: 0 5px 0 #BD8300, 0 10px 18px rgba(245, 177, 0, 0.30);
+}
+.game-btn-yellow:active:not(:disabled) {
+  box-shadow: 0 1px 0 #BD8300, 0 4px 8px rgba(245, 177, 0, 0.24);
+}
+
+.game-btn-slate {
+  background: linear-gradient(180deg, #FFFFFF 0%, #EEF4FC 100%);
+  color: #1F2F4C;
+  border: 2px solid #D5E2F5;
+  box-shadow: 0 4px 0 #C2D4EC;
+}
+.game-btn-slate:active:not(:disabled) {
+  box-shadow: 0 1px 0 #C2D4EC;
+}
+html.dark .game-btn-slate {
+  background: linear-gradient(180deg, #273452 0%, #1E2942 100%);
+  color: #F4F7FF;
+  border: 2px solid #354569;
+  box-shadow: 0 4px 0 #131B2E;
+}
+
+/* Chunky playful game surface card */
+.game-card {
+  border-radius: 26px;
+  border-width: 2px;
+  border-bottom-width: 6px;
+}
+
+/* Compositor-only bouncy animations */
+@keyframes cardBounceIn {
   0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: translateY(14px) scale(0.95);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.015);
   }
   100% {
     opacity: 1;
@@ -45,48 +144,41 @@
 
 @keyframes gentleShake {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-6px); }
-  40% { transform: translateX(6px); }
-  60% { transform: translateX(-4px); }
-  80% { transform: translateX(4px); }
+  20% { transform: translateX(-8px) rotate(-1deg); }
+  40% { transform: translateX(8px) rotate(1deg); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
 }
 
 .animate-card-pop {
-  animation: cardPop 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: cardBounceIn 240ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 }
 
 .animate-gentle-shake {
-  animation: gentleShake 260ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  animation: gentleShake 280ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-card-pop,
-  .animate-gentle-shake {
+  .animate-gentle-shake,
+  .animate-float-slow {
     animation: none !important;
   }
 }
 
-/* Safe area padding helper for Android gesture bars */
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
 .pt-safe {
   padding-top: max(0.5rem, env(safe-area-inset-top));
-}
-
-/* Subtle custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.25);
-  border-radius: 9999px;
-}
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.22);
 }

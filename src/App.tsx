@@ -96,7 +96,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-[#F6F7FB] dark:bg-[#0D111A] text-[#141824] dark:text-[#F1F5F9]">
+    <div className="min-h-[100dvh] flex flex-col bg-[#EDF6FF] dark:bg-[#10172A] text-[#162238] dark:text-[#F4F7FF]">
       <Header
         activeTab={activeTab}
         onNavigate={handleNavigate}
@@ -142,22 +142,22 @@ export default function App() {
         )}
       </main>
 
-      <footer className="hidden md:block border-t border-slate-200 dark:border-slate-800 py-5 px-6 text-center text-xs text-slate-500 dark:text-slate-400">
+      <footer className="hidden md:block border-t-2 border-[#D5E6FA] dark:border-[#243252] bg-white/70 dark:bg-[#151E34]/60 py-5 px-6 text-center text-xs font-medium text-[#4E6180] dark:text-slate-400">
         <span>پانتوم دور</span>
         <span aria-hidden="true"> · </span>
         <span className="font-mono">ir.blpsoft.pantomdoor</span>
         <span aria-hidden="true"> · </span>
-        <span>بازی گروهی پانتومیم و دُور کلامی (رایگان با تبلیغات)</span>
+        <span>بازی گروهی پانتومیم، دُور و دُور پلاس (رایگان با تبلیغات)</span>
       </footer>
 
       <BottomNav activeTab={activeTab} onNavigate={handleNavigate} />
       <OfflineIndicator />
 
-      {/* Toast message */}
+      {/* Playful Toast message */}
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 md:bottom-6 right-4 left-4 sm:left-auto sm:max-w-sm z-50 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-3 text-sm font-medium shadow-lg animate-card-pop text-center sm:text-right"
+          className="fixed bottom-20 md:bottom-6 right-4 left-4 sm:left-auto sm:max-w-sm z-50 rounded-2xl border-2 border-[#0E8F54] bg-[#12B066] text-white px-4 py-3.5 text-sm font-bold shadow-xl animate-card-pop text-center sm:text-right"
         >
           {toast}
         </div>
@@ -167,21 +167,23 @@ export default function App() {
       {inAppNotif && (
         <div
           role="alert"
-          className="fixed top-16 right-4 left-4 sm:left-auto sm:w-96 z-50 rounded-2xl bg-white dark:bg-[#1B2233] border border-orange-300 dark:border-orange-800 shadow-xl p-4 flex items-start gap-3 animate-card-pop"
+          className="fixed top-18 right-4 left-4 sm:left-auto sm:w-96 z-50 game-card bg-white dark:bg-[#19233D] border-[#FFD3B8] dark:border-[#5D3729] border-b-[#F25F16] shadow-xl p-4 flex items-start gap-3 animate-card-pop"
         >
-          <span className="w-10 h-10 rounded-xl bg-[#E8590C] text-white flex items-center justify-center shrink-0">
+          <span className="w-11 h-11 rounded-2xl bg-[#F25F16] text-white flex items-center justify-center shrink-0">
             <Bell className="w-5 h-5" />
           </span>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-slate-900 dark:text-white">{inAppNotif.title}</p>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+            <p className="text-sm font-extrabold text-[#162238] dark:text-white">
+              {inAppNotif.title}
+            </p>
+            <p className="text-xs text-[#4E6180] dark:text-slate-300 mt-0.5 leading-relaxed">
               {inAppNotif.body}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setInAppNotif(null)}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
             aria-label="بستن اعلان"
           >
             <X className="w-4 h-4" />

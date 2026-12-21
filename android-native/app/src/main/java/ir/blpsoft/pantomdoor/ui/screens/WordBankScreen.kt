@@ -1,31 +1,33 @@
 package ir.blpsoft.pantomdoor.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,152 +36,282 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ir.blpsoft.pantomdoor.data.Categories
 import ir.blpsoft.pantomdoor.data.WordRepository
+import ir.blpsoft.pantomdoor.ui.components.ChunkyGameButton
+import ir.blpsoft.pantomdoor.ui.components.GameCard
+import ir.blpsoft.pantomdoor.ui.theme.CoralAccent
+import ir.blpsoft.pantomdoor.ui.theme.CrimsonFoul
+import ir.blpsoft.pantomdoor.ui.theme.EmeraldLip
+import ir.blpsoft.pantomdoor.ui.theme.EmeraldOk
+import ir.blpsoft.pantomdoor.ui.theme.SkyBlue
+import ir.blpsoft.pantomdoor.ui.theme.SkyBlueLip
+import ir.blpsoft.pantomdoor.ui.theme.SunnyYellow
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WordBankScreen(wordRepo: WordRepository) {
     var refresh by remember { mutableIntStateOf(0) }
-    var query by remember { mutableStateOf("") }
-    var showAdd by remember { mutableStateOf(false) }
     var newWord by remember { mutableStateOf("") }
+    var newCategory by remember { mutableStateOf("general") }
+    var newDiff by remember { mutableIntStateOf(1) }
     var newForbidden by remember { mutableStateOf("") }
+    var showCustomList by remember { mutableStateOf(false) }
 
-    val words = remember(refresh, query) {
-        val all = wordRepo.getAllWords()
-        if (query.isBlank()) all.take(120) else all.filter { it.text.contains(query.trim()) }.take(120)
-    }
     val totalCount = remember(refresh) { wordRepo.getAllWords().size }
+    val customWords = remember(refresh) { wordRepo.getCustomWords() }
+    val counts = remember(refresh) { wordRepo.getCategoryCounts() }
     val seenCount = remember(refresh) { wordRepo.getSeenIds().size }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        // Locked Vault Banner (zero built-in words exposed!)
+        GameCard(
+            backgroundColor = EmeraldOk,
+            borderColor = Color(0xFF99F0C6),
+            lipColor = EmeraldLip
         ) {
-            Column {
-                Text("بانک کلمات آفلاین", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                Text(
-                    "${Categories.toPersianDigits(totalCount)} کلمه · ${Categories.toPersianDigits(seenCount)} دیده‌شده",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.2f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFFFFF3B0), modifier = Modifier.size(28.dp))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("استودیوی افزودن کلمه", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                    Text(
+                        "کلمات اصلی برای حفظ هیجان بازی کاملاً قفل و مخفی هستند. اینجا کلمات اختصاصی خودتان را بسازید!",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.95f)
+                    )
+                }
             }
-            Button(onClick = { showAdd = true }, shape = RoundedCornerShape(12.dp)) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Text("افزودن")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.16f))
+                    .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                VaultStat(Categories.toPersianDigits(totalCount), "کل مخفی")
+                VaultStat(Categories.toPersianDigits(customWords.size), "کلمات من")
+                VaultStat(Categories.toPersianDigits(seenCount), "بازی‌شده")
             }
         }
 
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-            placeholder = { Text("جستجو بین بیش از ۱۱٬۹۰۰ کلمه...") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp)
-        )
+        // Custom Word Studio Form + Live Preview
+        GameCard(lipColor = SkyBlue) {
+            Text("ساخت کارت کلمه جدید", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+            OutlinedTextField(
+                value = newWord,
+                onValueChange = { newWord = it },
+                label = { Text("متن کلمه یا عبارت") },
+                placeholder = { Text("مثلاً: قورمه‌سبزی با ته‌دیگ") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            )
+            Text("دسته‌بندی", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Categories.ALL.forEach { cat ->
+                    FilterChip(
+                        selected = newCategory == cat.id,
+                        onClick = { newCategory = cat.id },
+                        label = { Text(cat.shortTitle) }
+                    )
+                }
+            }
+            Text("سطح دشواری", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(1, 2, 3).forEach { d ->
+                    FilterChip(
+                        selected = newDiff == d,
+                        onClick = { newDiff = d },
+                        label = { Text(Categories.difficultyLabel(d)) }
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = newForbidden,
+                onValueChange = { newForbidden = it },
+                label = { Text("کلمات ممنوعه دُور (اختیاری، با ویرگول)") },
+                placeholder = { Text("مثلاً: برنج، سبزی، لوبیا") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            )
+            // Live card preview
+            if (newWord.isNotBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0xFFFFF8E1))
+                        .padding(14.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            Categories.MAP[newCategory]?.shortTitle ?: "عمومی",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CoralAccent,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            newWord.trim(),
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF162238),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+            ChunkyGameButton(
+                onClick = {
+                    val cleaned = newWord.trim()
+                    if (cleaned.isNotEmpty()) {
+                        val forb = newForbidden.split("،", ",").map { it.trim() }.filter { it.isNotEmpty() }
+                        wordRepo.addCustomWord(cleaned, newCategory, newDiff, forb)
+                        newWord = ""
+                        newForbidden = ""
+                        refresh++
+                    }
+                },
+                enabled = newWord.isNotBlank(),
+                containerColor = EmeraldOk,
+                lipColor = EmeraldLip,
+                modifier = Modifier.fillMaxWidth(),
+                height = 52.dp
+            ) {
+                Icon(Icons.Default.AddCircle, contentDescription = null)
+                Text("افزودن به صندوقچه بازی", fontWeight = FontWeight.ExtraBold)
+            }
+        }
 
         if (seenCount > 0) {
-            OutlinedButton(
+            ChunkyGameButton(
                 onClick = {
                     wordRepo.resetSeen()
                     refresh++
                 },
+                containerColor = SkyBlue,
+                lipColor = SkyBlueLip,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                height = 46.dp
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = null)
-                Text("بازنشانی کلمات دیده‌شده")
+                Text("بازنشانی ${Categories.toPersianDigits(seenCount)} کلمه بازی‌شده", fontWeight = FontWeight.ExtraBold)
             }
         }
 
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(words, key = { it.id }) { w ->
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+        // User's custom words ONLY (hidden by default before passing phone!)
+        GameCard(lipColor = SunnyYellow) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("کلمات دلخواه من (${Categories.toPersianDigits(customWords.size)})", fontWeight = FontWeight.ExtraBold)
+                if (customWords.isNotEmpty()) {
+                    IconButton(onClick = { showCustomList = !showCustomList }) {
+                        Icon(
+                            if (showCustomList) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = "نمایش یا مخفی"
+                        )
+                    }
+                }
+            }
+            if (customWords.isEmpty()) {
+                Text(
+                    "هنوز کلمه اختصاصی اضافه نکرده‌اید.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else if (!showCustomList) {
+                Text(
+                    "برای جلوگیری از لو رفتن کلمات موقع پاس گوشی، ${Categories.toPersianDigits(customWords.size)} کلمه شما مخفی است.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                customWords.forEachIndexed { idx, w ->
+                    if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(w.text, fontWeight = FontWeight.SemiBold)
+                            Text(w.text, fontWeight = FontWeight.Bold)
                             Text(
-                                text = "${Categories.MAP[w.category]?.shortTitle ?: "عمومی"} · ${Categories.difficultyLabel(w.difficulty)}",
+                                "${Categories.MAP[w.category]?.shortTitle ?: "عمومی"} · ${Categories.difficultyLabel(w.difficulty)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        if (w.isCustom) {
-                            IconButton(onClick = {
-                                wordRepo.deleteCustomWord(w.id)
-                                refresh++
-                            }) {
-                                Icon(Icons.Default.Delete, contentDescription = "حذف")
-                            }
+                        IconButton(onClick = {
+                            wordRepo.deleteCustomWord(w.id)
+                            refresh++
+                        }) {
+                            Icon(Icons.Default.Delete, contentDescription = "حذف", tint = CrimsonFoul)
                         }
+                    }
+                }
+            }
+        }
+
+        // Locked Category Counts Grid (Zero built-in words shown!)
+        GameCard(lipColor = MaterialTheme.colorScheme.outlineVariant) {
+            Text("موجودی قفل‌شده دسته‌بندی‌ها", fontWeight = FontWeight.ExtraBold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Categories.ALL.forEach { cat ->
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(cat.accentHex))
+                        Text(
+                            "${cat.shortTitle}: ${Categories.toPersianDigits(counts[cat.id] ?: 0)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
         }
     }
+}
 
-    if (showAdd) {
-        AlertDialog(
-            onDismissRequest = { showAdd = false },
-            title = { Text("افزودن کلمه جدید") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = newWord,
-                        onValueChange = { newWord = it },
-                        label = { Text("متن کلمه یا عبارت") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = newForbidden,
-                        onValueChange = { newForbidden = it },
-                        label = { Text("کلمات ممنوعه برای دُور (با ویرگول)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (newWord.isNotBlank()) {
-                        val forb = newForbidden.split("،", ",").map { it.trim() }.filter { it.isNotEmpty() }
-                        wordRepo.addCustomWord(newWord, "general", 1, forb)
-                        newWord = ""
-                        newForbidden = ""
-                        showAdd = false
-                        refresh++
-                    }
-                }) { Text("ذخیره") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAdd = false }) { Text("انصراف") }
-            }
-        )
+@Composable
+private fun VaultStat(value: String, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = Color(0xFFFFF3B0))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White)
     }
 }
