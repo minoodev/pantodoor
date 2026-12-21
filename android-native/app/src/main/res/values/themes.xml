@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.PantomDoor" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/cobalt_primary</item>
+        <item name="android:windowBackground">@color/bg_light</item>
+    </style>
+</resources>

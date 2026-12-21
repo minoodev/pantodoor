@@ -1,0 +1,6 @@
+{
+  "name": "پانتوم دور",
+  "description": "بازی گروهی و آفلاین پانتومیم (ادابازی) و دُور کلامی برای ۲ تا ۱۰ نفر با بیش از ۱۰٬۰۰۰ کلمه و ضرب‌المثل فارسی، تایمر هوشمند، جدول امتیازات و اعلان یادآور.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

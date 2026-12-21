@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>پانتوم دور — بازی گروهی پانتومیم و دُور کلامی</title>
+    <meta
+      name="description"
+      content="بازی گروهی و آفلاین پانتومیم (ادابازی) و دُور کلامی برای ۲ تا ۱۰ نفر با بیش از ۱۰٬۰۰۰ کلمه و ضرب‌المثل فارسی، تایمر هوشمند، جدول امتیازات و اعلان یادآور."
+    />
+    <meta property="og:title" content="پانتوم دور — بازی گروهی پانتومیم و دُور کلامی" />
+    <meta
+      property="og:description"
+      content="بازی گروهی و آفلاین پانتومیم (ادابازی) و دُور کلامی برای ۲ تا ۱۰ نفر با بیش از ۱۰٬۰۰۰ کلمه و ضرب‌المثل فارسی."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#1e3085" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="پانتوم دور" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      try {
+        const saved = localStorage.getItem('pantom_dowr_theme');
+        if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="bg-[#F6F7FB] text-[#141824] dark:bg-[#0D111A] dark:text-[#F1F5F9] antialiased selection:bg-[#3B5BDB]/20 selection:text-[#1E3085] dark:selection:text-[#91A7FF]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

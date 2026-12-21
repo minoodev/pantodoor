@@ -1,0 +1,8 @@
+<resources>
+    <color name="cobalt_primary">#1E3085</color>
+    <color name="coral_accent">#E8590C</color>
+    <color name="emerald_ok">#0CA678</color>
+    <color name="crimson_foul">#E03131</color>
+    <color name="bg_light">#F6F7FB</color>
+    <color name="bg_dark">#0D111A</color>
+</resources>
