@@ -18,6 +18,7 @@ const ROUTE_TITLES: Record<TabRoute, string> = {
   pantomime: 'تنظیمات پانتومیم',
   scores: 'جدول امتیازات',
   words: 'کلمات من',
+  guide: 'آموزش و قوانین بازی',
   settings: 'تنظیمات بازی',
 };
 
@@ -114,9 +115,9 @@ export function Header({activeTab, onNavigate}: NavigationProps) {
 }
 
 /**
- * Exact Winged Crystal Bottom Action Bar directly using user's bar_bottom_nav.png sprite
- * (matching image_58c8859d.png 1:1).
- * LTR visual order in artwork: خانه | امتیازات | [شروع بازی / بعدی] | تیم‌ها | تنظیمات
+ * Exact Winged Crystal Bottom Action Bar directly using bar_bottom_nav.png
+ * RTL order (Right -> Left): خانه | پانتومیم | [شروع بازی / بعدی] | دُور | آموزش
+ * (Visual LTR placement in container: آموزش | دُور | [شروع بازی / بعدی] | پانتومیم | خانه)
  */
 export function BottomNav({
   activeTab,
@@ -125,27 +126,26 @@ export function BottomNav({
   const zones: Array<{
     id: TabRoute;
     label: string;
+    iconSrc?: string;
     leftPct: string;
     widthPct: string;
     isCenter?: boolean;
   }> = [
-    {id: 'home', label: 'خانه', leftPct: '5.5%', widthPct: '17.0%'},
-    {id: 'scores', label: 'امتیازات', leftPct: '22.5%', widthPct: '16.5%'},
-    {id: 'mode', label: 'شروع بازی', leftPct: '39.0%', widthPct: '22.0%', isCenter: true},
-    {id: 'dowr', label: 'تیم‌ها', leftPct: '61.0%', widthPct: '16.5%'},
-    {id: 'settings', label: 'تنظیمات', leftPct: '77.5%', widthPct: '17.0%'},
+    {id: 'guide', label: 'آموزش', iconSrc: '/assets/ui/buttons/nav_ico_guide_gold.png', leftPct: '8.3%', widthPct: '14.1%'},
+    {id: 'dowr', label: 'دُور', iconSrc: '/assets/ui/buttons/nav_ico_dowr_gold.png', leftPct: '22.9%', widthPct: '15.1%'},
+    {id: 'mode', label: 'شروع بازی', leftPct: '38.5%', widthPct: '22.9%', isCenter: true},
+    {id: 'pantomime', label: 'پانتومیم', iconSrc: '/assets/ui/buttons/nav_ico_pantomime_gold.png', leftPct: '62.0%', widthPct: '15.3%'},
+    {id: 'home', label: 'خانه', iconSrc: '/assets/ui/buttons/nav_ico_home_gold.png', leftPct: '77.7%', widthPct: '14.0%'},
   ];
 
   const activeZone =
-    zones.find(
-      (z) =>
-        activeTab === z.id ||
-        (z.id === 'dowr' && activeTab === 'pantomime') ||
-        (z.id === 'mode' && activeTab === 'mode')
-    ) ?? zones[0];
+    zones.find((z) => activeTab === z.id) ??
+    (activeTab === 'scores' || activeTab === 'words' || activeTab === 'settings' ? null : zones[4]);
 
-  const indicatorLeftPct = parseFloat(activeZone.leftPct) + parseFloat(activeZone.widthPct) * 0.22;
-  const indicatorWidthPct = parseFloat(activeZone.widthPct) * 0.56;
+  const indicatorLeftPct = activeZone
+    ? parseFloat(activeZone.leftPct) + parseFloat(activeZone.widthPct) * 0.2
+    : 0;
+  const indicatorWidthPct = activeZone ? parseFloat(activeZone.widthPct) * 0.6 : 0;
 
   return (
     <nav
@@ -162,7 +162,7 @@ export function BottomNav({
         />
 
         {zones.map((z) => {
-          const active = z.id === activeZone.id;
+          const active = activeZone?.id === z.id;
           return (
             <button
               key={z.id}
@@ -172,18 +172,45 @@ export function BottomNav({
               aria-current={active ? 'page' : undefined}
               style={{left: z.leftPct, width: z.widthPct}}
               className={`absolute ${
-                z.isCenter ? 'top-[2%] h-[88%]' : 'top-[20%] h-[69%]'
-              } bg-transparent border-0 cursor-pointer transition-transform active:scale-95 focus:outline-none`}
-            />
+                z.isCenter
+                  ? 'top-[2%] h-[88%]'
+                  : 'top-[33%] h-[52%] flex flex-col items-center justify-center gap-0.5 pt-0.5 pb-1'
+              } bg-transparent border-0 p-0 cursor-pointer transition-transform active:scale-95 focus:outline-none group`}
+            >
+              {z.iconSrc && (
+                <>
+                  <img
+                    src={z.iconSrc}
+                    alt=""
+                    draggable={false}
+                    className={`w-[52%] max-w-[36px] aspect-square object-contain pointer-events-none transition-all duration-200 ${
+                      active
+                        ? 'scale-105 brightness-115 drop-shadow-[0_2px_6px_rgba(255,224,71,0.65)]'
+                        : 'opacity-95 group-hover:brightness-110'
+                    }`}
+                  />
+                  <span
+                    dir="rtl"
+                    className={`font-extrabold leading-none text-[11px] sm:text-[12px] tracking-tight whitespace-nowrap drop-shadow-[0_1.5px_2px_rgba(0,0,0,0.95)] ${
+                      active ? 'text-[#FFE866]' : 'text-white'
+                    }`}
+                  >
+                    {z.label}
+                  </span>
+                </>
+              )}
+            </button>
           );
         })}
 
         {/* Single smooth sliding neon-yellow underline indicator */}
-        <span
-          aria-hidden="true"
-          style={{left: `${indicatorLeftPct}%`, width: `${indicatorWidthPct}%`}}
-          className="pointer-events-none absolute bottom-[12%] h-[4px] rounded-full bg-[#FFE600] shadow-[0_0_12px_#FFE600,0_0_5px_#FFF] transition-[left,width] duration-300 ease-out"
-        />
+        {activeZone && (
+          <span
+            aria-hidden="true"
+            style={{left: `${indicatorLeftPct}%`, width: `${indicatorWidthPct}%`}}
+            className="pointer-events-none absolute bottom-[12%] h-[4px] rounded-full bg-[#FFE600] shadow-[0_0_12px_#FFE600,0_0_5px_#FFF] transition-[left,width] duration-300 ease-out"
+          />
+        )}
       </div>
     </nav>
   );

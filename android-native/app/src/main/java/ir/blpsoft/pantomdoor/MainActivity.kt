@@ -65,6 +65,7 @@ import ir.blpsoft.pantomdoor.designsystem.backgrounds.TheatricalStageBackground
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 import ir.blpsoft.pantomdoor.ui.screens.ActiveGameScreen
 import ir.blpsoft.pantomdoor.ui.screens.DowrSetupScreen
+import ir.blpsoft.pantomdoor.ui.screens.GuideScreen
 import ir.blpsoft.pantomdoor.ui.screens.HomeScreen
 import ir.blpsoft.pantomdoor.ui.screens.ModeSelectScreen
 import ir.blpsoft.pantomdoor.ui.screens.PantomimeSetupScreen
@@ -80,6 +81,7 @@ private enum class NavTab(val title: String) {
     DOWR("تنظیمات بازی دُور"),
     SCORES("جدول امتیازات"),
     WORDS("کلمات من"),
+    GUIDE("آموزش و قوانین بازی"),
     SETTINGS("تنظیمات بازی")
 }
 
@@ -206,6 +208,10 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             )
                                             NavTab.WORDS -> WordBankScreen(wordRepo = wordRepo)
+                                            NavTab.GUIDE -> GuideScreen(
+                                                onOpenPantomime = { tab = NavTab.PANTOMIME },
+                                                onOpenDowr = { tab = NavTab.DOWR }
+                                            )
                                             NavTab.SETTINGS -> SettingsScreen(
                                                 settings = settings,
                                                 onUpdate = { next ->
@@ -324,8 +330,8 @@ private fun CrystalTopHeaderBar(
 }
 
 /**
- * Exact Winged Crystal Bottom Action Bar directly using user's ui_bar_bottom_nav.png
- * (matching image_58c8859d.png 1:1).
+ * Exact Winged Crystal Bottom Action Bar directly using ui_bar_bottom_nav.png
+ * RTL order (Right -> Left): خانه | پانتومیم | [شروع بازی / بعدی] | دُور | آموزش
  */
 @Composable
 private fun CrystalBottomActionBar(
@@ -336,20 +342,23 @@ private fun CrystalBottomActionBar(
     data class NavZone(
         val tab: NavTab,
         val label: String,
+        val iconRes: Int?,
         val leftFrac: Float,
         val widthFrac: Float,
         val isCenter: Boolean = false
     )
+    // Visual LTR placement inside the 960x248 winged bar:
+    // آموزش (far left) | دُور | [شروع بازی / بعدی] | پانتومیم | خانه (far right)
     val zones = listOf(
-        NavZone(NavTab.HOME, "خانه", 0.055f, 0.170f),
-        NavZone(NavTab.SCORES, "امتیازات", 0.225f, 0.165f),
-        NavZone(NavTab.MODE_SELECT, "شروع بازی", 0.390f, 0.220f, isCenter = true),
-        NavZone(NavTab.DOWR, "تیم‌ها", 0.610f, 0.165f),
-        NavZone(NavTab.SETTINGS, "تنظیمات", 0.775f, 0.170f)
+        NavZone(NavTab.GUIDE, "آموزش", R.drawable.nav_ico_guide_gold, 0.083f, 0.141f),
+        NavZone(NavTab.DOWR, "دُور", R.drawable.nav_ico_dowr_gold, 0.229f, 0.151f),
+        NavZone(NavTab.MODE_SELECT, "شروع بازی", null, 0.385f, 0.229f, isCenter = true),
+        NavZone(NavTab.PANTOMIME, "پانتومیم", R.drawable.nav_ico_pantomime_gold, 0.620f, 0.153f),
+        NavZone(NavTab.HOME, "خانه", R.drawable.nav_ico_home_gold, 0.777f, 0.140f)
     )
 
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Ltr
     ) {
         Box(
             modifier = modifier
@@ -374,26 +383,12 @@ private fun CrystalBottomActionBar(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                val activeZone = zones.firstOrNull {
-                    currentTab == it.tab || (it.tab == NavTab.DOWR && currentTab == NavTab.PANTOMIME)
-                } ?: zones.first()
-
-                val targetX = barW * (activeZone.leftFrac + activeZone.widthFrac * 0.22f)
-                val targetW = barW * (activeZone.widthFrac * 0.56f)
-                val indicatorX by animateDpAsState(
-                    targetValue = targetX,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioLowBouncy),
-                    label = "nav_underline_x"
-                )
-                val indicatorW by animateDpAsState(
-                    targetValue = targetW,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "nav_underline_w"
-                )
+                val activeZone = zones.firstOrNull { currentTab == it.tab }
 
                 zones.forEach { z ->
-                    val topFrac = if (z.isCenter) 0.02f else 0.20f
-                    val hFrac = if (z.isCenter) 0.88f else 0.69f
+                    val active = activeZone?.tab == z.tab
+                    val topFrac = if (z.isCenter) 0.02f else 0.33f
+                    val hFrac = if (z.isCenter) 0.88f else 0.52f
                     Box(
                         modifier = Modifier
                             .offset(x = barW * z.leftFrac, y = barH * topFrac)
@@ -402,19 +397,62 @@ private fun CrystalBottomActionBar(
                             .clickable(
                                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                                 indication = null
-                            ) { onSelect(z.tab) }
-                    )
+                            ) { onSelect(z.tab) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (z.iconRes != null) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(top = 2.dp, bottom = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Image(
+                                    painter = painterResource(id = z.iconRes),
+                                    contentDescription = z.label,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(if (active) 32.dp else 29.dp)
+                                )
+                                Text(
+                                    text = z.label,
+                                    color = if (active) Color(0xFFFFE866) else Color.White,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    style = androidx.compose.ui.text.TextStyle(
+                                        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+                                    )
+                                )
+                            }
+                        }
+                    }
                 }
 
-                // Single smooth sliding neon-yellow underline bar (zero halo box!)
-                Box(
-                    modifier = Modifier
-                        .offset(x = indicatorX, y = barH * 0.86f)
-                        .width(indicatorW)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xFFFFE600))
-                )
+                if (activeZone != null) {
+                    val targetX = barW * (activeZone.leftFrac + activeZone.widthFrac * 0.20f)
+                    val targetW = barW * (activeZone.widthFrac * 0.60f)
+                    val indicatorX by animateDpAsState(
+                        targetValue = targetX,
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioLowBouncy),
+                        label = "nav_underline_x"
+                    )
+                    val indicatorW by animateDpAsState(
+                        targetValue = targetW,
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        label = "nav_underline_w"
+                    )
+
+                    // Single smooth sliding neon-yellow underline bar (zero halo box!)
+                    Box(
+                        modifier = Modifier
+                            .offset(x = indicatorX, y = barH * 0.86f)
+                            .width(indicatorW)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xFFFFE600))
+                    )
+                }
             }
         }
     }

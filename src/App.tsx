@@ -2,6 +2,7 @@ import {Bell, X} from 'lucide-react';
 import {useCallback, useEffect, useState} from 'react';
 import {ActiveGameView} from './components/ActiveGameView';
 import {DowrSetupView} from './components/DowrSetupView';
+import {GuideView} from './components/GuideView';
 import {BottomNav, Header} from './components/Header';
 import {HomeView} from './components/HomeView';
 import {ModeSelectView} from './components/ModeSelectView';
@@ -157,6 +158,7 @@ export default function App() {
             onToast={showToast}
           />
         )}
+        {activeTab === 'guide' && <GuideView onNavigate={handleNavigate} />}
         {activeTab === 'settings' && (
           <SettingsView
             settings={settings}

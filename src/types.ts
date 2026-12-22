@@ -28,7 +28,7 @@ export type DowrSubMode = 'classic_teams' | 'dowr_plus';
 
 export type TableSkin = 'classic_wood' | 'neon_cyber' | 'royal_fantasy' | 'cozy_cafe';
 
-export type TabRoute = 'home' | 'mode' | 'pantomime' | 'dowr' | 'scores' | 'words' | 'settings';
+export type TabRoute = 'home' | 'mode' | 'pantomime' | 'dowr' | 'scores' | 'words' | 'guide' | 'settings';
 
 export interface WordCategoryMeta {
   id: CategoryId;
