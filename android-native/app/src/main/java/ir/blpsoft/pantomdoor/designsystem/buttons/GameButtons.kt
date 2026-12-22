@@ -1,6 +1,10 @@
 package ir.blpsoft.pantomdoor.designsystem.buttons
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -22,6 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -128,17 +134,19 @@ internal fun DrawScope.drawHexCrystalButton(
     faceMid: Color,
     faceBottom: Color,
     innerRim: Color,
-    alpha: Float = 1f
+    alpha: Float = 1f,
+    flashAlpha: Float = 0f
 ) {
-    val chamfer = (size.height * 0.28f).coerceAtMost(18.dp.toPx())
-    val bezel = 3.6.dp.toPx()
+    val compact = size.height < 46.dp.toPx()
+    val chamfer = (size.height * (if (compact) 0.21f else 0.25f)).coerceAtMost(14.dp.toPx())
+    val bezel = (if (compact) 2.5.dp else 3.4.dp).toPx()
 
     // 1. Dark bronze outer hairline
     val outerPath = hexCrystalPath(0f, chamfer)
     drawPath(outerPath, Color(0xFF4E2605).copy(alpha = alpha))
 
     // 2. Thick beveled metallic gold hexagonal frame
-    val goldPath = hexCrystalPath(1.2.dp.toPx(), chamfer - 0.8.dp.toPx())
+    val goldPath = hexCrystalPath(1.1.dp.toPx(), chamfer - 0.7.dp.toPx())
     drawPath(
         goldPath,
         Brush.verticalGradient(
@@ -152,7 +160,7 @@ internal fun DrawScope.drawHexCrystalButton(
     )
 
     // 3. Saturated inner faceted gemstone fill
-    val gemPath = hexCrystalPath(bezel, (chamfer - bezel * 0.65f).coerceAtLeast(4.dp.toPx()))
+    val gemPath = hexCrystalPath(bezel, (chamfer - bezel * 0.65f).coerceAtLeast(3.5.dp.toPx()))
     drawPath(
         gemPath,
         Brush.verticalGradient(
@@ -170,10 +178,10 @@ internal fun DrawScope.drawHexCrystalButton(
     // 5. Crisp upper crystal gloss facet band
     val w = size.width
     val h = size.height
-    val ci = (chamfer - bezel * 0.65f).coerceAtLeast(4.dp.toPx())
+    val ci = (chamfer - bezel * 0.65f).coerceAtLeast(3.5.dp.toPx())
     val glossPath = Path().apply {
-        moveTo(bezel + ci, bezel + 0.8.dp.toPx())
-        lineTo(w - bezel - ci, bezel + 0.8.dp.toPx())
+        moveTo(bezel + ci, bezel + 0.7.dp.toPx())
+        lineTo(w - bezel - ci, bezel + 0.7.dp.toPx())
         lineTo(w - bezel - ci * 0.25f, h * 0.48f)
         lineTo(bezel + ci * 0.25f, h * 0.48f)
         close()
@@ -184,6 +192,12 @@ internal fun DrawScope.drawHexCrystalButton(
             listOf(Color.White.copy(alpha = 0.36f * alpha), Color.White.copy(alpha = 0.04f * alpha))
         )
     )
+
+    // 6. Instant luminous crystal flash overlay on every tap (visible even on quick clicks!)
+    if (flashAlpha > 0.005f) {
+        drawPath(gemPath, Color.White.copy(alpha = flashAlpha.coerceIn(0f, 0.55f)))
+        drawPath(goldPath, Color(0xFFFFF59D).copy(alpha = (flashAlpha * 0.8f).coerceIn(0f, 0.5f)), style = Stroke(width = 2.dp.toPx()))
+    }
 }
 
 @Composable
@@ -196,15 +210,19 @@ fun DsGameButton(
     cornerRadius: Dp = 16.dp, // kept for caller compatibility
     height: Dp = 52.dp,
     lipHeight: Dp = 4.dp,     // kept for caller compatibility
-    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 10.dp),
     content: @Composable RowScope.() -> Unit
 ) {
     val spec = styleFor(variant)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val interactive = enabled && !loading
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && interactive) 0.975f else 1f,
+    val scope = rememberCoroutineScope()
+    val flash = remember { Animatable(0f) }
+    val pulse = remember { Animatable(1f) }
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && interactive) 0.94f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessHigh),
         label = "ds_btn_scale"
     )
     val alpha = if (enabled) 1f else 0.48f
@@ -212,22 +230,33 @@ fun DsGameButton(
     Box(
         modifier = modifier
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+                val s = pressScale * pulse.value
+                scaleX = s
+                scaleY = s
             }
             .height(height)
             .clickable(
                 enabled = interactive,
                 interactionSource = interaction,
                 indication = null,
-                onClick = onClick
+                onClick = {
+                    scope.launch {
+                        flash.snapTo(0.48f)
+                        flash.animateTo(0f, animationSpec = tween(240))
+                    }
+                    scope.launch {
+                        pulse.snapTo(0.92f)
+                        pulse.animateTo(1f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+                    }
+                    onClick()
+                }
             )
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height)
-                .offset(y = if (pressed && interactive) 2.dp else 0.dp)
+                .offset(y = if (pressed && interactive) 1.5.dp else 0.dp)
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawHexCrystalButton(
@@ -235,7 +264,8 @@ fun DsGameButton(
                     faceMid = spec.faceMid,
                     faceBottom = spec.faceBottom,
                     innerRim = spec.innerRim,
-                    alpha = alpha
+                    alpha = alpha,
+                    flashAlpha = if (pressed && interactive) maxOf(flash.value, 0.28f) else flash.value
                 )
             }
             Row(
@@ -243,7 +273,7 @@ fun DsGameButton(
                     .fillMaxWidth()
                     .height(height)
                     .padding(contentPadding),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CompositionLocalProvider(LocalContentColor provides spec.content) {

@@ -31,18 +31,19 @@
   }
 
   .sprite-btn {
-    transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), filter 130ms ease;
+    transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), filter 120ms ease;
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
+    touch-action: manipulation;
   }
   .sprite-btn:hover:not(:disabled) {
     transform: translateY(-1px) scale(1.03);
-    filter: brightness(1.06);
+    filter: brightness(1.12) drop-shadow(0 0 10px rgba(255, 224, 71, 0.42));
   }
   .sprite-btn:active:not(:disabled) {
-    transform: translateY(2px) scale(0.96);
-    filter: brightness(0.96);
+    transform: translateY(1px) scale(0.95);
+    filter: brightness(1.2);
   }
   .sprite-btn:disabled {
     opacity: 0.48;
@@ -196,43 +197,57 @@
   position: relative;
   border: none !important;
   border-radius: 0 !important;
-  padding-inline: 20px;
+  padding-inline: 12px;
   overflow: hidden;
+  touch-action: manipulation;
   background: linear-gradient(180deg, #FFF5BA 0%, #E8AB34 32%, #B47118 76%, #7C4408 100%) !important;
   box-shadow: none !important;
-  clip-path: polygon(15px 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 15px 100%, 0% 50%);
-  transition: transform 110ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 120ms ease;
+  clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0% 50%);
+  transition: transform 95ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 100ms ease;
+}
+/* Compact hex button for narrow multi-column option pills (timer/penalty/presets) */
+.game-btn.game-btn-sm {
+  padding-inline: 8px;
+  clip-path: polygon(8px 0%, calc(100% - 8px) 0%, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0% 50%);
 }
 /* Inner faceted gemstone body inset inside gold bezel */
 .game-btn::before {
   content: '';
   position: absolute;
-  inset: 3.5px;
-  clip-path: polygon(13px 0%, calc(100% - 13px) 0%, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0% 50%);
+  inset: 3px;
+  clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0% 50%);
   z-index: 0;
   pointer-events: none;
+}
+.game-btn.game-btn-sm::before {
+  inset: 2.5px;
+  clip-path: polygon(6.5px 0%, calc(100% - 6.5px) 0%, 100% 50%, calc(100% - 6.5px) 100%, 6.5px 100%, 0% 50%);
 }
 /* Crisp upper crystal gloss facet reflection */
 .game-btn::after {
   content: '';
   position: absolute;
-  inset: 4px 5px 50% 5px;
-  clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 100%, 0% 100%);
+  inset: 3.5px 4px 50% 4px;
+  clip-path: polygon(9px 0%, calc(100% - 9px) 0%, 100% 100%, 0% 100%);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.08) 100%);
   z-index: 1;
   pointer-events: none;
+}
+.game-btn.game-btn-sm::after {
+  inset: 3px 3px 50% 3px;
+  clip-path: polygon(6px 0%, calc(100% - 6px) 0%, 100% 100%, 0% 100%);
 }
 .game-btn > * {
   position: relative;
   z-index: 2;
 }
 .game-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.13) drop-shadow(0 0 8px rgba(255, 232, 102, 0.4));
   transform: translateY(-1px);
 }
 .game-btn:active:not(:disabled) {
-  transform: translateY(2px) scale(0.975);
-  filter: brightness(0.96);
+  transform: translateY(1px) scale(0.96);
+  filter: brightness(1.24);
 }
 .game-btn:disabled {
   opacity: 0.48;

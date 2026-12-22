@@ -277,7 +277,7 @@ export function DowrSetupView({
                         onChange={(e) => updatePlayer(seatIdx, e.target.value)}
                         maxLength={14}
                         placeholder={`بازیکن ${formatFaNumber(seatIdx + 1)}`}
-                        className="flex-1 min-w-0 min-h-[38px] rounded-xl bg-[#241252] border border-[#FDE68A]/50 px-2.5 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-[#FFE047]"
+                        className="flex-1 min-w-0 h-[40px] py-0 leading-none text-center rounded-xl bg-[#241252] border border-[#FDE68A]/50 px-2.5 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-[#FFE047]"
                       />
                     </div>
                   ))}
@@ -442,11 +442,11 @@ export function DowrSetupView({
                   key={opt.sec}
                   type="button"
                   onClick={() => setTurnDurationSec(opt.sec)}
-                  className={`game-btn min-h-[44px] rounded-xl text-sm font-extrabold tabular-nums cursor-pointer ${
+                  className={`game-btn game-btn-sm min-h-[44px] flex items-center justify-center rounded-xl text-sm font-extrabold tabular-nums whitespace-nowrap cursor-pointer ${
                     turnDurationSec === opt.sec ? 'game-btn-gold' : 'game-btn-glass'
                   }`}
                 >
-                  {opt.label}
+                  <span>{opt.label}</span>
                 </button>
               ))}
             </div>
@@ -462,11 +462,11 @@ export function DowrSetupView({
                   key={pts}
                   type="button"
                   onClick={() => setEndTimerPenalty(pts)}
-                  className={`game-btn min-h-[44px] rounded-xl text-sm font-extrabold tabular-nums cursor-pointer ${
+                  className={`game-btn game-btn-sm min-h-[44px] flex items-center justify-center rounded-xl text-sm font-extrabold tabular-nums whitespace-nowrap cursor-pointer ${
                     endTimerPenalty === pts ? 'game-btn-red' : 'game-btn-glass'
                   }`}
                 >
-                  -{formatFaNumber(pts)}
+                  <span>-{formatFaNumber(pts)}</span>
                 </button>
               ))}
             </div>
@@ -571,8 +571,8 @@ export function DowrSetupView({
         {errorMsg && <p className="text-sm font-extrabold text-rose-300">{errorMsg}</p>}
       </JewelFrame>
 
-      {/* Equal-Sized Crystal Sprite Action Row */}
-      <div className="grid grid-cols-2 gap-3 pt-1 items-center max-w-md mx-auto">
+      {/* Prominent Crystal Sprite Action Row (restored generous Start button size) */}
+      <div className="grid grid-cols-[1fr_1.55fr] gap-3 pt-1 items-center max-w-lg mx-auto">
         <SpriteButton
           kind="prev"
           alt="قبلی"
@@ -586,7 +586,7 @@ export function DowrSetupView({
           kind="start"
           alt={`شروع بازی (${formatFaNumber(playerCount)} نفر)`}
           onClick={handleStart}
-          className="w-full h-16"
+          className="w-full h-20"
         />
       </div>
     </div>

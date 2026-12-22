@@ -134,96 +134,99 @@ class MainActivity : ComponentActivity() {
                         }
                     } else {
                         TheatricalStageBackground(style = backdropStyle) {
-                            Scaffold(
-                                containerColor = Color.Transparent,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .statusBarsPadding(),
-                                topBar = {
-                                    CrystalTopHeaderBar(
-                                        title = tab.title,
-                                        showClose = tab != NavTab.HOME,
-                                        soundOn = settings.soundEnabled,
-                                        onClose = {
-                                            tab = when (tab) {
-                                                NavTab.DOWR, NavTab.PANTOMIME -> NavTab.MODE_SELECT
-                                                else -> NavTab.HOME
-                                            }
-                                        },
-                                        onToggleSound = {
-                                            val next = settings.copy(soundEnabled = !settings.soundEnabled)
-                                            settings = next
-                                            sound.soundEnabled = next.soundEnabled
-                                            storage.saveSettings(next)
-                                        },
-                                        onOpenSettings = { tab = NavTab.SETTINGS }
-                                    )
-                                },
-                                bottomBar = {
-                                    CrystalBottomActionBar(
-                                        currentTab = tab,
-                                        onSelect = { tab = it }
-                                    )
-                                }
-                            ) { padding ->
-                                Box(
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Scaffold(
+                                    containerColor = Color.Transparent,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(padding)
-                                ) {
-                                    when (tab) {
-                                        NavTab.HOME -> HomeScreen(
-                                            totalWords = totalWords,
-                                            customCount = wordRepo.getCustomWords().size,
-                                            seenCount = wordRepo.getSeenIds().size,
-                                            history = history,
-                                            adSettings = settings.ads,
-                                            onOpenModeSelect = { tab = NavTab.MODE_SELECT },
-                                            onOpenPantomime = { tab = NavTab.PANTOMIME },
-                                            onOpenDowr = { tab = NavTab.DOWR },
-                                            onOpenWords = { tab = NavTab.WORDS },
-                                            onOpenSettings = { tab = NavTab.SETTINGS }
-                                        )
-                                        NavTab.MODE_SELECT -> ModeSelectScreen(
-                                            onSelectDowr = { tab = NavTab.DOWR },
-                                            onSelectPantomime = { tab = NavTab.PANTOMIME },
-                                            onBack = { tab = NavTab.HOME },
-                                            onOpenSettings = { tab = NavTab.SETTINGS }
-                                        )
-                                        NavTab.PANTOMIME -> PantomimeSetupScreen(
-                                            categoryCounts = counts,
-                                            settings = settings,
-                                            onStartGame = { cfg, teams -> activeMatch = cfg to teams },
-                                            onBack = { tab = NavTab.MODE_SELECT }
-                                        )
-                                        NavTab.DOWR -> DowrSetupScreen(
-                                            wordRepo = wordRepo,
-                                            settings = settings,
-                                            onStartGame = { cfg, teams -> activeMatch = cfg to teams },
-                                            onBack = { tab = NavTab.MODE_SELECT }
-                                        )
-                                        NavTab.SCORES -> ScoresScreen(
-                                            history = history,
-                                            onStartNewGame = { tab = NavTab.MODE_SELECT },
-                                            onClearHistory = {
-                                                storage.clearHistory()
-                                                history = emptyList()
-                                            }
-                                        )
-                                        NavTab.WORDS -> WordBankScreen(wordRepo = wordRepo)
-                                        NavTab.SETTINGS -> SettingsScreen(
-                                            settings = settings,
-                                            onUpdate = { next ->
+                                        .statusBarsPadding(),
+                                    topBar = {
+                                        CrystalTopHeaderBar(
+                                            title = tab.title,
+                                            showClose = tab != NavTab.HOME,
+                                            soundOn = settings.soundEnabled,
+                                            onClose = {
+                                                tab = when (tab) {
+                                                    NavTab.DOWR, NavTab.PANTOMIME -> NavTab.MODE_SELECT
+                                                    else -> NavTab.HOME
+                                                }
+                                            },
+                                            onToggleSound = {
+                                                val next = settings.copy(soundEnabled = !settings.soundEnabled)
                                                 settings = next
+                                                sound.soundEnabled = next.soundEnabled
                                                 storage.saveSettings(next)
                                             },
-                                            onClearHistory = {
-                                                storage.clearHistory()
-                                                history = emptyList()
-                                            }
+                                            onOpenSettings = { tab = NavTab.SETTINGS }
                                         )
                                     }
+                                ) { padding ->
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(top = padding.calculateTopPadding())
+                                    ) {
+                                        when (tab) {
+                                            NavTab.HOME -> HomeScreen(
+                                                totalWords = totalWords,
+                                                customCount = wordRepo.getCustomWords().size,
+                                                seenCount = wordRepo.getSeenIds().size,
+                                                history = history,
+                                                adSettings = settings.ads,
+                                                onOpenModeSelect = { tab = NavTab.MODE_SELECT },
+                                                onOpenPantomime = { tab = NavTab.PANTOMIME },
+                                                onOpenDowr = { tab = NavTab.DOWR },
+                                                onOpenWords = { tab = NavTab.WORDS },
+                                                onOpenSettings = { tab = NavTab.SETTINGS }
+                                            )
+                                            NavTab.MODE_SELECT -> ModeSelectScreen(
+                                                onSelectDowr = { tab = NavTab.DOWR },
+                                                onSelectPantomime = { tab = NavTab.PANTOMIME },
+                                                onBack = { tab = NavTab.HOME },
+                                                onOpenSettings = { tab = NavTab.SETTINGS }
+                                            )
+                                            NavTab.PANTOMIME -> PantomimeSetupScreen(
+                                                categoryCounts = counts,
+                                                settings = settings,
+                                                onStartGame = { cfg, teams -> activeMatch = cfg to teams },
+                                                onBack = { tab = NavTab.MODE_SELECT }
+                                            )
+                                            NavTab.DOWR -> DowrSetupScreen(
+                                                wordRepo = wordRepo,
+                                                settings = settings,
+                                                onStartGame = { cfg, teams -> activeMatch = cfg to teams },
+                                                onBack = { tab = NavTab.MODE_SELECT }
+                                            )
+                                            NavTab.SCORES -> ScoresScreen(
+                                                history = history,
+                                                onStartNewGame = { tab = NavTab.MODE_SELECT },
+                                                onClearHistory = {
+                                                    storage.clearHistory()
+                                                    history = emptyList()
+                                                }
+                                            )
+                                            NavTab.WORDS -> WordBankScreen(wordRepo = wordRepo)
+                                            NavTab.SETTINGS -> SettingsScreen(
+                                                settings = settings,
+                                                onUpdate = { next ->
+                                                    settings = next
+                                                    storage.saveSettings(next)
+                                                },
+                                                onClearHistory = {
+                                                    storage.clearHistory()
+                                                    history = emptyList()
+                                                }
+                                            )
+                                        }
+                                    }
                                 }
+
+                                // Truly floating transparent bottom action bar overlaid above the full cosmic grid!
+                                CrystalBottomActionBar(
+                                    currentTab = tab,
+                                    onSelect = { tab = it },
+                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                )
                             }
                         }
                     }
@@ -327,7 +330,8 @@ private fun CrystalTopHeaderBar(
 @Composable
 private fun CrystalBottomActionBar(
     currentTab: NavTab,
-    onSelect: (NavTab) -> Unit
+    onSelect: (NavTab) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     data class NavZone(
         val tab: NavTab,
@@ -348,8 +352,9 @@ private fun CrystalBottomActionBar(
         androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
     ) {
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
+                .background(Color.Transparent)
                 .navigationBarsPadding()
                 .padding(horizontal = 4.dp, vertical = 2.dp),
             contentAlignment = Alignment.Center

@@ -1211,72 +1211,91 @@ export function ActiveGameView({
           </div>
         )}
 
-        {/* === GAME OVER: EXACT BLANK FRAME FROM backgrounds_6b63cfb7.jpeg (RIGHT PANEL) === */}
+        {/* === GAME OVER: EXACT 1:1 MIRRORED VICTORY FRAME (bg_victory_frame_rtl.jpg) === */}
         {phase === 'GAME_OVER' && (
           <div className="flex-1 flex flex-col items-center justify-center animate-card-pop pb-4 w-full">
             <div className="relative w-full max-w-[420px] aspect-[708/1308] rounded-[22px] overflow-hidden select-none">
               <img
-                src="/assets/game/bg_victory_frame.jpg"
+                src="/assets/game/bg_victory_frame_rtl.jpg"
                 alt="برنده و جدول امتیازات"
                 className="absolute inset-0 w-full h-full object-fill pointer-events-none"
                 draggable={false}
               />
 
-              {/* Winner blue ribbon (exact y=25.0%..30.6%) */}
+              {/* Winner blue ribbon */}
               <div className="absolute left-[14%] right-[14%] top-[24.8%] h-[5.6%] flex items-center justify-center pointer-events-none">
-                <span className="font-display text-[17px] sm:text-[21px] text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] truncate">
+                <span className="font-display text-[17px] sm:text-[21px] text-white leading-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.92)] truncate">
                   {rankedTeams[0]?.name} برنده شد!
                 </span>
               </div>
 
-              {/* Section header pill (exact y=31.8%..36.6%) */}
+              {/* Section header pill */}
               <div className="absolute left-[19%] right-[19%] top-[32.0%] h-[4.4%] flex items-center justify-center pointer-events-none">
-                <span className="text-[11px] sm:text-[12px] font-extrabold text-[#FFF3B0] drop-shadow whitespace-nowrap">
+                <span className="text-[11px] sm:text-[12px] font-extrabold text-[#FFF3B0] leading-none drop-shadow whitespace-nowrap">
                   جدول نهایی تیم‌ها و نفرات
                 </span>
               </div>
 
-              {/* Exact 5 Ranked Bar Slots aligned to image bars */}
+              {/* Exact 5 Ranked Bar Slots: Crown/Star on RIGHT, Team+Avatars RIGHT-CENTER, Score+امتیاز next to LEFT hex medal */}
               {[
-                {top: '39.0%', h: '10.6%', avatarSize: 22},
-                {top: '50.8%', h: '10.4%', avatarSize: 22},
-                {top: '62.4%', h: '9.2%', avatarSize: 20},
-                {top: '73.2%', h: '6.3%', avatarSize: 16},
-                {top: '80.5%', h: '6.1%', avatarSize: 16},
+                {top: '39.0%', h: '10.6%', avatarSize: 22, hasIcons: true},
+                {top: '50.8%', h: '10.4%', avatarSize: 22, hasIcons: true},
+                {top: '62.4%', h: '9.2%', avatarSize: 20, hasIcons: true},
+                {top: '73.2%', h: '6.3%', avatarSize: 16, hasIcons: false},
+                {top: '80.5%', h: '6.1%', avatarSize: 16, hasIcons: false},
               ].map((slot, idx) => {
                 const t = rankedTeams[idx];
                 if (!t) return null;
+                const medalColor = idx === 0 ? '#FFE866' : idx === 1 ? '#E2E8F0' : '#FDBA74';
                 return (
                   <div
                     key={t.id}
-                    style={{top: slot.top, height: slot.h}}
-                    className="absolute left-[18%] right-[18%] flex items-center justify-between gap-2 px-1"
+                    dir="ltr"
+                    style={{
+                      top: slot.top,
+                      height: slot.h,
+                      left: slot.hasIcons ? '22%' : '12%',
+                      right: slot.hasIcons ? '23%' : '12%',
+                    }}
+                    className="absolute flex items-center justify-between gap-1.5 px-1"
                   >
-                    {/* Team score (left in RTL end) */}
-                    <div className="text-center shrink-0 min-w-[44px]">
-                      <span className="block font-display text-[15px] sm:text-[18px] text-[#FFF3B0] leading-none tabular-nums drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]">
+                    {/* LEFT: Score + امتیاز right next to the left hex star medal */}
+                    <div className="flex flex-col items-center justify-center shrink-0 min-w-[42px]">
+                      <span
+                        className={`font-display text-[17px] sm:text-[20px] leading-none tabular-nums drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)] ${
+                          t.score < 0 ? 'text-rose-200' : 'text-[#FFF3B0]'
+                        }`}
+                      >
                         {formatFaNumber(t.score)}
                       </span>
                       {idx < 3 && (
-                        <span className="block text-[8px] font-bold text-white/90 leading-none">امتیاز</span>
+                        <span className="text-[8.5px] font-extrabold text-white/95 leading-none mt-0.5">
+                          امتیاز
+                        </span>
                       )}
                     </div>
 
-                    {/* Team name + avatars */}
-                    <div className="flex-1 min-w-0 flex flex-col items-end justify-center">
-                      <p className="font-extrabold text-[11px] sm:text-[12.5px] text-white truncate max-w-full drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                    {/* RIGHT: Vertically-centered Team Title + Player Avatars (zero overlap with right crown/star!) */}
+                    <div
+                      dir="rtl"
+                      className="flex-1 min-w-0 flex flex-col items-start justify-center gap-0.5"
+                    >
+                      <p className="font-extrabold text-[11.5px] sm:text-[13px] text-white leading-none truncate max-w-full drop-shadow-[0_1px_2px_rgba(0,0,0,0.92)]">
                         رتبه {formatFaNumber(idx + 1)} - {t.name}
                       </p>
                       {idx < 3 && (t.members ?? []).length > 0 && (
-                        <div className="flex items-center gap-1 mt-0.5 overflow-hidden">
-                          {(t.members ?? []).slice(0, 4).map((mName, mIdx) => (
-                            <div key={`${t.id}_m_${mIdx}`} className="flex flex-col items-center shrink-0">
+                        <div className="flex items-center gap-1.5 mt-0.5 overflow-hidden">
+                          {(t.members ?? []).slice(0, 3).map((mName, mIdx) => (
+                            <div
+                              key={`${t.id}_m_${mIdx}`}
+                              className="flex flex-col items-center justify-center shrink-0"
+                            >
                               <PlayerAvatar
-                                index={t.avatarIds?.[mIdx] ?? (idx * 2 + mIdx)}
-                                ringColor={idx === 0 ? '#FACC15' : '#FFFFFF'}
+                                index={t.avatarIds?.[mIdx] ?? idx * 2 + mIdx}
+                                ringColor={medalColor}
                                 size={slot.avatarSize}
                               />
-                              <span className="text-[7px] font-bold text-white/95 max-w-[30px] truncate leading-none mt-0.5">
+                              <span className="text-[8px] font-bold text-white/95 leading-none mt-0.5 max-w-[44px] truncate">
                                 {mName}
                               </span>
                             </div>
@@ -1288,22 +1307,22 @@ export function ActiveGameView({
                 );
               })}
 
-              {/* Bottom 2 Exact Buttons (y=89.0%..95.4%) */}
-              {/* Left Gold Button: ادامه بازی */}
-              <button
-                type="button"
-                onClick={restartMatch}
-                className="sprite-btn absolute left-[7.6%] top-[89.0%] w-[41.2%] h-[6.2%] flex items-center justify-center font-display text-[15px] sm:text-[17px] text-[#240C00] drop-shadow-[0_1px_0_rgba(255,255,255,0.4)]"
-              >
-                ادامه بازی
-              </button>
-              {/* Right Purple Button: برگشت به منو */}
+              {/* Bottom 2 Exact RTL Crystal Buttons matching mirrored frame (y=89.0%..95.4%) */}
+              {/* Left Purple Button: برگشت به منو */}
               <button
                 type="button"
                 onClick={onExit}
-                className="sprite-btn absolute right-[7.6%] top-[89.0%] w-[41.2%] h-[6.2%] flex items-center justify-center font-display text-[15px] sm:text-[17px] text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.85)]"
+                className="sprite-btn absolute left-[7.6%] top-[89.0%] w-[41.2%] h-[6.2%] flex items-center justify-center font-display text-[15px] sm:text-[17px] text-white leading-none drop-shadow-[0_2px_2px_rgba(0,0,0,0.88)]"
               >
                 برگشت به منو
+              </button>
+              {/* Right Gold Button: ادامه بازی */}
+              <button
+                type="button"
+                onClick={restartMatch}
+                className="sprite-btn absolute right-[7.6%] top-[89.0%] w-[41.2%] h-[6.2%] flex items-center justify-center font-display text-[15px] sm:text-[17px] text-[#240C00] leading-none drop-shadow-[0_1px_0_rgba(255,255,255,0.4)]"
+              >
+                ادامه بازی
               </button>
             </div>
           </div>

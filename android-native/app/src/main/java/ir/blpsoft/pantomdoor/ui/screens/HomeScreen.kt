@@ -52,7 +52,7 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 108.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
@@ -70,8 +70,8 @@ fun HomeScreen(
             contentDescription = "شروع بازی",
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .fillMaxWidth(0.86f)
-                .aspectRatio(560f / 196f)
+                .fillMaxWidth(0.92f)
+                .aspectRatio(560f / 203f)
                 .graphicsLayer {
                     val s = if (pressed) 0.94f else 1f
                     scaleX = s

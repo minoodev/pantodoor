@@ -30,7 +30,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -332,15 +335,21 @@ fun DsRoundTable(
                         .clip(RoundedCornerShape(7.dp))
                         .background(nameBg)
                         .border(0.8.dp, if (isActive) Color.White.copy(alpha = 0.7f) else Color(0x66A78BFA), RoundedCornerShape(7.dp))
-                        .padding(horizontal = 6.dp, vertical = 1.5.dp)
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = seat.playerName.take(8),
+                        text = seat.playerName,
                         color = nameInk,
-                        fontSize = 9.sp,
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        softWrap = false,
+                        textAlign = TextAlign.Center,
+                        style = TextStyle(
+                            lineHeight = 11.sp,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        )
                     )
                 }
             }

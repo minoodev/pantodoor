@@ -42,6 +42,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -253,22 +257,33 @@ fun DowrSetupScreen(
                                     style = MaterialTheme.typography.labelMedium
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedTextField(
-                                        value = players[seatA],
-                                        onValueChange = { players[seatA] = it },
-                                        singleLine = true,
-                                        colors = fieldColors,
-                                        modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
-                                    OutlinedTextField(
-                                        value = players[seatB],
-                                        onValueChange = { players[seatB] = it },
-                                        singleLine = true,
-                                        colors = fieldColors,
-                                        modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
+                                    listOf(seatA, seatB).forEach { sIdx ->
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(42.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(Color(0xFF1A093E))
+                                                .border(1.2.dp, Color(0x88FDE68A), RoundedCornerShape(12.dp))
+                                                .padding(horizontal = 10.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            BasicTextField(
+                                                value = players[sIdx],
+                                                onValueChange = { players[sIdx] = it },
+                                                singleLine = true,
+                                                cursorBrush = SolidColor(GameColors.GoldBright),
+                                                textStyle = TextStyle(
+                                                    color = Color.White,
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    textAlign = TextAlign.Center,
+                                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                                ),
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -395,7 +410,7 @@ fun DowrSetupScreen(
                         color = GameColors.GoldBright,
                         fontSize = 15.sp
                     )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(
                             Triple("single", "کم (۱ کلمه)", GameButtonVariant.SUCCESS),
                             Triple("double", "متوسط (۲)", GameButtonVariant.PRIMARY_GOLD),
@@ -407,17 +422,22 @@ fun DowrSetupScreen(
                                 variant = if (active) activeVariant else GameButtonVariant.GLASS,
                                 modifier = Modifier.weight(1f),
                                 height = 46.dp,
-                                lipHeight = 4.dp,
-                                cornerRadius = 14.dp
+                                contentPadding = PaddingValues(horizontal = 4.dp)
                             ) {
-                                Text(label, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp, maxLines = 1)
+                                Text(
+                                    label,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 11.5.sp,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
                 }
             }
 
-            // Timer, End Penalty & Toggles
+            // Timer, End Penalty & Crystal Toggle Bars
             DsJewelFrame(
                 modifier = Modifier.fillMaxWidth(),
                 tone = JewelFrameTone.BLUE
@@ -429,62 +449,90 @@ fun DowrSetupScreen(
                     Text(
                         "زمان کل بازی: ${when (timerDurationSec) { 90 -> "۰۱:۳۰"; 120 -> "۰۲:۰۰"; else -> "۰۲:۳۰" }}",
                         fontWeight = FontWeight.ExtraBold,
-                        color = GameColors.GoldBright
+                        color = GameColors.GoldBright,
+                        fontSize = 14.sp
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         listOf(90 to "۰۱:۳۰", 120 to "۰۲:۰۰", 150 to "۰۲:۳۰").forEach { (sec, label) ->
                             DsGameButton(
                                 onClick = { timerDurationSec = sec },
                                 variant = if (timerDurationSec == sec) GameButtonVariant.PRIMARY_GOLD else GameButtonVariant.GLASS,
                                 modifier = Modifier.weight(1f),
-                                height = 42.dp,
-                                lipHeight = 3.dp,
-                                cornerRadius = 12.dp
+                                height = 44.dp,
+                                contentPadding = PaddingValues(horizontal = 4.dp)
                             ) {
-                                Text(label, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                Text(
+                                    label,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 13.5.sp,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
 
                     Text(
                         "جریمه اتمام زمان (سر ۰:۰۰): -${Categories.toPersianDigits(bombPenaltyPts)} امتیاز",
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFF8FA3)
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFFFF8FA3),
+                        fontSize = 14.sp
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         listOf(2, 5, 10).forEach { pen ->
                             DsGameButton(
                                 onClick = { bombPenaltyPts = pen },
                                 variant = if (bombPenaltyPts == pen) GameButtonVariant.DANGER else GameButtonVariant.GLASS,
                                 modifier = Modifier.weight(1f),
-                                height = 42.dp,
-                                lipHeight = 3.dp,
-                                cornerRadius = 12.dp
+                                height = 44.dp,
+                                contentPadding = PaddingValues(horizontal = 4.dp)
                             ) {
-                                Text("-${Categories.toPersianDigits(pen)}", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                Text(
+                                    "-${Categories.toPersianDigits(pen)}",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 14.sp,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
 
-                    Row(
+                    DsGameButton(
+                        onClick = { musicEnabled = !musicEnabled },
+                        variant = if (musicEnabled) GameButtonVariant.SUCCESS else GameButtonVariant.GLASS,
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        height = 44.dp,
+                        contentPadding = PaddingValues(horizontal = 14.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = GameColors.GoldBright)
-                            Text("آهنگ هیجانی پلکانی", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFFFE047))
+                                Text("آهنگ هیجانی", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, maxLines = 1)
+                            }
+                            Text(if (musicEnabled) "روشن" else "خاموش", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
                         }
-                        Switch(checked = musicEnabled, onCheckedChange = { musicEnabled = it })
                     }
 
-                    Row(
+                    DsGameButton(
+                        onClick = { showForbidden = !showForbidden },
+                        variant = if (showForbidden) GameButtonVariant.SECONDARY_BLUE else GameButtonVariant.GLASS,
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        height = 44.dp,
+                        contentPadding = PaddingValues(horizontal = 14.dp)
                     ) {
-                        Text("نمایش کلمات ممنوعه", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
-                        Switch(checked = showForbidden, onCheckedChange = { showForbidden = it })
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("کلمات ممنوعه", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, maxLines = 1)
+                            Text(if (showForbidden) "فعال" else "خاموش", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
+                        }
                     }
                 }
             }
@@ -568,7 +616,7 @@ fun DowrSetupScreen(
                 }
             }
 
-            // Equal-sized crystal Bottom Action Row
+            // Prominent crystal Bottom Action Row (restored generous Start button size)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -623,8 +671,8 @@ fun DowrSetupScreen(
                         )
                         onStartGame(config, teams)
                     },
-                    modifier = Modifier.weight(1f),
-                    height = 60.dp
+                    modifier = Modifier.weight(1.55f),
+                    height = 74.dp
                 )
             }
         }

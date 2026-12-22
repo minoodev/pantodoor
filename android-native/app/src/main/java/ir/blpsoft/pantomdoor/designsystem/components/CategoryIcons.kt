@@ -1,5 +1,10 @@
 package ir.blpsoft.pantomdoor.designsystem.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -44,6 +49,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -217,17 +224,40 @@ fun DsIconBadgeButton(
     val palette = badgePaletteFor(variant)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val pressOffset = if (pressed && enabled) 2.dp else 0.dp
+    val scope = rememberCoroutineScope()
+    val flash = remember { Animatable(0f) }
+    val pulse = remember { Animatable(1f) }
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.93f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessHigh),
+        label = "badge_btn_press"
+    )
+    val pressOffset = if (pressed && enabled) 1.5.dp else 0.dp
 
     Box(
         modifier = modifier
             .height(height)
+            .graphicsLayer {
+                val s = pressScale * pulse.value
+                scaleX = s
+                scaleY = s
+            }
             .alpha(if (enabled) 1f else 0.48f)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
                 enabled = enabled,
-                onClick = onClick
+                onClick = {
+                    scope.launch {
+                        flash.snapTo(0.50f)
+                        flash.animateTo(0f, animationSpec = tween(240))
+                    }
+                    scope.launch {
+                        pulse.snapTo(0.91f)
+                        pulse.animateTo(1f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+                    }
+                    onClick()
+                }
             )
     ) {
         Box(
@@ -245,19 +275,20 @@ fun DsIconBadgeButton(
                         blue = (palette.top.blue * 0.48f + palette.bottom.blue * 0.52f)
                     ),
                     faceBottom = palette.bottom,
-                    innerRim = palette.lip
+                    innerRim = palette.lip,
+                    flashAlpha = if (pressed && enabled) maxOf(flash.value, 0.28f) else flash.value
                 )
             }
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 18.dp),
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(height * 0.58f)
+                        .size(height * 0.56f)
                         .clip(CircleShape)
                         .background(palette.ink.copy(alpha = 0.14f))
                         .border(1.4.dp, palette.ink.copy(alpha = 0.42f), CircleShape),

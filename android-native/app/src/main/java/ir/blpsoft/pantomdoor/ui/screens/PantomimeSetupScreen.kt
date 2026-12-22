@@ -14,9 +14,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -239,14 +245,31 @@ fun PantomimeSetupScreen(
                                             .background(tColor)
                                             .border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape)
                                     )
-                                    OutlinedTextField(
-                                        value = draft.name,
-                                        onValueChange = { teamsDraft[idx] = draft.copy(name = it) },
-                                        singleLine = true,
-                                        colors = teamFieldColors,
-                                        modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(42.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Color(0xFF1A093E))
+                                            .border(1.2.dp, Color(0x88FDE68A), RoundedCornerShape(12.dp))
+                                            .padding(horizontal = 12.dp),
+                                        contentAlignment = Alignment.CenterStart
+                                    ) {
+                                        BasicTextField(
+                                            value = draft.name,
+                                            onValueChange = { teamsDraft[idx] = draft.copy(name = it) },
+                                            singleLine = true,
+                                            cursorBrush = SolidColor(GameColors.GoldBright),
+                                            textStyle = TextStyle(
+                                                color = Color.White,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                textAlign = TextAlign.Start,
+                                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                            ),
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
                                     if (teamsDraft.size > 2) {
                                         IconButton(onClick = { teamsDraft.removeAt(idx) }) {
                                             Icon(Icons.Rounded.Delete, contentDescription = "حذف تیم", tint = Color(0xFFFF8FA3))
@@ -354,70 +377,97 @@ fun PantomimeSetupScreen(
                         }
                     }
 
-                    Text("زمان هر نوبت: ${Categories.toPersianDigits(turnDuration)} ثانیه", fontWeight = FontWeight.Bold, color = Color.White)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    Text("زمان هر نوبت: ${Categories.toPersianDigits(turnDuration)} ثانیه", fontWeight = FontWeight.ExtraBold, color = GameColors.GoldBright)
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
                         listOf(45, 60, 90, 120, 180).forEach { sec ->
                             DsGameButton(
                                 onClick = { turnDuration = sec },
                                 variant = if (turnDuration == sec) GameButtonVariant.PRIMARY_GOLD else GameButtonVariant.GLASS,
                                 modifier = Modifier.weight(1f),
-                                height = 40.dp,
-                                lipHeight = 3.dp,
-                                cornerRadius = 11.dp
+                                height = 42.dp,
+                                contentPadding = PaddingValues(horizontal = 2.dp)
                             ) {
-                                Text(Categories.toPersianDigits(sec), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                                Text(
+                                    Categories.toPersianDigits(sec),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { speedRound = !speedRound },
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("دور سرعت (حدس پشت‌سرهم)", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
-                        Switch(checked = speedRound, onCheckedChange = { speedRound = it })
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { if (!speedRound) threeCardChoice = !threeCardChoice },
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("انتخاب کارت و امتیاز (۲ / ۴ / ۶) هر نوبت", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 12.5.sp)
-                        Switch(checked = threeCardChoice && !speedRound, enabled = !speedRound, onCheckedChange = { threeCardChoice = it })
-                    }
-
-                    Row(
+                    DsGameButton(
+                        onClick = { speedRound = !speedRound },
+                        variant = if (speedRound) GameButtonVariant.PURPLE else GameButtonVariant.GLASS,
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        height = 44.dp,
+                        contentPadding = PaddingValues(horizontal = 14.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = GameColors.GoldBright)
-                            Text("آهنگ هیجانی", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("دور سرعت (حدس پشت‌سرهم)", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, maxLines = 1)
+                            Text(if (speedRound) "فعال" else "خاموش", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
                         }
-                        Switch(checked = musicEnabled, onCheckedChange = { musicEnabled = it })
                     }
 
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DsGameButton(
+                        onClick = { if (!speedRound) threeCardChoice = !threeCardChoice },
+                        variant = if (threeCardChoice && !speedRound) GameButtonVariant.SECONDARY_BLUE else GameButtonVariant.GLASS,
+                        enabled = !speedRound,
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 44.dp,
+                        contentPadding = PaddingValues(horizontal = 14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("انتخاب کارت و امتیاز (۲ / ۴ / ۶)", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, maxLines = 1)
+                            Text(if (threeCardChoice && !speedRound) "فعال" else "خاموش", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
+                        }
+                    }
+
+                    DsGameButton(
+                        onClick = { musicEnabled = !musicEnabled },
+                        variant = if (musicEnabled) GameButtonVariant.SUCCESS else GameButtonVariant.GLASS,
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 44.dp,
+                        contentPadding = PaddingValues(horizontal = 14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFFFE047))
+                                Text("آهنگ هیجانی", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, maxLines = 1)
+                            }
+                            Text(if (musicEnabled) "روشن" else "خاموش", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
+                        }
+                    }
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(0, 1, 2).forEach { pen ->
                             DsGameButton(
                                 onClick = { foulPenalty = pen },
                                 variant = if (foulPenalty == pen) GameButtonVariant.DANGER else GameButtonVariant.GLASS,
                                 modifier = Modifier.weight(1f),
-                                height = 40.dp,
-                                lipHeight = 3.dp,
-                                cornerRadius = 11.dp
+                                height = 42.dp,
+                                contentPadding = PaddingValues(horizontal = 4.dp)
                             ) {
                                 Text(
                                     if (pen == 0) "بدون خطا" else "خطا -${Categories.toPersianDigits(pen)}",
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 11.5.sp
+                                    fontSize = 11.5.sp,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -548,8 +598,8 @@ fun PantomimeSetupScreen(
                         )
                         onStartGame(config, teams)
                     },
-                    modifier = Modifier.weight(1f),
-                    height = 60.dp
+                    modifier = Modifier.weight(1.55f),
+                    height = 74.dp
                 )
             }
         }

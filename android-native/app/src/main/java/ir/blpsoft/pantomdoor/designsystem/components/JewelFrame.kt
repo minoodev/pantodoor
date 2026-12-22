@@ -373,7 +373,7 @@ fun DsSpriteButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.94f else 1f,
+        targetValue = if (pressed && enabled) 0.93f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessHigh),
         label = "sprite_btn_scale"
     )
@@ -386,7 +386,7 @@ fun DsSpriteButton(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                alpha = if (enabled) 1f else 0.48f
+                alpha = if (!enabled) 0.48f else if (pressed) 0.88f else 1f
             }
             .clickable(
                 interactionSource = interaction,

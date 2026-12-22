@@ -204,9 +204,9 @@ export function PantomimeSetupView({
                 key={p.label}
                 type="button"
                 onClick={() => applyPreset(p.teams, p.size)}
-                className="game-btn game-btn-glass px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer"
+                className="game-btn game-btn-sm game-btn-glass px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap cursor-pointer"
               >
-                {p.label}
+                <span>{p.label}</span>
               </button>
             ))}
           </div>
@@ -231,7 +231,7 @@ export function PantomimeSetupView({
                       onChange={(e) => updateTeamName(team.id, e.target.value)}
                       placeholder={`تیم ${formatFaNumber(idx + 1)}`}
                       maxLength={22}
-                      className="flex-1 min-w-0 bg-transparent text-sm font-extrabold text-white focus:outline-none py-1"
+                      className="flex-1 min-w-0 h-[36px] py-0 leading-none bg-transparent text-sm font-extrabold text-white focus:outline-none text-right"
                     />
                     {teams.length > 2 && (
                       <button
@@ -346,11 +346,11 @@ export function PantomimeSetupView({
                   key={sec}
                   type="button"
                   onClick={() => setTurnDurationSec(sec)}
-                  className={`game-btn min-h-[42px] rounded-xl text-xs font-extrabold tabular-nums cursor-pointer ${
+                  className={`game-btn game-btn-sm min-h-[42px] flex items-center justify-center rounded-xl text-xs font-extrabold tabular-nums whitespace-nowrap cursor-pointer ${
                     turnDurationSec === sec ? 'game-btn-gold' : 'game-btn-glass'
                   }`}
                 >
-                  {formatFaNumber(sec)}
+                  <span>{formatFaNumber(sec)}</span>
                 </button>
               ))}
             </div>
@@ -366,11 +366,11 @@ export function PantomimeSetupView({
                     key={d}
                     type="button"
                     onClick={() => toggleDifficulty(d)}
-                    className={`game-btn min-h-[44px] rounded-xl text-xs font-extrabold cursor-pointer ${
+                    className={`game-btn game-btn-sm min-h-[44px] flex items-center justify-center rounded-xl text-xs font-extrabold whitespace-nowrap cursor-pointer ${
                       active ? 'game-btn-blue' : 'game-btn-glass'
                     }`}
                   >
-                    {DIFFICULTY_LABELS[d]} ({formatFaNumber(d * 2)})
+                    <span>{DIFFICULTY_LABELS[d]} ({formatFaNumber(d * 2)})</span>
                   </button>
                 );
               })}
@@ -490,7 +490,7 @@ export function PantomimeSetupView({
         {errorMsg && <p className="text-sm font-extrabold text-rose-300">{errorMsg}</p>}
       </JewelFrame>
 
-      <div className="grid grid-cols-2 gap-3 pt-1 items-center max-w-md mx-auto">
+      <div className="grid grid-cols-[1fr_1.55fr] gap-3 pt-1 items-center max-w-lg mx-auto">
         <SpriteButton
           kind="prev"
           alt="قبلی"
@@ -504,7 +504,7 @@ export function PantomimeSetupView({
           kind="start"
           alt="شروع پانتومیم"
           onClick={handleStart}
-          className="w-full h-16"
+          className="w-full h-20"
         />
       </div>
     </div>

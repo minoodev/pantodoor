@@ -1,12 +1,20 @@
 package ir.blpsoft.pantomdoor.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,19 +72,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import ir.blpsoft.pantomdoor.R
 import ir.blpsoft.pantomdoor.core.BannerAdSlot
 import ir.blpsoft.pantomdoor.core.SoundEffects
@@ -1070,7 +1087,7 @@ fun ActiveGameScreen(
                             )
                         }
 
-                        // Compact team scoreboard strip
+                        // Compact team scoreboard strip — full vertically-centered team names
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1087,23 +1104,37 @@ fun ActiveGameScreen(
                                             color = if (isCurrent) SunnyYellow else Color(0x44A78BFA),
                                             shape = RoundedCornerShape(12.dp)
                                         )
-                                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                                        .padding(vertical = 6.dp, horizontal = 5.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(t.name.take(8), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
                                         Text(
-                                            Categories.toPersianDigits(t.score),
+                                            text = t.name,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center,
+                                            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                                        )
+                                        Text(
+                                            text = Categories.toPersianDigits(t.score),
                                             fontSize = 15.sp,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = if (isCurrent) SunnyYellow else Color.White
+                                            color = if (isCurrent) SunnyYellow else Color.White,
+                                            textAlign = TextAlign.Center,
+                                            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
                                         )
                                     }
                                 }
                             }
                         }
 
-                        // Word Card
+                        // Word Card — COMPACT WORD-ONLY BOX on live Dowr table!
                         DsJewelFrame(
                             tone = if (isDanger) JewelFrameTone.RUBY else JewelFrameTone.GOLD,
                             modifier = Modifier
@@ -1114,54 +1145,67 @@ fun ActiveGameScreen(
                                     scaleY = cardScale
                                 }
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 18.dp, horizontal = 8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                val w = activeWord
-                                if (w != null) {
-                                    if (isDowrClassic && activeSeat != null && partnerSeat != null) {
+                            val w = activeWord
+                            if (isDowrClassic) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 10.dp, horizontal = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (w != null) {
                                         Text(
-                                            text = "گوینده: ${activeSeat.playerName}  ←  برای: ${partnerSeat.playerName}",
-                                            style = MaterialTheme.typography.labelMedium,
+                                            text = w.text,
+                                            fontSize = 28.sp,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = SunnyYellow
+                                            color = Color.White,
+                                            textAlign = TextAlign.Center,
+                                            lineHeight = 34.sp,
+                                            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
                                         )
                                     }
-                                    Text(
-                                        text = "${Categories.MAP[w.category]?.title ?: "عمومی"} · ${Categories.difficultyLabel(w.difficulty)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFF7DD3FC),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    if (config.mode == GameMode.DOWR) {
-                                        val livePts = calcDowrSpeedPoints(wordElapsedSec, config.correctPoints)
+                                }
+                            } else {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 18.dp, horizontal = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (w != null) {
                                         Text(
-                                            text = "${Categories.toPersianDigits(wordElapsedSec)}ث گذشته · +${Categories.toPersianDigits(livePts)} امتیاز فعلی",
-                                            fontSize = 12.sp,
+                                            text = "${Categories.MAP[w.category]?.title ?: "عمومی"} · ${Categories.difficultyLabel(w.difficulty)}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color(0xFF7DD3FC),
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        if (config.mode == GameMode.DOWR) {
+                                            val livePts = calcDowrSpeedPoints(wordElapsedSec, config.correctPoints)
+                                            Text(
+                                                text = "${Categories.toPersianDigits(wordElapsedSec)}ث گذشته · +${Categories.toPersianDigits(livePts)} امتیاز فعلی",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = if (livePts >= 8) EmeraldOk else if (livePts >= 4) SunnyYellow else Color(0xFFFF8FA3)
+                                            )
+                                        }
+                                        Text(
+                                            text = w.text,
+                                            fontSize = 30.sp,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = if (livePts >= 8) EmeraldOk else if (livePts >= 4) SunnyYellow else Color(0xFFFF8FA3)
+                                            color = Color.White,
+                                            textAlign = TextAlign.Center,
+                                            lineHeight = 38.sp
                                         )
-                                    }
-                                    Text(
-                                        text = w.text,
-                                        fontSize = 30.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = Color.White,
-                                        textAlign = TextAlign.Center,
-                                        lineHeight = 38.sp
-                                    )
-                                    if (config.mode == GameMode.DOWR && config.showForbiddenWords && w.forbidden.isNotEmpty()) {
-                                        Text(
-                                            text = "ممنوعه: ${w.forbidden.joinToString(" · ")}",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color(0xFFFF8FA3),
-                                            textAlign = TextAlign.Center
-                                        )
+                                        if (config.mode == GameMode.DOWR && config.showForbiddenWords && w.forbidden.isNotEmpty()) {
+                                            Text(
+                                                text = "ممنوعه: ${w.forbidden.joinToString(" · ")}",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFFFF8FA3),
+                                                textAlign = TextAlign.Center
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1250,6 +1294,55 @@ fun ActiveGameScreen(
                 }
 
                 GamePhase.BOMB_ALERT -> {
+                    val burstScale = remember { Animatable(0.18f) }
+                    val burstWave = remember { Animatable(0f) }
+                    val shakeX = remember { Animatable(0f) }
+                    val shakeRot = remember { Animatable(0f) }
+                    val pulseTransition = rememberInfiniteTransition(label = "hourglass_pulse")
+                    val dangerPulse by pulseTransition.animateFloat(
+                        initialValue = 1f,
+                        targetValue = 1.09f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(durationMillis = 480, easing = LinearEasing),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "hourglass_pulse_scale"
+                    )
+
+                    LaunchedEffect(Unit) {
+                        launch {
+                            burstScale.animateTo(
+                                targetValue = 1.42f,
+                                animationSpec = tween(durationMillis = 190)
+                            )
+                            burstScale.animateTo(
+                                targetValue = 0.90f,
+                                animationSpec = tween(durationMillis = 120)
+                            )
+                            burstScale.animateTo(
+                                targetValue = 1.08f,
+                                animationSpec = tween(durationMillis = 110)
+                            )
+                            burstScale.animateTo(
+                                targetValue = 1f,
+                                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+                            )
+                        }
+                        launch {
+                            burstWave.animateTo(1f, animationSpec = tween(durationMillis = 820))
+                        }
+                        launch {
+                            listOf(-18f, 16f, -12f, 9f, -5f, 3f, 0f).forEach { target ->
+                                shakeX.animateTo(target, animationSpec = tween(48))
+                            }
+                        }
+                        launch {
+                            listOf(-14f, 12f, -9f, 6f, -3f, 0f).forEach { target ->
+                                shakeRot.animateTo(target, animationSpec = tween(52))
+                            }
+                        }
+                    }
+
                     Column(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1260,16 +1353,66 @@ fun ActiveGameScreen(
                             tone = JewelFrameTone.RUBY
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.ui_ico_hourglass_crest),
-                                    contentDescription = "زمان تمام شد",
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.size(96.dp)
-                                )
+                                // Explosive intro burst shockwave + radial sparks + animated hourglass!
+                                Box(
+                                    modifier = Modifier.size(164.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Canvas(modifier = Modifier.fillMaxSize()) {
+                                        val wave = burstWave.value
+                                        val fade = (1f - wave).coerceIn(0f, 1f)
+                                        if (fade > 0.01f) {
+                                            val cx = size.width / 2f
+                                            val cy = size.height / 2f
+                                            val maxR = size.minDimension * 0.49f
+                                            // Outer crimson shockwave
+                                            drawCircle(
+                                                color = Color(0xFFFF3B5C).copy(alpha = fade * 0.72f),
+                                                radius = maxR * (0.28f + wave * 0.72f),
+                                                center = Offset(cx, cy),
+                                                style = Stroke(width = (8.dp.toPx() * fade).coerceAtLeast(1f))
+                                            )
+                                            // Inner golden shockwave
+                                            drawCircle(
+                                                color = Color(0xFFFFE047).copy(alpha = fade * 0.85f),
+                                                radius = maxR * (0.18f + wave * 0.56f),
+                                                center = Offset(cx, cy),
+                                                style = Stroke(width = (4.dp.toPx() * fade).coerceAtLeast(1f))
+                                            )
+                                            // 12 radial burst spark particles
+                                            for (i in 0 until 12) {
+                                                val ang = (i * 30.0) * PI / 180.0
+                                                val dist = maxR * (0.24f + wave * 0.74f)
+                                                val px = cx + (cos(ang) * dist).toFloat()
+                                                val py = cy + (sin(ang) * dist).toFloat()
+                                                val sparkColor = if (i % 2 == 0) Color(0xFFFFE866) else Color(0xFFFF5A6B)
+                                                drawCircle(
+                                                    color = sparkColor.copy(alpha = fade),
+                                                    radius = ((if (i % 2 == 0) 6.5.dp else 4.5.dp).toPx() * (0.4f + fade * 0.6f)),
+                                                    center = Offset(px, py)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Image(
+                                        painter = painterResource(id = R.drawable.ui_ico_hourglass_crest),
+                                        contentDescription = "زمان تمام شد",
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .size(104.dp)
+                                            .graphicsLayer {
+                                                val s = burstScale.value * dangerPulse
+                                                scaleX = s
+                                                scaleY = s
+                                                translationX = shakeX.value
+                                                rotationZ = shakeRot.value
+                                            }
+                                    )
+                                }
                                 Text(
                                     "زمان تمام شد!",
                                     fontSize = 30.sp,
@@ -1385,7 +1528,7 @@ fun ActiveGameScreen(
                                 val frameH = maxHeight
 
                                 Image(
-                                    painter = painterResource(id = R.drawable.bg_victory_frame),
+                                    painter = painterResource(id = R.drawable.bg_victory_frame_rtl),
                                     contentDescription = "جدول برنده",
                                     contentScale = ContentScale.FillBounds,
                                     modifier = Modifier.fillMaxSize()
@@ -1406,7 +1549,8 @@ fun ActiveGameScreen(
                                         color = Color.White,
                                         textAlign = TextAlign.Center,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
                                     )
                                 }
 
@@ -1423,88 +1567,131 @@ fun ActiveGameScreen(
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = Color(0xFFFFF3B0),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
                                     )
                                 }
 
-                                // Ranked bars (max 5 slots matching artwork)
+                                // Exact 5 Ranked Bar Slots: Crown/Star on RIGHT, Team+Avatars RIGHT-CENTER, Score+امتیاز next to LEFT hex medal
                                 rankedTeams.take(5).forEachIndexed { idx, team ->
                                     val (yFrac, hFrac) = rowSlots[idx]
-                                    val borderColor = when (idx) {
+                                    val hasIcons = idx < 3
+                                    val xStart = if (hasIcons) 0.22f else 0.12f
+                                    val wFrac = if (hasIcons) 0.55f else 0.76f
+                                    val medalColor = when (idx) {
                                         0 -> Color(0xFFFFE866)
                                         1 -> Color(0xFFE2E8F0)
-                                        else -> Color(0xFFFDE68A)
+                                        else -> Color(0xFFFDBA74)
                                     }
-                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                        Row(
-                                            modifier = Modifier
-                                                .offset(x = frameW * 0.18f, y = frameH * yFrac)
-                                                .width(frameW * 0.64f)
-                                                .height(frameH * hFrac)
-                                                .padding(horizontal = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                    Row(
+                                        modifier = Modifier
+                                            .offset(x = frameW * xStart, y = frameH * yFrac)
+                                            .width(frameW * wFrac)
+                                            .height(frameH * hFrac)
+                                            .padding(horizontal = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        // LEFT: Score + امتیاز right next to left hex star medal
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center,
+                                            modifier = Modifier.width(42.dp)
                                         ) {
+                                            Text(
+                                                text = Categories.toPersianDigits(team.score),
+                                                color = if (team.score < 0) Color(0xFFFFCDD2) else Color(0xFFFFF3B0),
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = if (hasIcons) 16.sp else 13.sp,
+                                                textAlign = TextAlign.Center,
+                                                style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                                            )
+                                            if (hasIcons) {
+                                                Text(
+                                                    text = "امتیاز",
+                                                    color = Color.White.copy(alpha = 0.95f),
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 8.5.sp,
+                                                    textAlign = TextAlign.Center,
+                                                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                                                )
+                                            }
+                                        }
+
+                                        // RIGHT: Vertically-centered Team Title + Player Avatars (zero overlap with right crown/star!)
+                                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                                             Column(
                                                 modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.Center
+                                                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                                                horizontalAlignment = Alignment.Start
                                             ) {
                                                 Text(
-                                                    text = "رتبه ${Categories.toPersianDigits(idx + 1)} · ${team.name}",
+                                                    text = "رتبه ${Categories.toPersianDigits(idx + 1)} - ${team.name}",
                                                     color = Color.White,
                                                     fontWeight = FontWeight.ExtraBold,
-                                                    fontSize = if (idx < 3) 12.5.sp else 11.sp,
+                                                    fontSize = if (hasIcons) 12.sp else 11.sp,
                                                     maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
                                                 )
-                                                if (idx < 3 && team.members.isNotEmpty()) {
+                                                if (hasIcons && team.members.isNotEmpty()) {
                                                     Row(
-                                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                                                         verticalAlignment = Alignment.CenterVertically
                                                     ) {
                                                         team.members.take(3).forEachIndexed { mIdx, memberName ->
-                                                            CartoonPlayerAvatar(
-                                                                avatarIndex = idx * 2 + mIdx,
-                                                                ringColor = borderColor,
-                                                                size = 18.dp,
-                                                                isLeader = idx == 0 && mIdx == 0,
-                                                                emotion = if (idx == 0) AvatarEmotion.WINNER else AvatarEmotion.NORMAL
-                                                            )
-                                                            if (team.members.size <= 2) {
+                                                            Column(
+                                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                                verticalArrangement = Arrangement.Center
+                                                            ) {
+                                                                CartoonPlayerAvatar(
+                                                                    avatarIndex = idx * 2 + mIdx,
+                                                                    ringColor = medalColor,
+                                                                    size = if (idx == 2) 19.dp else 21.dp,
+                                                                    isLeader = idx == 0 && mIdx == 0,
+                                                                    emotion = if (idx == 0) AvatarEmotion.WINNER else AvatarEmotion.NORMAL
+                                                                )
                                                                 Text(
-                                                                    text = memberName.take(5),
-                                                                    color = Color.White.copy(alpha = 0.9f),
+                                                                    text = memberName,
+                                                                    color = Color.White.copy(alpha = 0.95f),
                                                                     fontSize = 8.sp,
-                                                                    maxLines = 1
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    maxLines = 1,
+                                                                    textAlign = TextAlign.Center,
+                                                                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
                                                                 )
                                                             }
                                                         }
                                                     }
                                                 }
                                             }
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(Color(0x6612062B))
-                                                    .border(1.dp, borderColor.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
-                                                    .padding(horizontal = 7.dp, vertical = 2.dp),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    text = "${Categories.toPersianDigits(team.score)}",
-                                                    color = if (team.score < 0) Color(0xFFFFCDD2) else Color.White,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontSize = if (idx < 3) 14.sp else 12.sp
-                                                )
-                                            }
                                         }
                                     }
                                 }
 
-                                // Bottom left button: ادامه بازی (gold)
+                                // Bottom left button: برگشت به منو (purple)
                                 Box(
                                     modifier = Modifier
                                         .offset(x = frameW * 0.076f, y = frameH * 0.890f)
+                                        .width(frameW * 0.412f)
+                                        .height(frameH * 0.062f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable(onClick = onExit),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "برگشت به منو",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color.White,
+                                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                                    )
+                                }
+
+                                // Bottom right button: ادامه بازی (gold)
+                                Box(
+                                    modifier = Modifier
+                                        .offset(x = frameW * 0.512f, y = frameH * 0.890f)
                                         .width(frameW * 0.412f)
                                         .height(frameH * 0.062f)
                                         .clip(RoundedCornerShape(14.dp))
@@ -1528,25 +1715,8 @@ fun ActiveGameScreen(
                                         text = "ادامه بازی",
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = Color(0xFF451A03)
-                                    )
-                                }
-
-                                // Bottom right button: برگشت به منو (purple)
-                                Box(
-                                    modifier = Modifier
-                                        .offset(x = frameW * 0.512f, y = frameH * 0.890f)
-                                        .width(frameW * 0.412f)
-                                        .height(frameH * 0.062f)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .clickable(onClick = onExit),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "برگشت به منو",
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = Color.White
+                                        color = Color(0xFF451A03),
+                                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
                                     )
                                 }
                             }

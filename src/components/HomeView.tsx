@@ -30,7 +30,7 @@ export function HomeView({onNavigate, adConfig}: HomeViewProps) {
         <button
           type="button"
           onClick={() => onNavigate('mode')}
-          className="sprite-btn w-full max-w-[300px] sm:max-w-[330px] bg-transparent border-0 p-0 focus:outline-none"
+          className="sprite-btn w-full max-w-[340px] sm:max-w-[360px] bg-transparent border-0 p-0 focus:outline-none"
           aria-label="شروع بازی"
         >
           <img

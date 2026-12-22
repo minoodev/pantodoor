@@ -254,7 +254,7 @@ export function DowrRoundTable({
 
               {/* Out-of-flow player name pill BELOW circle (never shifts center!) */}
               <span
-                className={`pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold max-w-[78px] truncate whitespace-nowrap shadow ${
+                className={`pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1 inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-[10px] font-extrabold leading-none max-w-[100px] truncate whitespace-nowrap shadow ${
                   isSpeaker
                     ? 'bg-[#FFE047] text-[#361800] border border-white/80'
                     : isGuesser
