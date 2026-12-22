@@ -11,11 +11,11 @@ enum class GameMode {
 enum class DowrSubMode(val titleFa: String, val subtitleFa: String) {
     CLASSIC_TEAMS(
         "دُور کلاسیک (میز زنده)",
-        "تایمر ۲ دقیقه‌ای یکسره با آهنگ هیجانی، پاس خودکار با هر پاسخ صحیح و جریمه بمب سر ۰:۰۰!"
+        "تایمر یکسره با آهنگ هیجانی، فقط دو دکمه «صحیح» (پاس خودکار) و «کلمه بعدی (-۱)» با جریمه پایان زمان!"
     ),
     DOWR_PLUS(
-        "دُور پلاس (سرعت تیمی)",
-        "یک زمان ۶۰ تا ۱۲۰ ثانیه‌ای برای یک تیم؛ هرچه کلمه بیشتری برسانید امتیاز بالاتر است"
+        "دُور پلاس (زمان اختصاصی تیم)",
+        "کل زمان انتخابی (۰۱:۳۰ تا ۰۲:۳۰) برای یک تیم؛ کلمه بعدی ۱- امتیاز دارد"
     )
 }
 
@@ -83,8 +83,8 @@ data class GameConfig(
     val selectedCategories: Set<String> = emptySet(),
     val difficulties: Set<Int> = setOf(1, 2, 3),
     val speedRound: Boolean = false,
-    val foulPenalty: Int = 10, // Negative points deducted on foul
-    val endTimerPenalty: Int = 20, // Negative bomb penalty deducted when 00:00 hits
+    val foulPenalty: Int = 10, // Used in Pantomime only
+    val endTimerPenalty: Int = 5, // Dowr end-of-timer penalty: -2, -5, or -10 (default -5)
     val correctPoints: Int = 10, // Points awarded per correct guess in Dowr
     val maxSkipsPerTurn: Int = 3,
     val threeCardChoice: Boolean = true,

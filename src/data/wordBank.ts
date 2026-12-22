@@ -2,6 +2,7 @@ import type {CategoryId, Difficulty, WordEntry} from '../types';
 import {RAW_WORDS_PART1} from './wordsPart1';
 import {RAW_WORDS_PART2} from './wordsPart2';
 import {RAW_WORDS_PART3} from './wordsPart3';
+import {EXPANDED_WORDS} from './wordsExpanded';
 
 const CUSTOM_WORDS_KEY = 'pantom_dowr_custom_words';
 const SEEN_WORDS_KEY = 'pantom_dowr_seen_words';
@@ -167,8 +168,8 @@ function buildCoreAndExpandedBank(): WordEntry[] {
     entries.push({id, text: norm, category, difficulty, forbidden});
   };
 
-  // 1. Hand-curated core dictionary words across 17 categories
-  const sources = [RAW_WORDS_PART1, RAW_WORDS_PART2, RAW_WORDS_PART3];
+  // 1. Hand-curated core dictionary words + expanded family-friendly bank across categories
+  const sources = [RAW_WORDS_PART1, RAW_WORDS_PART2, RAW_WORDS_PART3, EXPANDED_WORDS];
   let coreSeq = 1;
   for (const source of sources) {
     for (const [catKey, tuples] of Object.entries(source)) {

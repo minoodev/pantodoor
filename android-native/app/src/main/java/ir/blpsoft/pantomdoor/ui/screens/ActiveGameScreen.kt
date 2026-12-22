@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,10 +59,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.blpsoft.pantomdoor.R
 import ir.blpsoft.pantomdoor.core.BannerAdSlot
 import ir.blpsoft.pantomdoor.core.SoundEffects
 import ir.blpsoft.pantomdoor.data.AdSettings
@@ -318,31 +323,25 @@ fun ActiveGameScreen(
                     wordElapsedSec = 0
                     activeWord = nextWord()
                 }
-                RoundResult.FOUL -> {
-                    // Negative foul penalty WITHOUT stopping the clock!
-                    sound.playFoul()
-                    shakeTick += 1
-                    val pen = config.foulPenalty
+                RoundResult.SKIP -> {
+                    // In Dowr: «کلمه بعدی» always available and deducts -1 point!
+                    sound.playSkip()
+                    skipsUsed += 1
                     val log = RoundLog(
                         "l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name,
                         activeSeat?.playerName, word.text, word.category, word.difficulty,
-                        RoundResult.FOUL, -pen, wordSec
+                        RoundResult.SKIP, -1, wordSec
                     )
                     turnLogs.add(log); allLogs.add(log)
                     teams[activeTeamIndexResolved] = activeTeam.copy(
-                        score = activeTeam.score - pen,
-                        foulCount = activeTeam.foulCount + 1
+                        score = activeTeam.score - 1,
+                        skipCount = activeTeam.skipCount + 1
                     )
-                    floatingFeedback = "خطا! -${Categories.toPersianDigits(pen)} امتیاز" to CrimsonFoul
+                    floatingFeedback = "کلمه بعدی · -۱ امتیاز" to SunnyYellow
                     wordElapsedSec = 0
                     activeWord = nextWord()
                 }
-                RoundResult.SKIP -> {
-                    sound.playSkip()
-                    skipsUsed += 1
-                    wordElapsedSec = 0
-                    activeWord = nextWord()
-                }
+                RoundResult.FOUL -> Unit
                 RoundResult.TIMEOUT, RoundResult.BOMB_PENALTY -> Unit
             }
             return
@@ -351,6 +350,21 @@ fun ActiveGameScreen(
         // Dowr Plus & Pantomime
         when (result) {
             RoundResult.SKIP -> {
+                if (isDowrPlus) {
+                    // Dowr Plus: «کلمه بعدی» always available and deducts -1 point!
+                    sound.playSkip()
+                    skipsUsed += 1
+                    val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, null, word.text, word.category, word.difficulty, RoundResult.SKIP, -1, wordElapsedSec)
+                    turnLogs.add(log); allLogs.add(log)
+                    teams[activeTeamIndexResolved] = activeTeam.copy(
+                        score = activeTeam.score - 1,
+                        skipCount = activeTeam.skipCount + 1
+                    )
+                    floatingFeedback = "کلمه بعدی · -۱ امتیاز" to SunnyYellow
+                    wordElapsedSec = 0
+                    activeWord = nextWord()
+                    return
+                }
                 if (skipsUsed >= config.maxSkipsPerTurn) return
                 sound.playSkip()
                 skipsUsed += 1
@@ -502,7 +516,7 @@ fun ActiveGameScreen(
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                "تایمر ${formatClockFa(config.turnDurationSec)} یکسره و بدون توقف می‌چرخد!\nبا هر «صحیح! بعدی» نوبت خودکار به نفر بعد می‌رسد.\nهرکس سر ۰:۰۰ گوشی دستش باشد -${Categories.toPersianDigits(config.endTimerPenalty)} جریمه بمب می‌گیرد!",
+                                "تایمر ${formatClockFa(config.turnDurationSec)} یکسره و بدون توقف می‌چرخد!\nفقط دو دکمه دارید: «صحیح» (پاس خودکار) و «کلمه بعدی» (-۱ امتیاز).\nهرکس سر ۰:۰۰ گوشی دستش باشد -${Categories.toPersianDigits(config.endTimerPenalty)} جریمه می‌شود!",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color(0xFFEDE9FE),
                                 textAlign = TextAlign.Center
@@ -619,15 +633,16 @@ fun ActiveGameScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (isDowrClassic) {
-                            // Live Round Table with chosen skin and safe bounds!
+                            // Extra top clearance above the 3D round table so crowns/names never clip under top HUD!
+                            Spacer(modifier = Modifier.height(10.dp))
                             DsRoundTable(
                                 teams = teams,
                                 skin = tableSkin,
                                 activeSeatIndex = activeSeatIdx,
                                 isDanger = isDanger,
                                 centerTitle = formatClockFa(remainingSec),
-                                centerSubtitle = if (isDanger) "بمب نزدیک است!" else "نوبت زنده",
-                                tableHeight = 278.dp
+                                centerSubtitle = if (isDanger) "زمان تمام می‌شود!" else "نوبت زنده",
+                                tableHeight = 286.dp
                             )
                         } else {
                             CircularTimer(
@@ -735,52 +750,92 @@ fun ActiveGameScreen(
                             }
                         }
 
-                        // Action Controls: One-tap Auto-Advance Correct / Skip / Negative Foul
+                        // Action Controls: ONLY 2 buttons in Dowr («صحیح» + «کلمه بعدی -۱»); 3 in Pantomime!
                         val liveActionPts = calcDowrSpeedPoints(wordElapsedSec, config.correctPoints)
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ChunkyGameButton(
-                                onClick = { handleResult(RoundResult.CORRECT) },
-                                containerColor = EmeraldOk,
-                                lipColor = EmeraldLip,
-                                modifier = Modifier.weight(1.35f),
-                                height = 64.dp
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Default.Check, contentDescription = null)
-                                    Text(
-                                        if (config.mode == GameMode.DOWR) "صحیح (+${Categories.toPersianDigits(liveActionPts)})" else "صحیح",
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 14.sp
-                                    )
+                        if (config.mode == GameMode.DOWR) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                ChunkyGameButton(
+                                    onClick = { handleResult(RoundResult.CORRECT) },
+                                    containerColor = EmeraldOk,
+                                    lipColor = EmeraldLip,
+                                    modifier = Modifier.weight(1f),
+                                    height = 66.dp
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(Icons.Default.Check, contentDescription = null)
+                                        Text(
+                                            "صحیح (+${Categories.toPersianDigits(liveActionPts)})",
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 16.sp
+                                        )
+                                    }
+                                }
+                                ChunkyGameButton(
+                                    onClick = { handleResult(RoundResult.SKIP) },
+                                    containerColor = SunnyYellow,
+                                    lipColor = SunnyLip,
+                                    contentColor = SunnyInk,
+                                    modifier = Modifier.weight(1f),
+                                    height = 66.dp
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(Icons.Default.SkipNext, contentDescription = null)
+                                        Text(
+                                            "کلمه بعدی (-۱)",
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 15.sp
+                                        )
+                                    }
                                 }
                             }
-                            ChunkyGameButton(
-                                onClick = { handleResult(RoundResult.FOUL) },
-                                containerColor = CrimsonFoul,
-                                lipColor = CrimsonLip,
-                                modifier = Modifier.weight(1f),
-                                height = 64.dp
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Default.Warning, contentDescription = null)
-                                    Text(
-                                        "خطا -${Categories.toPersianDigits(config.foulPenalty)}",
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 13.sp
-                                    )
+                        } else {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ChunkyGameButton(
+                                    onClick = { handleResult(RoundResult.CORRECT) },
+                                    containerColor = EmeraldOk,
+                                    lipColor = EmeraldLip,
+                                    modifier = Modifier.weight(1.35f),
+                                    height = 64.dp
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(Icons.Default.Check, contentDescription = null)
+                                        Text("صحیح", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                                    }
                                 }
-                            }
-                            ChunkyGameButton(
-                                onClick = { handleResult(RoundResult.SKIP) },
-                                enabled = skipsUsed < config.maxSkipsPerTurn,
-                                containerColor = CoralAccent,
-                                lipColor = CoralLip,
-                                modifier = Modifier.weight(0.85f),
-                                height = 64.dp
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Default.SkipNext, contentDescription = null)
-                                    Text("رد", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                ChunkyGameButton(
+                                    onClick = { handleResult(RoundResult.FOUL) },
+                                    containerColor = CrimsonFoul,
+                                    lipColor = CrimsonLip,
+                                    modifier = Modifier.weight(1f),
+                                    height = 64.dp
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(Icons.Default.Warning, contentDescription = null)
+                                        Text(
+                                            "خطا -${Categories.toPersianDigits(config.foulPenalty)}",
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 13.sp
+                                        )
+                                    }
+                                }
+                                ChunkyGameButton(
+                                    onClick = { handleResult(RoundResult.SKIP) },
+                                    enabled = skipsUsed < config.maxSkipsPerTurn,
+                                    containerColor = CoralAccent,
+                                    lipColor = CoralLip,
+                                    modifier = Modifier.weight(0.85f),
+                                    height = 64.dp
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(Icons.Default.SkipNext, contentDescription = null)
+                                        Text("رد", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                    }
                                 }
                             }
                         }
@@ -922,42 +977,69 @@ fun ActiveGameScreen(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Golden Trophy Winner Banner
+                        // 3D Golden Laurel Victory Trophy Banner matching image_cc881429.png
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(26.dp))
-                                .background(
-                                    Brush.verticalGradient(listOf(Color(0xFFFFE047), Color(0xFFEA6800)))
-                                )
-                                .border(3.dp, Color(0xFFFFF2A6), RoundedCornerShape(26.dp))
-                                .padding(18.dp)
+                                .background(Color(0xFF14082E))
+                                .border(2.5.dp, SunnyYellow, RoundedCornerShape(26.dp))
                         ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text("🏆", fontSize = 54.sp)
-                                Text(
-                                    "تیم قهرمان بازی",
-                                    color = SunnyInk,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 15.sp
-                                )
-                                Text(
-                                    rankedTeams.firstOrNull()?.name.orEmpty(),
-                                    fontSize = 30.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color(0xFF2B1100),
-                                    textAlign = TextAlign.Center
-                                )
-                                Text(
-                                    "${Categories.toPersianDigits(rankedTeams.firstOrNull()?.score ?: 0)} امتیاز",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = SunnyInk
-                                )
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(16f / 9f)
+                                ) {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.victory_trophy_3d),
+                                        contentDescription = "جام قهرمانی",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(Color.Transparent, Color(0x4412062B), Color(0xF512062B))
+                                                )
+                                            )
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(Color(0xFF2563EB), Color(0xFF38BDF8), Color(0xFF2563EB))
+                                                )
+                                            )
+                                            .border(1.5.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
+                                            .padding(horizontal = 18.dp, vertical = 6.dp)
+                                    ) {
+                                        Text(
+                                            "${rankedTeams.firstOrNull()?.name.orEmpty()} برنده شد!",
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color.White,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                    Text(
+                                        "${Categories.toPersianDigits(rankedTeams.firstOrNull()?.score ?: 0)} امتیاز · ${Categories.toPersianDigits(rankedTeams.firstOrNull()?.correctCount ?: 0)} صحیح",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = SunnyYellow
+                                    )
+                                }
                             }
                         }
 
@@ -1083,12 +1165,12 @@ fun ActiveGameScreen(
 
     if (showExitDialog) {
         DsConfirmDialog(
-            title = "خروج از مسابقه؟",
+            title = "مطمئن هستی؟",
             message = "امتیازهای دور فعلی ذخیره نخواهد شد.",
             iconEmoji = "🚪",
-            confirmLabel = "خروج",
-            dismissLabel = "ادامه بازی",
-            confirmVariant = GameButtonVariant.DANGER,
+            confirmLabel = "بله",
+            dismissLabel = "خیر",
+            confirmVariant = GameButtonVariant.SUCCESS,
             onConfirm = {
                 sound.stopTensionMusic()
                 onExit()

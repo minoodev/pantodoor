@@ -1,42 +1,50 @@
 package ir.blpsoft.pantomdoor.designsystem.tables
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.blpsoft.pantomdoor.R
 import ir.blpsoft.pantomdoor.data.Team
 import ir.blpsoft.pantomdoor.designsystem.avatars.AvatarEmotion
 import ir.blpsoft.pantomdoor.designsystem.avatars.CartoonPlayerAvatar
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
 enum class TableSkin(
     val titleFa: String,
+    @DrawableRes val drawableRes: Int,
     val rimLight: Color,
     val rimMid: Color,
     val rimDark: Color,
@@ -47,27 +55,31 @@ enum class TableSkin(
 ) {
     CLASSIC_WOOD(
         "چوبی کلاسیک",
+        R.drawable.table_classic_wood_3d,
         Color(0xFFFFCA7A), Color(0xFFD97E2A), Color(0xFF592504),
         Color(0xFF8F47B8), Color(0xFF240D4A),
         GameColors.Gold, Color(0xFFFFE047)
     ),
     NEON_CYBER(
         "نئون آینده‌نگر",
+        R.drawable.table_neon_cyber_3d,
         Color(0xFF67E8F9), Color(0xFF8B35FF), Color(0xFF0B0618),
         Color(0xFF1E293B), Color(0xFF06030F),
         GameColors.ElectricBlue, GameColors.ElectricBlue
     ),
     ROYAL_FANTASY(
-        "سلطنتی فانتزی",
+        "سنگی سلطنتی",
+        R.drawable.table_royal_stone_3d,
         Color(0xFFFFF2A6), Color(0xFFFFB52E), Color(0xFF451A03),
-        Color(0xFF10B981), Color(0xFF064E3B),
+        Color(0xFF64748B), Color(0xFF1E293B),
         GameColors.GoldBright, Color(0xFFFFE047)
     ),
     COZY_CAFE(
-        "کافه دورهمی",
-        Color(0xFFFDE68A), Color(0xFFD4A373), Color(0xFF3E2723),
-        Color(0xFF7C2D12), Color(0xFF230C02),
-        Color(0xFFFBBF24), Color(0xFFFDE68A)
+        "کازینو سبز",
+        R.drawable.table_green_felt_3d,
+        Color(0xFF6EE7B7), Color(0xFF10B981), Color(0xFF064E3B),
+        Color(0xFF059669), Color(0xFF022C22),
+        Color(0xFF34D399), Color(0xFF6EE7B7)
     )
 }
 
@@ -102,9 +114,9 @@ fun buildDsTableSeats(teams: List<Team>): List<DsTableSeat> {
 }
 
 /**
- * Dynamic, safe-bounded Round Table supporting 4, 6, 8, or 10 seats and 4 skins.
- * Uses BoxWithConstraints + generous top/bottom padding so player names & crowns
- * NEVER get clipped beneath the action bar!
+ * Real 3D Isometric Perspective Round Table with chairs supporting 4, 6, 8, or 10 seats and 4 skins.
+ * Generous top clearance guarantees player avatars, speaker tags, and golden crowns NEVER clip
+ * under the top action bar!
  */
 @Composable
 fun DsRoundTable(
@@ -114,7 +126,7 @@ fun DsRoundTable(
     isDanger: Boolean = false,
     centerTitle: String = "میز دُور",
     centerSubtitle: String? = null,
-    tableHeight: Dp = 304.dp
+    tableHeight: Dp = 300.dp
 ) {
     val seats = buildDsTableSeats(teams)
     val total = seats.size.coerceAtLeast(1)
@@ -125,75 +137,78 @@ fun DsRoundTable(
         modifier = Modifier
             .fillMaxWidth()
             .height(tableHeight)
-            .padding(vertical = 22.dp, horizontal = 18.dp),
+            .padding(top = 34.dp, bottom = 18.dp, start = 14.dp, end = 14.dp),
         contentAlignment = Alignment.Center
     ) {
         val density = LocalDensity.current
-        val minDimDp = min(maxWidth.value, maxHeight.value)
-        val tableDiameterDp = (minDimDp * 0.72f).coerceIn(138f, 200f).dp
-        val seatOrbitDp = (minDimDp * 0.44f).coerceIn(92f, 128f).dp
-        val seatOrbitPx = with(density) { seatOrbitDp.toPx() }
+        val wPx = with(density) { maxWidth.toPx() }
+        val hPx = with(density) { maxHeight.toPx() }
+        val rxPx = wPx * 0.39f
+        val ryPx = hPx * 0.38f
+        val centerOffsetYPx = hPx * 0.04f
 
-        // Table surface + wooden/neon/royal rim + glowing beam
-        Canvas(modifier = Modifier.size(tableDiameterDp)) {
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val outerR = size.minDimension / 2f
-
-            // Ambient aura
-            drawCircle(
-                color = (if (isDanger) GameColors.Danger else skin.glow).copy(alpha = 0.28f),
-                radius = outerR + 10.dp.toPx(),
-                center = center
-            )
-            // Outer Rim
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(skin.rimLight, skin.rimMid, skin.rimDark),
-                    center = Offset(center.x - outerR * 0.22f, center.y - outerR * 0.22f),
-                    radius = outerR * 1.25f
-                ),
-                radius = outerR,
-                center = center
-            )
-            // Inner Felt Surface
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(skin.feltTop, skin.feltBottom),
-                    center = center,
-                    radius = outerR * 0.80f
-                ),
-                radius = outerR * 0.78f,
-                center = center
-            )
-            // Dashed inner accent ring
-            drawCircle(
-                color = (if (isDanger) GameColors.Danger else skin.ringColor).copy(alpha = 0.55f),
-                radius = outerR * 0.68f,
-                center = center,
-                style = Stroke(
-                    width = 2.5.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
+        // Real 3D Table Image with chairs & subtle readability vignette
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(24.dp))
+                .border(
+                    width = 2.5.dp,
+                    color = if (isDanger) GameColors.Danger else skin.ringColor.copy(alpha = 0.7f),
+                    shape = RoundedCornerShape(24.dp)
                 )
+        ) {
+            Image(
+                painter = painterResource(id = skin.drawableRes),
+                contentDescription = skin.titleFa,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
             )
-            // Glowing beam between speaker & opposite guesser
-            if (activeSeat != null && partnerSeat != null) {
-                val r = outerR * 0.86f
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color(0x8012072B),
+                                Color(0x2812072B),
+                                Color(0x990B0618)
+                            )
+                        )
+                    )
+            )
+        }
+
+        // Dashed glowing laser beam connecting Speaker <-> Opposite Guesser
+        if (activeSeat != null && partnerSeat != null) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val cx = size.width / 2f
+                val cy = size.height / 2f + centerOffsetYPx
                 val a1 = (activeSeat.seatIndex.toDouble() / total) * 2.0 * PI - PI / 2.0
                 val a2 = (partnerSeat.seatIndex.toDouble() / total) * 2.0 * PI - PI / 2.0
-                val p1 = Offset(center.x + (cos(a1) * r).toFloat(), center.y + (sin(a1) * r).toFloat())
-                val p2 = Offset(center.x + (cos(a2) * r).toFloat(), center.y + (sin(a2) * r).toFloat())
+                val p1 = Offset(cx + (cos(a1) * rxPx).toFloat(), cy + (sin(a1) * ryPx).toFloat())
+                val p2 = Offset(cx + (cos(a2) * rxPx).toFloat(), cy + (sin(a2) * ryPx).toFloat())
                 drawLine(
                     color = if (isDanger) GameColors.Danger else GameColors.GoldBright,
                     start = p1,
                     end = p2,
-                    strokeWidth = 4.dp.toPx(),
+                    strokeWidth = 3.5.dp.toPx(),
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f))
                 )
             }
         }
 
-        // Center content (clock / round badge)
+        // Crisp center glassmorphic clock/round badge
         Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color(0xD914082E))
+                .border(
+                    width = 1.5.dp,
+                    color = if (isDanger) GameColors.Danger else GameColors.GoldBright.copy(alpha = 0.75f),
+                    shape = RoundedCornerShape(18.dp)
+                )
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
@@ -201,31 +216,31 @@ fun DsRoundTable(
                 text = centerTitle,
                 color = if (isDanger) Color(0xFFFF8FA3) else GameColors.GoldBright,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 18.sp
+                fontSize = 19.sp
             )
             if (!centerSubtitle.isNullOrBlank()) {
                 Text(
                     text = centerSubtitle,
-                    color = Color.White.copy(alpha = 0.92f),
+                    color = Color.White.copy(alpha = 0.94f),
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp
                 )
             }
         }
 
-        // Seated cartoon avatars (strictly inside padded bounds — zero clipping!)
+        // Seated cartoon avatars positioned elliptically around the 3D chairs
         seats.forEach { seat ->
             val isSpeaker = activeSeat?.seatIndex == seat.seatIndex
             val isGuesser = partnerSeat?.seatIndex == seat.seatIndex
             val angle = (seat.seatIndex.toDouble() / total) * 2.0 * PI - PI / 2.0
-            val ox = (cos(angle) * seatOrbitPx).roundToInt()
-            val oy = (sin(angle) * seatOrbitPx).roundToInt()
+            val ox = (cos(angle) * rxPx).roundToInt()
+            val oy = (centerOffsetYPx + sin(angle) * ryPx).roundToInt()
 
             Box(modifier = Modifier.offset { IntOffset(ox, oy) }) {
                 CartoonPlayerAvatar(
                     avatarIndex = seat.avatarIndex,
                     ringColor = seat.teamColor,
-                    size = if (isSpeaker || isGuesser) 44.dp else 36.dp,
+                    size = if (isSpeaker || isGuesser) 42.dp else 34.dp,
                     highlighted = isSpeaker || isGuesser,
                     isLeader = isSpeaker,
                     emotion = when {

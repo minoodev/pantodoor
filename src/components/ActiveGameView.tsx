@@ -157,7 +157,7 @@ export function ActiveGameView({
     triggerHaptic([160, 70, 220, 70, 260], config.vibrateEnabled);
 
     if (isDowrTable && currentSpeakerSeat) {
-      const penalty = config.endTimerPenalty ?? 20;
+      const penalty = config.endTimerPenalty ?? 5;
       const victimTeamId = currentSpeakerSeat.teamId;
       const victimPlayerName = currentSpeakerSeat.name;
       const victimTeamName = currentSpeakerSeat.teamName;
@@ -308,9 +308,27 @@ export function ActiveGameView({
 
       if (result === 'skip') {
         soundEngine.playSkip();
-        showQuickBadge('رد شد ↻', 'skip');
+        showQuickBadge('کلمه بعدی · -۱ امتیاز', 'skip');
+        const log: RoundLog = {
+          id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          roundNumber: currentRound,
+          teamId: seatTeamId,
+          teamName: seatTeamName,
+          speakerName: currentSpeakerSeat.name,
+          word: activeWord.text,
+          category: activeWord.category,
+          difficulty: activeWord.difficulty,
+          result: 'skip',
+          pointsDelta: -1,
+          timeUsedSec: wordSec,
+        };
+        setAllLogs((prev) => [...prev, log]);
         setTeams((prev) =>
-          prev.map((t) => (t.id === seatTeamId ? {...t, skipCount: t.skipCount + 1} : t))
+          prev.map((t) =>
+            t.id === seatTeamId
+              ? {...t, score: t.score - 1, skipCount: t.skipCount + 1}
+              : t
+          )
         );
         setWordElapsedSec(0);
         setActiveWord(drawNextWord());
@@ -389,6 +407,33 @@ export function ActiveGameView({
 
     // === DOWR PLUS & PANTOMIME ===
     if (result === 'skip') {
+      if (isDowrPlus) {
+        // In Dowr Plus: "کلمه بعدی" always available and deducts -1 point!
+        soundEngine.playSkip();
+        showQuickBadge('کلمه بعدی · -۱ امتیاز', 'skip');
+        const log: RoundLog = {
+          id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          roundNumber: currentRound,
+          teamId: activeTeam.id,
+          teamName: activeTeam.name,
+          word: activeWord.text,
+          category: activeWord.category,
+          difficulty: activeWord.difficulty,
+          result: 'skip',
+          pointsDelta: -1,
+          timeUsedSec: wordElapsedSec,
+        };
+        setTurnLogs((prev) => [...prev, log]);
+        setAllLogs((prev) => [...prev, log]);
+        setTeams((prev) =>
+          prev.map((t, i) =>
+            i === currentTeamIdx ? {...t, score: t.score - 1, skipCount: t.skipCount + 1} : t
+          )
+        );
+        setWordElapsedSec(0);
+        setActiveWord(drawNextWord());
+        return;
+      }
       if (skipsUsedInTurn >= config.maxSkipsPerTurn) return;
       soundEngine.playSkip();
       setSkipsUsedInTurn((s) => s + 1);
@@ -634,10 +679,9 @@ export function ActiveGameView({
                 />
                 <div className="stage-panel p-4 max-w-md w-full text-xs sm:text-sm font-bold text-purple-100 leading-relaxed space-y-1">
                   <p className="text-[#FFE047]">قوانین سریع میز دُور:</p>
-                  <p>• امتیازدهی سرعتی: <strong className="text-[#4CF59F]">زیر ۱۰ث = +{formatFaNumber(config.correctPoints ?? 10)}</strong>، سپس هر ۵ثانیه <strong>۲ امتیاز کم می‌شود</strong> (۱۰–۱۵ث: +۸، ۱۵–۲۰ث: +۶ ...).</p>
-                  <p>• با زدن <strong className="text-[#4CF59F]">«صحیح»</strong>، امتیاز ثبت و نوبت خودکار به نفر بعدی پاس داده می‌شود (تایمر متوقف نمی‌شود!).</p>
-                  <p>• هر اشتباه <strong className="text-rose-300">-{formatFaNumber(config.foulPenalty)} امتیاز</strong> منفی دارد.</p>
-                  <p>• در پایان <strong>{formatClockMMSS(config.turnDurationSec)}</strong>، هر تیمی گوشی دستش باشد <strong className="text-rose-300">-{formatFaNumber(config.endTimerPenalty ?? 20)} امتیاز</strong> جریمه می‌شود!</p>
+                  <p>• امتیازدهی سرعتی: <strong className="text-[#4CF59F]">زیر ۱۰ث = +{formatFaNumber(config.correctPoints ?? 10)}</strong>، سپس هر ۵ثانیه <strong>۲ امتیاز کم می‌شود</strong>.</p>
+                  <p>• فقط دو دکمه دارید: <strong className="text-[#4CF59F]">«صحیح»</strong> (پاس خودکار بدون توقف تایمر) و <strong className="text-amber-300">«کلمه بعدی» (-۱ امتیاز)</strong>.</p>
+                  <p>• در پایان <strong>{formatClockMMSS(config.turnDurationSec)}</strong>، هر تیمی گوشی دستش باشد <strong className="text-rose-300">-{formatFaNumber(config.endTimerPenalty ?? 5)} امتیاز</strong> جریمه می‌شود!</p>
                 </div>
                 <button
                   type="button"
@@ -757,83 +801,76 @@ export function ActiveGameView({
               })}
             </div>
 
-            {/* LIVE WARM WOODEN ROUND TABLE with Active Word Inside! */}
-            <DowrRoundTable
-              seats={dowrSeats}
-              activeSpeakerSeatIdx={activeSeatIdx}
-              activeGuesserSeatIdx={guesserSeatIdx}
-              skin={config.tableSkin ?? 'classic_wood'}
-              urgent={isDanger}
-              centerContent={
-                <div
-                  key={activeWord.id}
-                  className={`w-full max-w-[235px] sm:max-w-[290px] text-center space-y-2 ${
-                    shakeWord ? 'animate-gentle-shake' : 'animate-card-pop'
-                  }`}
-                >
-                  <p className="text-[11px] font-extrabold text-[#FFE899] truncate">
-                    {CATEGORY_MAP[activeWord.category].shortTitle} · {currentSpeakerSeat.name} ← {currentGuesserSeat.name}
-                  </p>
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums border border-white/30 bg-[#140836]/80">
-                    <span className="text-purple-200">{formatFaNumber(wordElapsedSec)}ث</span>
-                    <span className="text-purple-400">·</span>
-                    <span className={liveDowrSpeedPts >= 8 ? 'text-[#4CF59F]' : liveDowrSpeedPts >= 4 ? 'text-[#FFE047]' : 'text-rose-300'}>
-                      +{formatFaNumber(liveDowrSpeedPts)} امتیاز
-                    </span>
-                  </div>
-                  <h2
-                    className="font-display text-2xl sm:text-4xl text-white drop-shadow-[0_3px_0_rgba(0,0,0,0.65)] leading-snug"
-                    style={{textWrap: 'balance'}}
+            {/* Generous spacing so top avatar + crown NEVER clip beneath sticky header */}
+            <div className="pt-2 sm:pt-4">
+              <DowrRoundTable
+                seats={dowrSeats}
+                activeSpeakerSeatIdx={activeSeatIdx}
+                activeGuesserSeatIdx={guesserSeatIdx}
+                skin={config.tableSkin ?? 'classic_wood'}
+                urgent={isDanger}
+                centerContent={
+                  <div
+                    key={activeWord.id}
+                    className={`w-full max-w-[215px] sm:max-w-[270px] text-center space-y-1.5 ${
+                      shakeWord ? 'animate-gentle-shake' : 'animate-card-pop'
+                    }`}
                   >
-                    {activeWord.text}
-                  </h2>
-                  {config.showForbiddenWords &&
-                    activeWord.forbidden &&
-                    activeWord.forbidden.length > 0 && (
-                      <div className="rounded-xl bg-rose-950/90 border border-rose-400/70 px-2.5 py-1">
-                        <p className="text-[10.5px] font-extrabold text-rose-200 leading-tight">
-                          ممنوع: {activeWord.forbidden.join(' · ')}
-                        </p>
-                      </div>
-                    )}
-                </div>
-              }
-            />
+                    <p className="text-[10.5px] font-extrabold text-[#FFE899] truncate">
+                      {CATEGORY_MAP[activeWord.category].shortTitle} · {currentSpeakerSeat.name} ← {currentGuesserSeat.name}
+                    </p>
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold tabular-nums border border-white/30 bg-[#140836]/85">
+                      <span className="text-purple-200">{formatFaNumber(wordElapsedSec)}ث</span>
+                      <span className="text-purple-400">·</span>
+                      <span className={liveDowrSpeedPts >= 8 ? 'text-[#4CF59F]' : liveDowrSpeedPts >= 4 ? 'text-[#FFE047]' : 'text-rose-300'}>
+                        +{formatFaNumber(liveDowrSpeedPts)} امتیاز
+                      </span>
+                    </div>
+                    <h2
+                      className="font-display text-xl sm:text-3xl text-white drop-shadow-[0_3px_0_rgba(0,0,0,0.65)] leading-snug"
+                      style={{textWrap: 'balance'}}
+                    >
+                      {activeWord.text}
+                    </h2>
+                    {config.showForbiddenWords &&
+                      activeWord.forbidden &&
+                      activeWord.forbidden.length > 0 && (
+                        <div className="rounded-xl bg-rose-950/90 border border-rose-400/70 px-2 py-0.5">
+                          <p className="text-[10px] font-extrabold text-rose-200 leading-tight">
+                            ممنوع: {activeWord.forbidden.join(' · ')}
+                          </p>
+                        </div>
+                      )}
+                  </div>
+                }
+              />
+            </div>
 
             {/* Danger callout bar */}
             {isUrgent && (
               <p className="text-center text-xs sm:text-sm font-black text-rose-200 animate-pulse-danger">
-                عجله کنید! اگر زمان تمام شود گوشی دست {currentSpeakerSeat.name} بماند -{formatFaNumber(config.endTimerPenalty ?? 20)} امتیاز می‌خورد!
+                عجله کنید! اگر زمان تمام شود گوشی دست {currentSpeakerSeat.name} بماند -{formatFaNumber(config.endTimerPenalty ?? 5)} امتیاز می‌خورد!
               </p>
             )}
 
-            {/* Big One-Tap Auto-Advance Thumb Controls */}
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+            {/* Strictly ONLY 2 buttons in Dowr: «صحیح» and «کلمه بعدی (-۱)» */}
+            <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => recordOutcome('correct')}
-                className="game-btn game-btn-green min-h-[70px] rounded-2xl font-display text-lg sm:text-2xl flex flex-col items-center justify-center gap-0.5 cursor-pointer px-1"
+                className="game-btn game-btn-green min-h-[72px] rounded-2xl font-display text-xl sm:text-2xl flex items-center justify-center gap-2 cursor-pointer px-2"
               >
-                <Check className="w-6 h-6" strokeWidth={3} />
+                <Check className="w-7 h-7" strokeWidth={3} />
                 <span className="leading-tight">صحیح (+{formatFaNumber(liveDowrSpeedPts)})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => recordOutcome('skip')}
-                className="game-btn game-btn-violet min-h-[70px] rounded-2xl font-display text-base sm:text-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer px-1"
+                className="game-btn game-btn-gold min-h-[72px] rounded-2xl font-display text-xl sm:text-2xl flex items-center justify-center gap-2 cursor-pointer px-2"
               >
                 <SkipForward className="w-6 h-6" />
-                <span>رد کردن</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => recordOutcome('foul')}
-                className="game-btn game-btn-red min-h-[70px] rounded-2xl font-display text-base sm:text-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer px-1"
-              >
-                <AlertTriangle className="w-6 h-6" />
-                <span>خطا (-{formatFaNumber(config.foulPenalty)})</span>
+                <span>کلمه بعدی (-۱)</span>
               </button>
             </div>
           </div>
@@ -891,33 +928,54 @@ export function ActiveGameView({
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-              <button
-                type="button"
-                onClick={() => recordOutcome('correct')}
-                className="game-btn game-btn-green min-h-[70px] rounded-2xl font-display text-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer"
-              >
-                <Check className="w-7 h-7" strokeWidth={3} />
-                <span>{isDowrPlus ? `صحیح (+${formatFaNumber(liveDowrSpeedPts)})` : 'صحیح!'}</span>
-              </button>
-              <button
-                type="button"
-                disabled={remainingSkips <= 0}
-                onClick={() => recordOutcome('skip')}
-                className="game-btn game-btn-violet min-h-[70px] rounded-2xl font-display text-lg flex flex-col items-center justify-center gap-0.5 disabled:opacity-40 cursor-pointer"
-              >
-                <SkipForward className="w-6 h-6" />
-                <span>رد ({config.maxSkipsPerTurn >= 99 ? '∞' : formatFaNumber(remainingSkips)})</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => recordOutcome('foul')}
-                className="game-btn game-btn-red min-h-[70px] rounded-2xl font-display text-lg flex flex-col items-center justify-center gap-0.5 cursor-pointer"
-              >
-                <AlertTriangle className="w-6 h-6" />
-                <span>خطا (-{formatFaNumber(config.foulPenalty)})</span>
-              </button>
-            </div>
+            {isDowrPlus ? (
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => recordOutcome('correct')}
+                  className="game-btn game-btn-green min-h-[72px] rounded-2xl font-display text-xl sm:text-2xl flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Check className="w-7 h-7" strokeWidth={3} />
+                  <span>صحیح (+{formatFaNumber(liveDowrSpeedPts)})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => recordOutcome('skip')}
+                  className="game-btn game-btn-gold min-h-[72px] rounded-2xl font-display text-xl sm:text-2xl flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <SkipForward className="w-6 h-6" />
+                  <span>کلمه بعدی (-۱)</span>
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={() => recordOutcome('correct')}
+                  className="game-btn game-btn-green min-h-[70px] rounded-2xl font-display text-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                >
+                  <Check className="w-7 h-7" strokeWidth={3} />
+                  <span>صحیح!</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={remainingSkips <= 0}
+                  onClick={() => recordOutcome('skip')}
+                  className="game-btn game-btn-violet min-h-[70px] rounded-2xl font-display text-lg flex flex-col items-center justify-center gap-0.5 disabled:opacity-40 cursor-pointer"
+                >
+                  <SkipForward className="w-6 h-6" />
+                  <span>رد ({config.maxSkipsPerTurn >= 99 ? '∞' : formatFaNumber(remainingSkips)})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => recordOutcome('foul')}
+                  className="game-btn game-btn-red min-h-[70px] rounded-2xl font-display text-lg flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                >
+                  <AlertTriangle className="w-6 h-6" />
+                  <span>خطا (-{formatFaNumber(config.foulPenalty)})</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -1005,32 +1063,45 @@ export function ActiveGameView({
           </div>
         )}
 
-        {/* === GAME OVER / GOLDEN TROPHY RANKINGS PODIUM matching screenshots #11 & #12 === */}
+        {/* === GAME OVER / 3D GOLDEN TROPHY WINNER POPUP matching image_cc881429.png === */}
         {phase === 'GAME_OVER' && (
           <div className="flex-1 flex flex-col justify-between gap-5 animate-card-pop">
-            <div className="stage-panel-gold p-6 sm:p-8 text-center space-y-3 relative overflow-hidden">
-              <div className="relative z-10 flex flex-col items-center gap-2">
-                <Trophy className="w-16 h-16 text-[#FFE047] drop-shadow-[0_4px_14px_rgba(255,224,71,0.75)] animate-float-slow" />
-                <span className="px-3 py-1 rounded-full bg-[#FFE047]/20 border border-[#FFE047] text-[#FFE899] text-xs font-extrabold">
-                  قهرمان بازی
-                </span>
-                <h1 className="font-display text-4xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-b from-[#FFF7B2] via-[#FFD447] to-[#FF8A00]">
+            <div className="relative overflow-hidden rounded-[30px] border-[3px] border-[#FFD447] shadow-[0_14px_40px_rgba(0,0,0,0.65)] bg-[#14082E]">
+              <div className="relative w-full aspect-[16/9] max-h-[240px] overflow-hidden">
+                <img
+                  src="/assets/game/victory_trophy_3d.jpg"
+                  alt="جام قهرمانی"
+                  className="w-full h-full object-cover select-none pointer-events-none"
+                  draggable={false}
+                />
+                <div
+                  className="absolute inset-0 bg-gradient-to-t from-[#12062B] via-[#12062B]/30 to-transparent"
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="px-5 pb-6 -mt-8 relative z-10 text-center space-y-1.5">
+                <span className="inline-block px-4 py-1 rounded-xl bg-gradient-to-r from-[#2563EB] via-[#38BDF8] to-[#2563EB] border-2 border-white/80 font-display text-xl text-white shadow-lg">
                   {rankedTeams[0]?.name} برنده شد!
-                </h1>
-                <p className="text-sm font-extrabold text-purple-100 tabular-nums">
+                </span>
+                <p className="text-sm font-extrabold text-[#FFE899] tabular-nums pt-1">
                   {formatFaNumber(rankedTeams[0]?.score ?? 0)} امتیاز · {formatFaNumber(rankedTeams[0]?.correctCount ?? 0)} حدس صحیح
                 </p>
               </div>
             </div>
 
-            {/* Full Rankings Table (1st, 2nd, 3rd...) */}
+            {/* Clean Reference Leaderboard Table (رتبه | تیم | امتیاز) */}
             <div className="stage-panel overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-purple-500/35 flex items-center justify-between text-xs font-extrabold text-[#FFE899]">
+              <div className="px-4 py-3 border-b border-purple-500/35 flex items-center justify-between text-xs font-extrabold text-[#FFE899] bg-[#24104F]/80">
                 <span className="inline-flex items-center gap-1.5">
-                  <Crown className="w-4 h-4" />
-                  رده‌بندی کامل تیم‌ها (رتبه اول تا آخر)
+                  <Trophy className="w-4 h-4" />
+                  جدول امتیازات نهایی
                 </span>
-                <span>برنده / بازنده</span>
+                <span>رتبه‌بندی کامل</span>
+              </div>
+              <div className="grid grid-cols-12 px-4 py-2 text-[11px] font-extrabold text-purple-200 bg-[#160A36]/75 border-b border-purple-500/20">
+                <span className="col-span-2 text-center">رتبه</span>
+                <span className="col-span-7 text-right">تیم</span>
+                <span className="col-span-3 text-left">امتیاز</span>
               </div>
               <div className="divide-y divide-purple-500/25">
                 {rankedTeams.map((t, idx) => {
@@ -1039,40 +1110,38 @@ export function ActiveGameView({
                   return (
                     <div
                       key={t.id}
-                      className={`p-4 flex items-center justify-between gap-3 ${
+                      className={`grid grid-cols-12 items-center px-4 py-3 ${
                         isWinner ? 'bg-[#FFE047]/12' : ''
                       }`}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span
-                          className={`w-9 h-9 rounded-xl font-display text-lg flex items-center justify-center shrink-0 ${
-                            isWinner
-                              ? 'bg-[#FFE047] text-[#361800]'
-                              : idx === 1
-                              ? 'bg-slate-200 text-slate-900'
-                              : idx === 2
-                              ? 'bg-amber-700 text-amber-50'
-                              : 'bg-purple-900/80 text-purple-200'
-                          }`}
-                        >
-                          {formatFaNumber(idx + 1)}
-                        </span>
-                        <PlayerAvatar index={t.avatarIds?.[0] ?? idx} ringColor={t.color} size={40} isLeader={isWinner} />
+                      <div className="col-span-2 flex justify-center">
+                        {isWinner ? (
+                          <Crown className="w-6 h-6 text-[#FFE047] fill-[#FFB703]" />
+                        ) : (
+                          <span className="font-display text-lg text-purple-200 tabular-nums">
+                            {formatFaNumber(idx + 1)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="col-span-7 flex items-center gap-2.5 min-w-0">
+                        <PlayerAvatar index={t.avatarIds?.[0] ?? idx} ringColor={t.color} size={38} isLeader={isWinner} />
                         <div className="min-w-0">
-                          <p className="font-extrabold text-white truncate">
+                          <p className="font-extrabold text-white truncate text-sm">
                             {t.name}
-                            <span className="text-[11px] font-bold text-[#FFE899] mr-2">
-                              (تیم {rankLabel})
+                            <span className="text-[10.5px] font-bold text-[#FFE899] mr-1.5">
+                              ({rankLabel})
                             </span>
                           </p>
-                          <p className="text-[11px] font-semibold text-purple-200/85 tabular-nums">
-                            صحیح: {formatFaNumber(t.correctCount)} · خطا: {formatFaNumber(t.foulCount)}
-                            {(t.bombPenaltyCount ?? 0) > 0 && ` · جریمه پایان وقت: ${formatFaNumber(t.bombPenaltyCount ?? 0)}`}
+                          <p className="text-[10.5px] font-semibold text-purple-200/85 tabular-nums">
+                            صحیح: {formatFaNumber(t.correctCount)}
+                            {t.skipCount > 0 && ` · کلمه بعدی: ${formatFaNumber(t.skipCount)}`}
+                            {t.foulCount > 0 && ` · خطا: ${formatFaNumber(t.foulCount)}`}
+                            {(t.bombPenaltyCount ?? 0) > 0 && ` · جریمه پایان: ${formatFaNumber(t.bombPenaltyCount ?? 0)}`}
                           </p>
                         </div>
                       </div>
                       <span
-                        className={`font-display text-2xl tabular-nums shrink-0 ${
+                        className={`col-span-3 text-left font-display text-2xl tabular-nums ${
                           t.score < 0 ? 'text-rose-300' : isWinner ? 'text-[#FFE047]' : 'text-white'
                         }`}
                       >
@@ -1107,34 +1176,34 @@ export function ActiveGameView({
         )}
       </main>
 
-      {/* Exit modal */}
+      {/* Reference Exit Confirmation Modal: «بله» (Green) / «خیر» (Red) */}
       {confirmExit && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
           onClick={() => setConfirmExit(false)}
         >
           <div
-            className="w-full max-w-sm stage-panel p-6 space-y-4 animate-card-pop"
+            className="w-full max-w-xs rounded-[26px] bg-gradient-to-b from-[#2A1354] to-[#13072A] border-[3px] border-[#8B5CF6] p-6 space-y-4 text-center shadow-2xl animate-card-pop"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="font-display text-2xl text-[#FFE047]">خروج از مسابقه؟</h3>
-            <p className="text-sm font-medium text-purple-100">
+            <h3 className="font-display text-2xl text-[#FFE047]">مطمئن هستی؟</h3>
+            <p className="text-xs sm:text-sm font-bold text-purple-100 leading-relaxed">
               امتیازهای این دور ذخیره نشده و به صفحه اصلی برمی‌گردید.
             </p>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setConfirmExit(false)}
-                className="game-btn game-btn-glass min-h-[46px] rounded-xl font-extrabold text-sm cursor-pointer"
+                onClick={onExit}
+                className="game-btn game-btn-green min-h-[48px] rounded-xl font-display text-xl cursor-pointer"
               >
-                ادامه بازی
+                بله
               </button>
               <button
                 type="button"
-                onClick={onExit}
-                className="game-btn game-btn-red min-h-[46px] rounded-xl font-extrabold text-sm cursor-pointer"
+                onClick={() => setConfirmExit(false)}
+                className="game-btn game-btn-red min-h-[48px] rounded-xl font-display text-xl cursor-pointer"
               >
-                خروج
+                خیر
               </button>
             </div>
           </div>

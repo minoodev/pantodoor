@@ -118,9 +118,9 @@ class WordRepository(private val context: Context) {
         }
         if (pool.isEmpty()) pool = all
 
-        // Balance classic curated words (62%) with hilarious expanded scenarios (38%)
-        if (Random.nextFloat() < 0.62f) {
-            val core = pool.filter { it.isCustom || it.id.startsWith("c_") }
+        // Balance classic curated & expanded words (65%) with hilarious scenario combos (35%)
+        if (Random.nextFloat() < 0.65f) {
+            val core = pool.filter { it.isCustom || it.id.startsWith("c_") || it.id.startsWith("ex_") }
             if (core.isNotEmpty()) pool = core
         }
 

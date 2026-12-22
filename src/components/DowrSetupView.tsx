@@ -27,9 +27,9 @@ export function DowrSetupView({
   const [subMode, setSubMode] = useState<DowrSubMode>('classic_teams');
   const [playerCount, setPlayerCount] = useState<(typeof VALID_PLAYER_COUNTS)[number]>(6);
   const [players, setPlayers] = useState<string[]>(DEFAULT_PLAYER_NAMES.slice(0, 10));
-  const [turnDurationSec, setTurnDurationSec] = useState(120); // Default 2:00 minutes!
-  const [foulPenalty, setFoulPenalty] = useState(10); // Negative points on foul
-  const [endTimerPenalty, setEndTimerPenalty] = useState(20); // Penalty when 02:00 bomb expires
+  const [turnDurationSec, setTurnDurationSec] = useState(120); // 01:30, 02:00, 02:30 (default 02:00)
+  const [foulPenalty] = useState(0); // Dowr has NO foul button
+  const [endTimerPenalty, setEndTimerPenalty] = useState(5); // ONLY -2, -5, -10 (default -5)
   const [musicEnabled, setMusicEnabled] = useState(true);
   const [tableSkin, setTableSkin] = useState<TableSkin>('classic_wood');
   const [showForbiddenWords, setShowForbiddenWords] = useState(true);
@@ -106,7 +106,7 @@ export function DowrSetupView({
       mode: 'dowr',
       dowrSubMode: subMode,
       rounds: subMode === 'dowr_plus' ? 3 : 1,
-      turnDurationSec: subMode === 'dowr_plus' ? Math.min(90, turnDurationSec) : turnDurationSec,
+      turnDurationSec,
       selectedCategories,
       difficulties: [1, 2, 3],
       speedRound: true,
@@ -172,7 +172,7 @@ export function DowrSetupView({
             )}
           </div>
           <p className="text-xs sm:text-sm text-purple-50/95 leading-relaxed font-medium">
-            یک تایمر ۲ دقیقه‌ای با آهنگ خطری! امتیاز سرعتی است: <strong>زیر ۱۰ث = +۱۰</strong> و هر ۵ث بعد ۲ امتیاز کم می‌شود (۱۰–۱۵ث: +۸، ۱۵–۲۰ث: +۶...). دکمه «صحیح» خودکار نوبت را پاس می‌دهد و <strong>هر خطا یا اتمام زمان جریمه منفی دارد!</strong>
+            تایمر یکسره با آهنگ خطری! امتیاز سرعتی است: <strong>زیر ۱۰ث = +۱۰</strong> و هر ۵ث بعد ۲ امتیاز کم می‌شود. فقط دو دکمه دارید: <strong>«صحیح»</strong> (پاس خودکار) و <strong>«کلمه بعدی» (-۱ امتیاز)</strong>!
           </p>
         </button>
 
@@ -186,7 +186,7 @@ export function DowrSetupView({
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 font-display text-2xl text-white">
               <Zap className="w-6 h-6 text-[#FFE047]" />
-              دُور پلاس (۱ دقیقه اختصاصی)
+              دُور پلاس (زمان اختصاصی تیم)
             </span>
             {subMode === 'dowr_plus' && (
               <span className="w-7 h-7 rounded-full bg-[#10C469] text-white flex items-center justify-center border border-white">
@@ -195,7 +195,7 @@ export function DowrSetupView({
             )}
           </div>
           <p className="text-xs sm:text-sm text-purple-50/95 leading-relaxed font-medium">
-            کل زمان ۶۰ ثانیه‌ای به یک تیم اختصاص دارد تا پشت‌سرهم بیشترین کلمه را برساند!
+            کل زمان انتخابی به یک تیم اختصاص دارد تا پشت‌سرهم بیشترین کلمه را برساند (کلمه بعدی: ۱- امتیاز)!
           </p>
         </button>
       </section>
@@ -313,17 +313,20 @@ export function DowrSetupView({
                   key={s}
                   type="button"
                   onClick={() => setTableSkin(s)}
-                  className={`p-2 rounded-xl border-2 text-center cursor-pointer transition-all ${
+                  className={`p-1.5 rounded-xl border-2 text-center cursor-pointer transition-all overflow-hidden ${
                     active
-                      ? 'bg-[#291448] border-[#FFB52E] shadow-[0_0_12px_rgba(255,181,46,0.35)]'
-                      : 'bg-[#140B28]/80 border-purple-500/30 opacity-80'
+                      ? 'bg-[#291448] border-[#FFE047] shadow-[0_0_14px_rgba(255,224,71,0.45)] scale-[1.03]'
+                      : 'bg-[#140B28]/80 border-purple-500/35 opacity-80'
                   }`}
                 >
-                  <span
-                    className="block w-5 h-5 rounded-full mx-auto mb-1 border border-white/70"
-                    style={{backgroundColor: meta.rimColor}}
+                  <img
+                    src={meta.image}
+                    alt={meta.label}
+                    className="w-full h-11 object-cover rounded-lg mb-1"
                   />
-                  <span className="block text-[10.5px] font-extrabold text-white truncate">{meta.label}</span>
+                  <span className="block text-[10.5px] font-extrabold text-white truncate">
+                    {meta.label}
+                  </span>
                 </button>
               );
             })}
@@ -333,42 +336,26 @@ export function DowrSetupView({
 
       {/* Timer, Penalty & Music Settings */}
       <section className="stage-panel p-5 sm:p-6 space-y-5">
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="grid md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <span className="text-xs font-extrabold text-[#FFE899] block">
-              زمان کل بازی ({formatFaNumber(turnDurationSec)} ثانیه)
+              زمان کل بازی ({turnDurationSec === 90 ? '۰۱:۳۰' : turnDurationSec === 120 ? '۰۲:۰۰' : '۰۲:۳۰'})
             </span>
-            <div className="grid grid-cols-4 gap-1.5">
-              {[60, 90, 120, 150].map((sec) => (
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                {sec: 90, label: '۰۱:۳۰'},
+                {sec: 120, label: '۰۲:۰۰'},
+                {sec: 150, label: '۰۲:۳۰'},
+              ].map((opt) => (
                 <button
-                  key={sec}
+                  key={opt.sec}
                   type="button"
-                  onClick={() => setTurnDurationSec(sec)}
-                  className={`game-btn min-h-[42px] rounded-xl text-xs font-extrabold tabular-nums cursor-pointer ${
-                    turnDurationSec === sec ? 'game-btn-gold' : 'game-btn-glass'
+                  onClick={() => setTurnDurationSec(opt.sec)}
+                  className={`game-btn min-h-[44px] rounded-xl text-sm font-extrabold tabular-nums cursor-pointer ${
+                    turnDurationSec === opt.sec ? 'game-btn-gold' : 'game-btn-glass'
                   }`}
                 >
-                  {sec === 120 ? '۰۲:۰۰' : `${formatFaNumber(sec)}ث`}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <span className="text-xs font-extrabold text-rose-300 block">
-              جریمه اشتباه / خطا (-{formatFaNumber(foulPenalty)} امتیاز)
-            </span>
-            <div className="grid grid-cols-3 gap-1.5">
-              {[5, 10, 15].map((pts) => (
-                <button
-                  key={pts}
-                  type="button"
-                  onClick={() => setFoulPenalty(pts)}
-                  className={`game-btn min-h-[42px] rounded-xl text-xs font-extrabold tabular-nums cursor-pointer ${
-                    foulPenalty === pts ? 'game-btn-red' : 'game-btn-glass'
-                  }`}
-                >
-                  -{formatFaNumber(pts)}
+                  {opt.label}
                 </button>
               ))}
             </div>
@@ -378,13 +365,13 @@ export function DowrSetupView({
             <span className="text-xs font-extrabold text-amber-300 block">
               جریمه اتمام زمان (-{formatFaNumber(endTimerPenalty)} امتیاز)
             </span>
-            <div className="grid grid-cols-3 gap-1.5">
-              {[10, 20, 30].map((pts) => (
+            <div className="grid grid-cols-3 gap-2">
+              {[2, 5, 10].map((pts) => (
                 <button
                   key={pts}
                   type="button"
                   onClick={() => setEndTimerPenalty(pts)}
-                  className={`game-btn min-h-[42px] rounded-xl text-xs font-extrabold tabular-nums cursor-pointer ${
+                  className={`game-btn min-h-[44px] rounded-xl text-sm font-extrabold tabular-nums cursor-pointer ${
                     endTimerPenalty === pts ? 'game-btn-red' : 'game-btn-glass'
                   }`}
                 >

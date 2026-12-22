@@ -1,5 +1,6 @@
 package ir.blpsoft.pantomdoor.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
@@ -72,9 +75,8 @@ fun DowrSetupScreen(
     val players = remember {
         mutableStateListOf(*Categories.DEFAULT_PLAYERS.take(10).toTypedArray())
     }
-    var timerDurationSec by remember { mutableIntStateOf(120) } // Default 2:00 minutes!
-    var foulPenaltyPts by remember { mutableIntStateOf(10) }
-    var bombPenaltyPts by remember { mutableIntStateOf(20) }
+    var timerDurationSec by remember { mutableIntStateOf(120) } // ONLY 01:30, 02:00, 02:30 (default 02:00)
+    var bombPenaltyPts by remember { mutableIntStateOf(5) } // ONLY -2, -5, -10 (default -5)
     var musicEnabled by remember { mutableStateOf(true) }
     var showForbidden by remember { mutableStateOf(true) }
     val selectedCats = remember {
@@ -122,7 +124,7 @@ fun DowrSetupScreen(
                 color = Color.White
             )
             Text(
-                "امتیازدهی سرعتی: زیر ۱۰ث = +۱۰ و هر ۵ث بعد ۲ امتیاز کم می‌شود (۱۰–۱۵ث: +۸، ۱۵–۲۰ث: +۶...). همراه با آهنگ هیجانی و جریمه بمب سر ۰:۰۰!",
+                "فقط دو دکمه دارید: «صحیح» (امتیاز سرعتی تا +۱۰ و پاس خودکار) و «کلمه بعدی» (۱- امتیاز). همراه با آهنگ خطری و جریمه پایان زمان!",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFEDE9FE)
             )
@@ -225,12 +227,14 @@ fun DowrSetupScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Box(
+                        Image(
+                            painter = painterResource(id = skin.drawableRes),
+                            contentDescription = skin.titleFa,
+                            contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(24.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(Brush.radialGradient(listOf(skin.feltTop, skin.feltBottom)))
-                                .border(2.5.dp, skin.rimMid, RoundedCornerShape(999.dp))
+                                .fillMaxWidth()
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(10.dp))
                         )
                         Text(
                             text = skin.titleFa,
@@ -287,12 +291,12 @@ fun DowrSetupScreen(
         // Timer, Penalties & Music
         DsStageCard(borderColor = GameColors.ElectricBlue, lipColor = Color(0xFF091438)) {
             Text(
-                "مدت زمان مسابقه: ${Categories.toPersianDigits(timerDurationSec)} ثانیه",
+                "مدت زمان کل بازی: ${when (timerDurationSec) { 90 -> "۰۱:۳۰"; 120 -> "۰۲:۰۰"; else -> "۰۲:۳۰" }}",
                 fontWeight = FontWeight.ExtraBold,
                 color = GameColors.GoldBright
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                listOf(60, 90, 120, 150).forEach { sec ->
+                listOf(90 to "۰۱:۳۰", 120 to "۰۲:۰۰", 150 to "۰۲:۳۰").forEach { (sec, label) ->
                     FilterChip(
                         selected = timerDurationSec == sec,
                         onClick = { timerDurationSec = sec },
@@ -301,52 +305,28 @@ fun DowrSetupScreen(
                             selectedLabelColor = GameColors.GoldInk
                         ),
                         label = {
-                            Text(
-                                if (sec == 120) "۲ دقیقه" else "${Categories.toPersianDigits(sec)}ث",
-                                fontWeight = FontWeight.Bold
-                            )
+                            Text(label, fontWeight = FontWeight.ExtraBold)
                         }
                     )
                 }
             }
 
             Text(
-                "جریمه هر خطا / تابو: -${Categories.toPersianDigits(foulPenaltyPts)} امتیاز",
+                "جریمه اتمام زمان (سر ۰:۰۰): -${Categories.toPersianDigits(bombPenaltyPts)} امتیاز",
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFFFB4C0)
+                color = Color(0xFFFF8FA3)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(5, 10, 15).forEach { pen ->
+                listOf(2, 5, 10).forEach { pen ->
                     FilterChip(
-                        selected = foulPenaltyPts == pen,
-                        onClick = { foulPenaltyPts = pen },
+                        selected = bombPenaltyPts == pen,
+                        onClick = { bombPenaltyPts = pen },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = GameColors.Danger,
                             selectedLabelColor = Color.White
                         ),
-                        label = { Text("-${Categories.toPersianDigits(pen)}") }
+                        label = { Text("-${Categories.toPersianDigits(pen)}", fontWeight = FontWeight.Bold) }
                     )
-                }
-            }
-
-            if (subMode == DowrSubMode.CLASSIC_TEAMS) {
-                Text(
-                    "جریمه بمب پایان تایمر (سر ۰:۰۰): -${Categories.toPersianDigits(bombPenaltyPts)} امتیاز",
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFFFF8FA3)
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(10, 20, 30).forEach { pen ->
-                        FilterChip(
-                            selected = bombPenaltyPts == pen,
-                            onClick = { bombPenaltyPts = pen },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = GameColors.Danger,
-                                selectedLabelColor = Color.White
-                            ),
-                            label = { Text("💣 -${Categories.toPersianDigits(pen)}") }
-                        )
-                    }
                 }
             }
 
@@ -434,7 +414,7 @@ fun DowrSetupScreen(
                     turnDurationSec = timerDurationSec,
                     selectedCategories = selectedCats.toSet(),
                     speedRound = subMode == DowrSubMode.DOWR_PLUS,
-                    foulPenalty = foulPenaltyPts,
+                    foulPenalty = 0,
                     endTimerPenalty = bombPenaltyPts,
                     correctPoints = 10,
                     maxSkipsPerTurn = 99,
