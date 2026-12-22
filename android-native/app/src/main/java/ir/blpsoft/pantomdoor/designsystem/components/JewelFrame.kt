@@ -4,9 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -16,19 +16,23 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -41,59 +45,98 @@ enum class JewelFrameTone {
 }
 
 private data class JewelPalette(
-    val outer: List<Color>,
-    val inner: List<Color>,
-    val rail: Color,
-    val gem: List<Color>,
-    val gemBorder: Color,
+    val innerTop: Color,
+    val innerMid: Color,
+    val innerBot: Color,
+    val groove: Color,
+    val strokeTint: Color,
+    val sheen: Color,
+    val gemTL: Color,
+    val gemTR: Color,
+    val gemBL: Color,
+    val gemBR: Color,
+    val gemOutline: Color,
     @DrawableRes val frameRes: Int
 )
 
 private fun paletteFor(tone: JewelFrameTone): JewelPalette = when (tone) {
     JewelFrameTone.BLUE -> JewelPalette(
-        outer = listOf(Color(0xFF7DD3FC), Color(0xFF1D68E6), Color(0xFF0F2C7A)),
-        inner = listOf(Color(0xFF2A1B66), Color(0xFF1B124A), Color(0xFF120B36)),
-        rail = Color(0xCC38BDF8),
-        gem = listOf(Color(0xFFE0F2FE), Color(0xFF38BDF8), Color(0xFF1D4ED8)),
-        gemBorder = Color(0xFFFDE68A),
+        innerTop = Color(0xFF243C8A),
+        innerMid = Color(0xFF182563),
+        innerBot = Color(0xFF0F1846),
+        groove = Color(0xFF0B1236),
+        strokeTint = Color(0xFF60A5FA),
+        sheen = Color(0xFF93C5FD),
+        gemTL = Color(0xFFE0F2FE),
+        gemTR = Color(0xFF7DD3FC),
+        gemBL = Color(0xFF2563EB),
+        gemBR = Color(0xFF1E3A8A),
+        gemOutline = Color(0xFF172554),
         frameRes = R.drawable.ui_frame_blue
     )
     JewelFrameTone.PURPLE -> JewelPalette(
-        outer = listOf(Color(0xFFE9D5FF), Color(0xFF9333EA), Color(0xFF4C1D95)),
-        inner = listOf(Color(0xFF3B176F), Color(0xFF261052), Color(0xFF170936)),
-        rail = Color(0xD8C084FC),
-        gem = listOf(Color(0xFFF3E8FF), Color(0xFFE879F9), Color(0xFF7E22CE)),
-        gemBorder = Color(0xFFFDE68A),
+        innerTop = Color(0xFF4A218A),
+        innerMid = Color(0xFF36176E),
+        innerBot = Color(0xFF250D54),
+        groove = Color(0xFF1B093D),
+        strokeTint = Color(0xFFA78BFA),
+        sheen = Color(0xFFD8B4FE),
+        gemTL = Color(0xFFF7D4FF),
+        gemTR = Color(0xFFD56CFF),
+        gemBL = Color(0xFF8E2CE2),
+        gemBR = Color(0xFF4C1499),
+        gemOutline = Color(0xFF2E0A5E),
         frameRes = R.drawable.ui_frame_purple
     )
     JewelFrameTone.GREEN -> JewelPalette(
-        outer = listOf(Color(0xFFA7F3D0), Color(0xFF10B981), Color(0xFF065F46)),
-        inner = listOf(Color(0xFF164044), Color(0xFF112A3E), Color(0xFF0B1C2F)),
-        rail = Color(0xCC34D399),
-        gem = listOf(Color(0xFFECFDF5), Color(0xFF34D399), Color(0xFF047857)),
-        gemBorder = Color(0xFFFDE68A),
+        innerTop = Color(0xFF165D56),
+        innerMid = Color(0xFF0F4140),
+        innerBot = Color(0xFF0A2B2E),
+        groove = Color(0xFF071F22),
+        strokeTint = Color(0xFF34D399),
+        sheen = Color(0xFF6EE7B7),
+        gemTL = Color(0xFFD1FAE5),
+        gemTR = Color(0xFF34D399),
+        gemBL = Color(0xFF059669),
+        gemBR = Color(0xFF064E3B),
+        gemOutline = Color(0xFF042F2E),
         frameRes = R.drawable.ui_frame_green
     )
     JewelFrameTone.GOLD -> JewelPalette(
-        outer = listOf(Color(0xFFFFF7B2), Color(0xFFF5B818), Color(0xFF9A5B06)),
-        inner = listOf(Color(0xFF422078), Color(0xFF291254), Color(0xFF180A38)),
-        rail = Color(0xE6FACC15),
-        gem = listOf(Color(0xFFFFFBEB), Color(0xFFFACC15), Color(0xFFB45309)),
-        gemBorder = Color(0xFFFFF7B2),
+        innerTop = Color(0xFF4C248A),
+        innerMid = Color(0xFF331566),
+        innerBot = Color(0xFF210C48),
+        groove = Color(0xFF170733),
+        strokeTint = Color(0xFFFACC15),
+        sheen = Color(0xFFFDE047),
+        gemTL = Color(0xFFFFFBE0),
+        gemTR = Color(0xFFFACC15),
+        gemBL = Color(0xFFD97706),
+        gemBR = Color(0xFF78350F),
+        gemOutline = Color(0xFF451A03),
         frameRes = R.drawable.ui_frame_gold
     )
     JewelFrameTone.RUBY -> JewelPalette(
-        outer = listOf(Color(0xFFFDA4AF), Color(0xFFE11D48), Color(0xFF881337)),
-        inner = listOf(Color(0xFF6D0B28), Color(0xFF48071B), Color(0xFF2B0411)),
-        rail = Color(0xD8FB7185),
-        gem = listOf(Color(0xFFFFE4E6), Color(0xFFF43F5E), Color(0xFF9F1239)),
-        gemBorder = Color(0xFFFDE68A),
+        innerTop = Color(0xFF7D1134),
+        innerMid = Color(0xFF580A23),
+        innerBot = Color(0xFF390517),
+        groove = Color(0xFF26030F),
+        strokeTint = Color(0xFFFB7185),
+        sheen = Color(0xFFFDA4AF),
+        gemTL = Color(0xFFFFE4E6),
+        gemTR = Color(0xFFFB7185),
+        gemBL = Color(0xFFBE123C),
+        gemBR = Color(0xFF4C0519),
+        gemOutline = Color(0xFF380312),
         frameRes = R.drawable.ui_frame_purple
     )
 }
 
 /**
- * Distortion-free crystal frame matching border_9a0b24c2.png for wide panels & dialogs.
+ * Ornate beveled metallic gold crystal frame matching dlg_confirm.png 1:1.
+ * Draws dark bronze outer hairline, thick beveled metallic gold rail, inner dark groove,
+ * subtle diagonal corner sheen triangles, and 4 sculpted angled gold corner shields
+ * embedding 4-facet gleaming pyramid diamond gemstones via Canvas.
  */
 @Composable
 fun DsJewelFrame(
@@ -107,40 +150,182 @@ fun DsJewelFrame(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(Brush.linearGradient(p.outer))
                 .padding(3.dp)
         ) {
+            // Draw ornate beveled gold frame body + inner jewel background
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val outerR = 16.dp.toPx()
+                val rail = 5.5.dp.toPx()
+                val innerR = 11.dp.toPx()
+
+                // 1. Dark bronze outer hairline
+                drawRoundRect(
+                    color = Color(0xFF4E2605),
+                    topLeft = Offset.Zero,
+                    size = size,
+                    cornerRadius = CornerRadius(outerR, outerR)
+                )
+
+                // 2. Thick beveled metallic gold outer rail
+                val b = 1.6.dp.toPx()
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        0f to Color(0xFFFFF5BA),
+                        0.28f to Color(0xFFE8AB34),
+                        0.72f to Color(0xFFB47118),
+                        1f to Color(0xFF8A4F0B)
+                    ),
+                    topLeft = Offset(b, b),
+                    size = Size(size.width - b * 2, size.height - b * 2),
+                    cornerRadius = CornerRadius(outerR - b, outerR - b)
+                )
+
+                // 3. Inner dark groove border
+                drawRoundRect(
+                    color = p.groove,
+                    topLeft = Offset(rail - 1.2.dp.toPx(), rail - 1.2.dp.toPx()),
+                    size = Size(size.width - (rail - 1.2.dp.toPx()) * 2, size.height - (rail - 1.2.dp.toPx()) * 2),
+                    cornerRadius = CornerRadius(innerR + 1.dp.toPx(), innerR + 1.dp.toPx())
+                )
+
+                // 4. Inner saturated jewel body
+                drawRoundRect(
+                    brush = Brush.verticalGradient(listOf(p.innerTop, p.innerMid, p.innerBot)),
+                    topLeft = Offset(rail, rail),
+                    size = Size(size.width - rail * 2, size.height - rail * 2),
+                    cornerRadius = CornerRadius(innerR, innerR)
+                )
+
+                // 5. Subtle upper gloss highlight stroke
+                drawRoundRect(
+                    color = p.strokeTint.copy(alpha = 0.42f),
+                    topLeft = Offset(rail + 0.8.dp.toPx(), rail + 0.8.dp.toPx()),
+                    size = Size(size.width - (rail + 0.8.dp.toPx()) * 2, size.height - (rail + 0.8.dp.toPx()) * 2),
+                    cornerRadius = CornerRadius(innerR, innerR),
+                    style = Stroke(width = 1.2.dp.toPx())
+                )
+            }
+
+            // Content inside frame padding
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(17.dp))
-                    .background(Brush.verticalGradient(p.inner))
-                    .border(1.2.dp, p.rail, RoundedCornerShape(17.dp))
+                    .padding(6.dp)
                     .padding(contentPadding),
                 content = content
             )
+
+            // 4 Sculpted Angled Gold Corner Shields + 4-Facet Pyramid Diamond Gemstones
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val cs = 26.dp.toPx()
+                drawCornerShield(cs, p, flipX = false, flipY = false)
+                drawCornerShield(cs, p, flipX = true, flipY = false)
+                drawCornerShield(cs, p, flipX = false, flipY = true)
+                drawCornerShield(cs, p, flipX = true, flipY = true)
+            }
         }
-        // Top & bottom center diamond gems (unstretched!)
-        GemPin(p, Modifier.align(Alignment.TopCenter).offset(y = (-5).dp), 12.dp)
-        GemPin(p, Modifier.align(Alignment.BottomCenter).offset(y = 5.dp), 12.dp)
-        // Corner diamond pins
-        GemPin(p, Modifier.align(Alignment.TopStart).offset(x = (-3).dp, y = (-3).dp), 10.dp)
-        GemPin(p, Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp), 10.dp)
-        GemPin(p, Modifier.align(Alignment.BottomStart).offset(x = (-3).dp, y = 3.dp), 10.dp)
-        GemPin(p, Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp), 10.dp)
     }
 }
 
-@Composable
-private fun GemPin(p: JewelPalette, modifier: Modifier, size: Dp) {
-    Box(
-        modifier = modifier
-            .size(size)
-            .rotate(45f)
-            .background(Brush.linearGradient(p.gem))
-            .border(1.5.dp, p.gemBorder)
-    )
+private fun DrawScope.drawCornerShield(
+    cs: Float,
+    p: JewelPalette,
+    flipX: Boolean,
+    flipY: Boolean
+) {
+    val sx = if (flipX) -1f else 1f
+    val sy = if (flipY) -1f else 1f
+    val px = if (flipX) size.width else 0f
+    val py = if (flipY) size.height else 0f
+    val u = cs / 42f
+
+    withTransform({
+        translate(left = px - (if (flipX) -2f * u else 2f * u), top = py - (if (flipY) -2f * u else 2f * u))
+        scale(scaleX = sx, scaleY = sy, pivot = Offset.Zero)
+    }) {
+        // Subtle diagonal jewel sheen triangle just inside body beneath corner shield
+        val sheenPath = Path().apply {
+            moveTo(10f * u, 28f * u)
+            lineTo(24f * u, 18f * u)
+            lineTo(14f * u, 34f * u)
+            close()
+        }
+        drawPath(sheenPath, p.sheen.copy(alpha = 0.22f))
+
+        // Outer dark bronze shield outline
+        val outlinePath = Path().apply {
+            moveTo(2f * u, 11f * u)
+            lineTo(11f * u, 2f * u)
+            lineTo(39f * u, 2f * u)
+            lineTo(30f * u, 11f * u)
+            lineTo(20f * u, 20f * u)
+            lineTo(11f * u, 30f * u)
+            lineTo(2f * u, 39f * u)
+            close()
+        }
+        drawPath(outlinePath, Color(0xFF4E2605))
+
+        // Sculpted metallic gold shield mount
+        val shieldPath = Path().apply {
+            moveTo(4f * u, 12f * u)
+            lineTo(12f * u, 4f * u)
+            lineTo(36f * u, 4f * u)
+            lineTo(28f * u, 11f * u)
+            lineTo(19f * u, 19f * u)
+            lineTo(11f * u, 28f * u)
+            lineTo(4f * u, 36f * u)
+            close()
+        }
+        drawPath(
+            shieldPath,
+            Brush.linearGradient(
+                listOf(Color(0xFFFFF7BD), Color(0xFFF2B93B), Color(0xFFB87319), Color(0xFF7C4408)),
+                start = Offset(0f, 0f),
+                end = Offset(36f * u, 36f * u)
+            )
+        )
+
+        // Bright upper gold bevel edge highlight
+        val ridgePath = Path().apply {
+            moveTo(4f * u, 12f * u)
+            lineTo(12f * u, 4f * u)
+            lineTo(36f * u, 4f * u)
+            lineTo(33f * u, 7f * u)
+            lineTo(14f * u, 7f * u)
+            lineTo(7f * u, 14f * u)
+            lineTo(7f * u, 33f * u)
+            lineTo(4f * u, 36f * u)
+            close()
+        }
+        drawPath(ridgePath, Color(0xFFFFF9CC).copy(alpha = 0.65f))
+
+        // Inner recessed socket
+        drawRect(
+            color = Color(0xFF6B3907),
+            topLeft = Offset(9f * u, 9f * u),
+            size = Size(12f * u, 12f * u)
+        )
+
+        // 4-Facet Gleaming Pyramid Diamond Gemstone (apex at 15, 15)
+        val cx = 15f * u
+        val cy = 15f * u
+        val g0 = 10f * u
+        val g1 = 20f * u
+        drawPath(Path().apply { moveTo(g0, g0); lineTo(g1, g0); lineTo(cx, cy); close() }, p.gemTL)
+        drawPath(Path().apply { moveTo(g0, g0); lineTo(cx, cy); lineTo(g0, g1); close() }, p.gemTR)
+        drawPath(Path().apply { moveTo(g1, g0); lineTo(g1, g1); lineTo(cx, cy); close() }, p.gemBL)
+        drawPath(Path().apply { moveTo(g1, g1); lineTo(g0, g1); lineTo(cx, cy); close() }, p.gemBR)
+
+        drawRect(
+            color = p.gemOutline,
+            topLeft = Offset(g0, g0),
+            size = Size(g1 - g0, g1 - g0),
+            style = Stroke(width = 0.9f * u)
+        )
+        drawLine(Color.White.copy(alpha = 0.55f), Offset(g0, g0), Offset(g1, g1), strokeWidth = 0.65f * u, cap = StrokeCap.Round)
+        drawLine(Color.White.copy(alpha = 0.4f), Offset(g1, g0), Offset(g0, g1), strokeWidth = 0.5f * u, cap = StrokeCap.Round)
+        drawCircle(Color.White.copy(alpha = 0.95f), radius = 1.5f * u, center = Offset(cx, cy))
+    }
 }
 
 /**
@@ -159,7 +344,7 @@ fun DsPortraitJewelCard(
                 .fillMaxSize()
                 .padding(horizontal = 13.dp, vertical = 14.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(Brush.verticalGradient(p.inner))
+                .background(Brush.verticalGradient(listOf(p.innerTop, p.innerMid, p.innerBot)))
                 .padding(horizontal = 6.dp, vertical = 8.dp),
             content = content
         )

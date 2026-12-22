@@ -87,33 +87,35 @@
   clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
 }
 
-/* Outer faceted metallic gold frame wrapper */
+/* Outer faceted metallic gold frame wrapper (matches dlg_confirm.png) */
 .gem-frame {
   position: relative;
-  padding: 3px;
-  border-radius: 18px;
-  background: linear-gradient(145deg, #FFF2A6 0%, #EAB308 30%, #9A5B06 60%, #FACC15 100%);
+  padding: 5px;
+  border-radius: 16px;
+  border: 1.5px solid #4E2605;
+  background: linear-gradient(180deg, #FFF5BA 0%, #E8AB34 28%, #B47118 72%, #8A4F0B 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 252, 224, 0.85), inset 0 -1.5px 0 rgba(78, 38, 5, 0.65);
 }
 
 .gem-frame-inner {
   position: relative;
-  border-radius: 15px;
+  border-radius: 11px;
+  border: 1.5px solid #1B093D;
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, transparent 45%),
-    linear-gradient(180deg, #351870 0%, #241052 55%, #1A0A3E 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, transparent 18%),
+    linear-gradient(180deg, #4A218A 0%, #36176E 52%, #250D54 100%);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -3px 8px rgba(8, 2, 22, 0.65);
+    inset 0 1.5px 0 rgba(167, 139, 250, 0.42),
+    inset 0 -2px 0 rgba(6, 2, 18, 0.65);
 }
 
 .gem-pin {
   position: absolute;
   width: 11px;
   height: 11px;
-  background: linear-gradient(135deg, #E0F2FE 0%, #38BDF8 45%, #1D4ED8 100%);
-  border: 1.5px solid #FEF08A;
+  background: linear-gradient(135deg, #F7D4FF 0%, #D56CFF 45%, #4C1499 100%);
+  border: 1.5px solid #FDE68A;
   transform: rotate(45deg);
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
   pointer-events: none;
   z-index: 5;
 }
@@ -121,202 +123,208 @@
 /* Faceted game-show panels (updated to crystal gemstone language) */
 .stage-panel {
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, transparent 42%),
-    linear-gradient(180deg, #3B1C79 0%, #271058 55%, #1D0B44 100%);
-  border: 2.5px solid #D4A12E;
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, transparent 42%),
+    linear-gradient(180deg, #462185 0%, #2C1260 55%, #1F0B48 100%);
+  border: 2.5px solid #E5A931;
   box-shadow:
-    inset 0 2px 0 rgba(255, 244, 180, 0.35),
+    inset 0 2px 0 rgba(255, 244, 180, 0.42),
     inset 0 -3px 0 rgba(10, 3, 28, 0.5);
-  border-radius: 18px;
+  border-radius: 16px;
 }
 
 .stage-panel-gold {
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, transparent 44%),
     linear-gradient(180deg, #4B228F 0%, #2E1364 60%, #1F0B48 100%);
-  border: 3px solid #FACC15;
+  border: 3px solid #F2B93B;
   box-shadow:
     inset 0 2px 0 rgba(255, 249, 196, 0.55),
     inset 0 -3px 0 rgba(10, 3, 28, 0.5);
-  border-radius: 18px;
+  border-radius: 16px;
 }
 
 .stage-panel-blue {
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, transparent 46%),
     linear-gradient(180deg, #1E5EC9 0%, #163C93 58%, #0F2764 100%);
-  border: 2.5px solid #7DD3FC;
+  border: 2.5px solid #E5A931;
   box-shadow:
     inset 0 2px 0 rgba(224, 242, 254, 0.5),
     inset 0 -3px 0 rgba(8, 22, 62, 0.65);
-  border-radius: 18px;
+  border-radius: 16px;
 }
 
 .stage-panel-violet {
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, transparent 46%),
     linear-gradient(180deg, #7C22CE 0%, #521790 58%, #340C62 100%);
-  border: 2.5px solid #E9D5FF;
+  border: 2.5px solid #E5A931;
   box-shadow:
     inset 0 2px 0 rgba(243, 232, 255, 0.42),
     inset 0 -3px 0 rgba(26, 6, 50, 0.65);
-  border-radius: 18px;
+  border-radius: 16px;
 }
 
 .stage-panel-amber {
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, transparent 46%),
     linear-gradient(180deg, #1B6B5A 0%, #104940 58%, #0B2E29 100%);
-  border: 2.5px solid #6EE7B7;
+  border: 2.5px solid #E5A931;
   box-shadow:
     inset 0 2px 0 rgba(209, 250, 229, 0.45),
     inset 0 -3px 0 rgba(4, 30, 24, 0.65);
-  border-radius: 18px;
+  border-radius: 16px;
 }
 
 .stage-panel-pink {
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, transparent 46%),
     linear-gradient(180deg, #9F1239 0%, #6D0B28 60%, #440519 100%);
-  border: 2.5px solid #FDA4AF;
+  border: 2.5px solid #E5A931;
   box-shadow:
     inset 0 2px 0 rgba(255, 228, 230, 0.35),
     inset 0 -3px 0 rgba(48, 3, 16, 0.65);
-  border-radius: 18px;
+  border-radius: 16px;
 }
 
 /* ============================================================================
- * FACETED CRYSTAL BUTTONS (High Contrast & Sharp Readability!)
- * Zero unreadable white-on-yellow! Gold uses crisp deep #280F00 ink.
+ * HEXAGONAL CHAMFERED GOLD-BEVELED CRYSTAL BUTTONS (Matches dlg_confirm.png 1:1!)
+ * Every button has a beveled metallic gold hexagonal bezel, saturated faceted
+ * inner gemstone body, and glossy upper facet sheen.
  * ============================================================================ */
 .game-btn {
   position: relative;
+  border: none !important;
+  border-radius: 0 !important;
+  padding-inline: 20px;
   overflow: hidden;
-  transition: transform 100ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 120ms ease, box-shadow 100ms ease;
+  background: linear-gradient(180deg, #FFF5BA 0%, #E8AB34 32%, #B47118 76%, #7C4408 100%) !important;
+  box-shadow: none !important;
+  clip-path: polygon(15px 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 15px 100%, 0% 50%);
+  transition: transform 110ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 120ms ease;
 }
+/* Inner faceted gemstone body inset inside gold bezel */
 .game-btn::before {
   content: '';
   position: absolute;
-  inset: 0 0 50% 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.04) 100%);
+  inset: 3.5px;
+  clip-path: polygon(13px 0%, calc(100% - 13px) 0%, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0% 50%);
+  z-index: 0;
   pointer-events: none;
 }
+/* Crisp upper crystal gloss facet reflection */
+.game-btn::after {
+  content: '';
+  position: absolute;
+  inset: 4px 5px 50% 5px;
+  clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 100%, 0% 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.08) 100%);
+  z-index: 1;
+  pointer-events: none;
+}
+.game-btn > * {
+  position: relative;
+  z-index: 2;
+}
 .game-btn:hover:not(:disabled) {
-  filter: brightness(1.09);
+  filter: brightness(1.08);
+  transform: translateY(-1px);
 }
 .game-btn:active:not(:disabled) {
-  transform: translateY(3px) scale(0.985);
+  transform: translateY(2px) scale(0.975);
+  filter: brightness(0.96);
+}
+.game-btn:disabled {
+  opacity: 0.48;
+  filter: grayscale(0.42);
+  cursor: not-allowed;
 }
 
-/* Gold Crystal Bar — crisp dark bronze ink (#240C00) for razor readability */
+/* Gold Crystal Bar — deep bronze ink (#240C00) for razor readability */
 .game-btn-gold,
 .game-btn-yellow,
 .game-btn-orange {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, transparent 40%),
-    linear-gradient(180deg, #FFE866 0%, #F5B818 52%, #C97704 100%);
-  color: #240C00;
-  border: 2.5px solid #FFF7B2;
-  text-shadow: 0 1px 0 rgba(255, 250, 200, 0.55);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -3px 0 rgba(124, 60, 0, 0.55);
+  color: #260E00;
+  text-shadow: 0 1px 0 rgba(255, 250, 200, 0.65);
 }
-.game-btn-gold:active:not(:disabled),
-.game-btn-yellow:active:not(:disabled),
-.game-btn-orange:active:not(:disabled) {
-  box-shadow: inset 0 2px 4px rgba(124, 60, 0, 0.45);
+.game-btn-gold::before,
+.game-btn-yellow::before,
+.game-btn-orange::before {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, transparent 40%),
+    linear-gradient(180deg, #FFE96B 0%, #F5B818 52%, #C97704 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.72), inset 0 -3px 0 rgba(124, 60, 0, 0.55);
 }
 
 /* Royal Sapphire Blue Crystal Bar */
 .game-btn-blue {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%),
-    linear-gradient(180deg, #38BDF8 0%, #1D68E6 52%, #133EA3 100%);
   color: #FFFFFF;
-  border: 2.5px solid #FDE68A;
-  text-shadow: 0 2px 2px rgba(5, 18, 56, 0.72);
-  box-shadow:
-    inset 0 2px 0 rgba(224, 242, 254, 0.62),
-    inset 0 -3px 0 rgba(11, 37, 107, 0.65);
+  text-shadow: 0 2px 2px rgba(5, 18, 56, 0.8);
 }
-.game-btn-blue:active:not(:disabled) {
-  box-shadow: inset 0 2px 4px rgba(11, 37, 107, 0.55);
+.game-btn-blue::before {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, transparent 42%),
+    linear-gradient(180deg, #4CC3FF 0%, #1C6AE6 52%, #103A9D 100%);
+  box-shadow: inset 0 2px 0 rgba(224, 242, 254, 0.68), inset 0 -3px 0 rgba(11, 37, 107, 0.7);
 }
 
 /* Amethyst Violet Crystal Bar */
 .game-btn-violet {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%),
-    linear-gradient(180deg, #A855F7 0%, #6D28D9 54%, #43138D 100%);
   color: #FFFFFF;
-  border: 2.5px solid #FDE68A;
-  text-shadow: 0 2px 2px rgba(24, 4, 56, 0.72);
-  box-shadow:
-    inset 0 2px 0 rgba(243, 232, 255, 0.55),
-    inset 0 -3px 0 rgba(41, 7, 94, 0.65);
+  text-shadow: 0 2px 2px rgba(24, 4, 56, 0.82);
 }
-.game-btn-violet:active:not(:disabled) {
-  box-shadow: inset 0 2px 4px rgba(41, 7, 94, 0.55);
+.game-btn-violet::before {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, transparent 42%),
+    linear-gradient(180deg, #C06BFF 0%, #7B2BE0 52%, #43138D 100%);
+  box-shadow: inset 0 2px 0 rgba(243, 232, 255, 0.62), inset 0 -3px 0 rgba(41, 7, 94, 0.7);
 }
 
-/* Emerald Green Crystal Bar */
+/* Emerald Green Crystal Bar (Matches dlg_confirm.png "بله" 1:1!) */
 .game-btn-green {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, transparent 42%),
-    linear-gradient(180deg, #34D399 0%, #10B981 48%, #047857 100%);
   color: #FFFFFF;
-  border: 2.5px solid #FDE68A;
-  text-shadow: 0 2px 2px rgba(2, 44, 34, 0.78);
-  box-shadow:
-    inset 0 2px 0 rgba(209, 250, 229, 0.65),
-    inset 0 -3px 0 rgba(6, 78, 59, 0.65);
+  text-shadow: 0 2px 2px rgba(2, 44, 34, 0.86);
 }
-.game-btn-green:active:not(:disabled) {
-  box-shadow: inset 0 2px 4px rgba(6, 78, 59, 0.55);
+.game-btn-green::before {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.32) 0%, transparent 40%),
+    linear-gradient(180deg, #49E486 0%, #12B854 50%, #057838 100%);
+  box-shadow: inset 0 2px 0 rgba(212, 255, 228, 0.72), inset 0 -3px 0 rgba(4, 70, 32, 0.72);
 }
 
-/* Ruby Red Crystal Bar */
+/* Ruby Red Crystal Bar (Matches dlg_confirm.png "خیر" 1:1!) */
 .game-btn-red {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%),
-    linear-gradient(180deg, #F43F5E 0%, #C81E45 54%, #881337 100%);
   color: #FFFFFF;
-  border: 2.5px solid #FDE68A;
-  text-shadow: 0 2px 2px rgba(56, 4, 20, 0.78);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 228, 230, 0.55),
-    inset 0 -3px 0 rgba(85, 9, 31, 0.65);
+  text-shadow: 0 2px 2px rgba(56, 4, 20, 0.88);
 }
-.game-btn-red:active:not(:disabled) {
-  box-shadow: inset 0 2px 4px rgba(85, 9, 31, 0.55);
+.game-btn-red::before {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.3) 0%, transparent 40%),
+    linear-gradient(180deg, #FF5A6B 0%, #DC2238 52%, #920D22 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 228, 230, 0.62), inset 0 -3px 0 rgba(88, 6, 22, 0.72);
 }
 
 /* Deep Indigo Crystal Glass Button */
 .game-btn-slate,
 .game-btn-glass {
-  background: linear-gradient(180deg, #432387 0%, #241052 100%);
   color: #FFFFFF;
-  border: 2px solid #D4A12E;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 244, 180, 0.35),
-    inset 0 -2px 0 rgba(18, 6, 46, 0.65);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
 }
-.game-btn-slate:active:not(:disabled),
-.game-btn-glass:active:not(:disabled) {
-  box-shadow: inset 0 2px 4px rgba(18, 6, 46, 0.55);
+.game-btn-slate::before,
+.game-btn-glass::before {
+  background: linear-gradient(180deg, #4A2796 0%, #2A1260 56%, #1D0B44 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 244, 180, 0.42), inset 0 -2px 0 rgba(18, 6, 46, 0.72);
 }
 
 /* Faceted Crystal Round Icon / Stepper Button */
 .crystal-round-btn {
   background:
-    radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.38) 0%, transparent 45%),
-    linear-gradient(180deg, #38BDF8 0%, #1D68E6 55%, #133EA3 100%);
+    radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.48) 0%, transparent 45%),
+    linear-gradient(180deg, #4CC3FF 0%, #1C6AE6 55%, #103A9D 100%);
   color: #FFFFFF;
-  border: 2px solid #FDE68A;
+  border: 2.5px solid #F2B93B;
   box-shadow:
-    inset 0 2px 0 rgba(224, 242, 254, 0.65),
+    inset 0 2px 0 rgba(224, 242, 254, 0.7),
     inset 0 -3px 0 rgba(11, 37, 107, 0.65);
   transition: transform 110ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 110ms ease;
 }

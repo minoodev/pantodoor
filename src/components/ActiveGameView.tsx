@@ -8,8 +8,6 @@ import {
   RotateCcw,
   SkipForward,
   Timer,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {CATEGORY_MAP, DIFFICULTY_LABELS, DIFFICULTY_POINTS} from '../data/categories';
@@ -668,12 +666,15 @@ export function ActiveGameView({
               <button
                 type="button"
                 onClick={() => setSoundOn((s) => !s)}
-                className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
-                  soundOn ? 'crystal-round-btn' : 'game-btn game-btn-slate opacity-65'
-                }`}
+                className={`sprite-btn w-10 h-10 shrink-0 bg-transparent border-0 p-0 ${soundOn ? '' : 'opacity-85'}`}
                 aria-label="صدا"
               >
-                {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                <img
+                  src={soundOn ? '/assets/ui/buttons/ico_sound_on.png' : '/assets/ui/buttons/ico_sound.png'}
+                  alt={soundOn ? 'صدا روشن' : 'صدا خاموش'}
+                  className="w-full h-full object-contain pointer-events-none"
+                  draggable={false}
+                />
               </button>
               {(phase === 'PLAYING' || phase === 'PAUSED') && (
                 <button
@@ -749,7 +750,7 @@ export function ActiveGameView({
                   onClick={startTurn}
                   className="game-btn game-btn-gold w-full max-w-md min-h-[60px] rounded-2xl font-display text-3xl flex items-center justify-center gap-3 cursor-pointer"
                 >
-                  <Play className="w-7 h-7 fill-current" />
+                  <Play className="w-7 h-7 fill-current scale-x-[-1]" />
                   <span>شروع میز دُور و آهنگ!</span>
                 </button>
               </>
@@ -786,7 +787,7 @@ export function ActiveGameView({
                   onClick={startTurn}
                   className="game-btn game-btn-gold w-full min-h-[60px] rounded-2xl font-display text-2xl sm:text-3xl flex items-center justify-center gap-2.5 cursor-pointer"
                 >
-                  <Play className="w-7 h-7 fill-current" />
+                  <Play className="w-7 h-7 fill-current scale-x-[-1]" />
                   <span>
                     {config.mode === 'pantomime' ? 'انتخاب کارت بازی' : 'شروع زمان!'}
                   </span>
@@ -961,7 +962,7 @@ export function ActiveGameView({
                 centerContent={
                   <div
                     key={activeWord.id}
-                    className={`w-full max-w-[215px] sm:max-w-[270px] text-center space-y-1.5 ${
+                    className={`w-full max-w-[192px] sm:max-w-[245px] text-center space-y-1 ${
                       shakeWord ? 'animate-gentle-shake' : 'animate-card-pop'
                     }`}
                   >
@@ -1018,7 +1019,7 @@ export function ActiveGameView({
                 onClick={() => recordOutcome('skip')}
                 className="game-btn game-btn-violet min-h-[72px] rounded-2xl font-display text-xl sm:text-2xl flex items-center justify-center gap-2 cursor-pointer px-2"
               >
-                <SkipForward className="w-6 h-6" />
+                <SkipForward className="w-6 h-6 scale-x-[-1]" />
                 <span>کلمه بعدی (-۱)</span>
               </button>
             </div>
@@ -1092,7 +1093,7 @@ export function ActiveGameView({
                   onClick={() => recordOutcome('skip')}
                   className="game-btn game-btn-violet min-h-[72px] rounded-2xl font-display text-xl sm:text-2xl flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <SkipForward className="w-6 h-6" />
+                  <SkipForward className="w-6 h-6 scale-x-[-1]" />
                   <span>کلمه بعدی (-۱)</span>
                 </button>
               </div>
@@ -1162,7 +1163,7 @@ export function ActiveGameView({
                 onClick={() => setPhase('PLAYING')}
                 className="game-btn game-btn-gold w-full min-h-[56px] rounded-2xl font-display text-2xl flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Play className="w-6 h-6 fill-current" />
+                <Play className="w-6 h-6 fill-current scale-x-[-1]" />
                 <span>ادامه بازی</span>
               </button>
             </JewelFrame>

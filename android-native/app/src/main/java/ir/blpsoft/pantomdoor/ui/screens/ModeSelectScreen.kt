@@ -30,16 +30,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.blpsoft.pantomdoor.R
+import ir.blpsoft.pantomdoor.designsystem.components.DsJewelFrame
+import ir.blpsoft.pantomdoor.designsystem.components.JewelFrameTone
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 
 /**
@@ -82,19 +88,51 @@ fun ModeSelectScreen(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Upper plaque title: "دور و" above "پانتومیم"
+                // Upper plaque title: "دور و" crafted in exact 3D metallic beveled gold matching "پانتومیم"
                 Box(
                     modifier = Modifier
-                        .offset(x = w * 0.22f, y = h * 0.145f)
-                        .width(w * 0.56f)
-                        .height(h * 0.08f),
+                        .offset(x = w * 0.18f, y = h * 0.136f)
+                        .width(w * 0.64f)
+                        .height(h * 0.092f),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "دور و",
-                        color = Color(0xFFFFE866),
-                        fontSize = 34.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = TextStyle(
+                            color = Color(0xFF230847),
+                            fontSize = 38.sp,
+                            fontWeight = FontWeight.Black,
+                            drawStyle = Stroke(width = 14f, join = StrokeJoin.Round)
+                        ),
+                        maxLines = 1,
+                        modifier = Modifier.offset(y = 3.dp)
+                    )
+                    Text(
+                        text = "دور و",
+                        style = TextStyle(
+                            color = Color(0xFF3B125E),
+                            fontSize = 38.sp,
+                            fontWeight = FontWeight.Black,
+                            drawStyle = Stroke(width = 9f, join = StrokeJoin.Round)
+                        ),
+                        maxLines = 1,
+                        modifier = Modifier.offset(y = 1.dp)
+                    )
+                    Text(
+                        text = "دور و",
+                        style = TextStyle(
+                            brush = Brush.verticalGradient(
+                                listOf(
+                                    Color(0xFFFFFDE8),
+                                    Color(0xFFFFE668),
+                                    Color(0xFFF5B427),
+                                    Color(0xFFDF8B12),
+                                    Color(0xFFB86206)
+                                )
+                            ),
+                            fontSize = 38.sp,
+                            fontWeight = FontWeight.Black
+                        ),
                         maxLines = 1
                     )
                 }
@@ -262,27 +300,26 @@ fun ModeSelectScreen(
         }
 
         if (showHelp) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF1A0A3E))
-                    .border(2.dp, GameColors.GoldBorder, RoundedCornerShape(16.dp))
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+            DsJewelFrame(
+                modifier = Modifier.fillMaxWidth(),
+                tone = JewelFrameTone.PURPLE
             ) {
-                Text(
-                    text = "• بازی دور: تیم‌های دونفره دور میز گرد سه‌بعدی با آهنگ هیجانی و امتیاز سرعتی.",
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "• پانتومیم: هر نوبت همه کارت‌های انتخابی با امتیازهای ۲، ۴ و ۶ نمایش داده می‌شوند (حداکثر ۱ تعویض کلمه با ۱- امتیاز).",
-                    color = Color(0xFFA7F3D0),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "• بازی دور: تیم‌های دونفره دور میز گرد سه‌بعدی با آهنگ هیجانی و امتیاز سرعتی.",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "• پانتومیم: هر نوبت همه کارت‌های انتخابی با امتیازهای ۲، ۴ و ۶ نمایش داده می‌شوند (حداکثر ۱ تعویض کلمه با ۱- امتیاز).",
+                        color = Color(0xFFA7F3D0),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }

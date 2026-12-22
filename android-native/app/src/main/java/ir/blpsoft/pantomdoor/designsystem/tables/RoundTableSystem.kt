@@ -147,9 +147,9 @@ fun DsRoundTable(
         val density = LocalDensity.current
         val wPx = with(density) { maxWidth.toPx() }
         val hPx = with(density) { maxHeight.toPx() }
-        val rxPx = wPx * 0.38f
-        val ryPx = hPx * 0.37f
-        val centerOffsetYPx = hPx * 0.03f
+        val rxPx = wPx * 0.39f
+        val ryPx = hPx * 0.41f
+        val centerOffsetYPx = hPx * 0.02f
 
         // Real 3D Table Image with chairs & subtle readability vignette
         Box(
@@ -242,7 +242,7 @@ fun DsRoundTable(
                     color = if (isDanger) GameColors.Danger else GameColors.GoldBright.copy(alpha = 0.78f),
                     shape = RoundedCornerShape(18.dp)
                 )
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {

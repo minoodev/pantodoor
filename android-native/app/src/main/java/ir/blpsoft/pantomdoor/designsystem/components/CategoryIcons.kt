@@ -1,5 +1,6 @@
 package ir.blpsoft.pantomdoor.designsystem.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,7 +50,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import ir.blpsoft.pantomdoor.designsystem.buttons.drawHexCrystalButton
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -208,18 +211,18 @@ fun DsIconBadgeButton(
     modifier: Modifier = Modifier,
     height: Dp = 54.dp,
     enabled: Boolean = true,
-    fontSizeSp: Int = 16
+    fontSizeSp: Int = 16,
+    mirrorIcon: Boolean = false
 ) {
     val palette = badgePaletteFor(variant)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressOffset = if (pressed && enabled) 2.dp else 0.dp
-    val shape = RoundedCornerShape(16.dp)
 
     Box(
         modifier = modifier
             .height(height)
-            .alpha(if (enabled) 1f else 0.45f)
+            .alpha(if (enabled) 1f else 0.48f)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -232,36 +235,41 @@ fun DsIconBadgeButton(
                 .fillMaxWidth()
                 .height(height)
                 .offset(y = pressOffset)
-                .clip(shape)
-                .background(Brush.verticalGradient(listOf(palette.top, palette.bottom)))
-                .border(2.dp, palette.border, shape)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(height * 0.42f)
-                    .background(Brush.verticalGradient(listOf(palette.gloss, Color.Transparent)))
-            )
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawHexCrystalButton(
+                    faceTop = palette.top,
+                    faceMid = Color(
+                        red = (palette.top.red * 0.48f + palette.bottom.red * 0.52f),
+                        green = (palette.top.green * 0.48f + palette.bottom.green * 0.52f),
+                        blue = (palette.top.blue * 0.48f + palette.bottom.blue * 0.52f)
+                    ),
+                    faceBottom = palette.bottom,
+                    innerRim = palette.lip
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(height * 0.62f)
+                        .size(height * 0.58f)
                         .clip(CircleShape)
                         .background(palette.ink.copy(alpha = 0.14f))
-                        .border(1.4.dp, palette.ink.copy(alpha = 0.4f), CircleShape),
+                        .border(1.4.dp, palette.ink.copy(alpha = 0.42f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = palette.ink,
-                        modifier = Modifier.size(height * 0.36f)
+                        modifier = Modifier
+                            .size(height * 0.34f)
+                            .graphicsLayer { scaleX = if (mirrorIcon) -1f else 1f }
                     )
                 }
                 Text(

@@ -98,7 +98,7 @@ export function ScoresView({history, onNavigate, onClearHistory}: ScoresViewProp
               onClick={() => onNavigate('mode')}
               className="game-btn game-btn-gold min-h-[52px] rounded-2xl flex items-center justify-center gap-2 font-display text-2xl cursor-pointer"
             >
-              <Play className="w-5 h-5 fill-current" />
+              <Play className="w-5 h-5 fill-current scale-x-[-1]" />
               <span>شروع مسابقه جدید</span>
             </button>
             {history.length > 0 && onClearHistory && (

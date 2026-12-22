@@ -197,6 +197,7 @@ fun ScoresScreen(
                     text = "شروع مسابقه جدید",
                     icon = Icons.Rounded.PlayArrow,
                     variant = GameButtonVariant.PRIMARY_GOLD,
+                    mirrorIcon = true,
                     onClick = onStartNewGame,
                     modifier = Modifier.fillMaxWidth(),
                     height = 52.dp,

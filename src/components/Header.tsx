@@ -1,4 +1,4 @@
-import {Crown, Settings, Volume2} from 'lucide-react';
+import {Crown} from 'lucide-react';
 import {useState} from 'react';
 import type {TabRoute} from '../types';
 import {soundEngine} from '../utils/sound';
@@ -76,34 +76,33 @@ export function Header({activeTab, onNavigate}: NavigationProps) {
           </div>
         </div>
 
-        {/* Left side (RTL end): Crystal round sound + settings buttons */}
+        {/* Left side (RTL end): Matching gold-beveled octagonal crystal sound & settings sprites */}
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={toggleSound}
-            className={`w-10 h-10 rounded-full relative flex items-center justify-center cursor-pointer ${
-              soundOn ? 'crystal-round-btn' : 'sprite-btn bg-transparent border-0 p-0 opacity-70 grayscale'
-            }`}
+            className={`sprite-btn w-11 h-11 shrink-0 bg-transparent border-0 p-0 ${soundOn ? '' : 'opacity-85'}`}
             aria-label={soundOn ? 'قطع صدا' : 'وصل صدا'}
           >
-            {soundOn ? (
-              <Volume2 className="w-4 h-4" />
-            ) : (
-              <img
-                src="/assets/ui/buttons/ico_sound.png"
-                alt="صدا خاموش"
-                className="w-full h-full object-contain pointer-events-none"
-                draggable={false}
-              />
-            )}
+            <img
+              src={soundOn ? '/assets/ui/buttons/ico_sound_on.png' : '/assets/ui/buttons/ico_sound.png'}
+              alt={soundOn ? 'صدا روشن' : 'صدا خاموش'}
+              className="w-full h-full object-contain pointer-events-none"
+              draggable={false}
+            />
           </button>
           <button
             type="button"
             onClick={() => onNavigate('settings')}
-            className="crystal-round-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+            className="sprite-btn w-11 h-11 shrink-0 bg-transparent border-0 p-0"
             aria-label="تنظیمات"
           >
-            <Settings className="w-4 h-4" />
+            <img
+              src="/assets/ui/buttons/ico_settings.png"
+              alt="تنظیمات"
+              className="w-full h-full object-contain pointer-events-none"
+              draggable={false}
+            />
           </button>
           <div className="hidden md:block mr-1">
             <PWAInstallButton compact />

@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import type {TabRoute} from '../types';
+import {JewelFrame} from './JewelFrame';
 
 interface ModeSelectViewProps {
   onSelectMode: (route: Extract<TabRoute, 'dowr' | 'pantomime'>) => void;
@@ -25,14 +26,72 @@ export function ModeSelectView({onSelectMode, onBack, onOpenSettings}: ModeSelec
           draggable={false}
         />
 
-        {/* Upper plaque title: "دور" with golden shine matching reference image_bdbc0fa8.png */}
-        <div className="absolute left-[22%] right-[22%] top-[14.2%] h-[8.5%] flex items-center justify-center pointer-events-none">
-          <span
-            className="font-display text-[36px] sm:text-[42px] leading-none tracking-wide text-transparent bg-clip-text bg-gradient-to-b from-[#FFF7B2] via-[#FFD84D] to-[#C97704]"
-            style={{filter: 'drop-shadow(0 3px 0 #3B125E) drop-shadow(0 5px 8px rgba(0,0,0,0.65))'}}
+        {/* Upper plaque title: "دور و" crafted in exact 3D beveled metallic gold matching "پانتومیم" */}
+        <div className="absolute left-[18%] right-[18%] top-[13.4%] h-[10%] flex items-center justify-center pointer-events-none">
+          <svg
+            viewBox="0 0 260 92"
+            className="w-full h-full overflow-visible"
+            aria-label="دور و"
           >
-            دور و
-          </span>
+            <defs>
+              <linearGradient id="dowrGoldFace" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#FFFDE8" />
+                <stop offset="28%" stopColor="#FFE668" />
+                <stop offset="56%" stopColor="#F5B427" />
+                <stop offset="86%" stopColor="#DF8B12" />
+                <stop offset="100%" stopColor="#B86206" />
+              </linearGradient>
+              <linearGradient id="dowrGoldBevel" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#7A3A06" />
+                <stop offset="100%" stopColor="#260A4A" />
+              </linearGradient>
+            </defs>
+            {/* Deep purple 3D outer shadow extrusion */}
+            <text
+              x="130"
+              y="66"
+              textAnchor="middle"
+              className="font-display"
+              fontSize="66"
+              fill="#230847"
+              stroke="#230847"
+              strokeWidth="12"
+              strokeLinejoin="round"
+              paintOrder="stroke"
+            >
+              دور و
+            </text>
+            {/* Mid bronze-gold 3D bevel extrusion */}
+            <text
+              x="130"
+              y="62"
+              textAnchor="middle"
+              className="font-display"
+              fontSize="66"
+              fill="url(#dowrGoldBevel)"
+              stroke="#3B125E"
+              strokeWidth="9"
+              strokeLinejoin="round"
+              paintOrder="stroke"
+            >
+              دور و
+            </text>
+            {/* Crisp metallic gold foreground face with sharp cream highlight */}
+            <text
+              x="130"
+              y="58"
+              textAnchor="middle"
+              className="font-display"
+              fontSize="66"
+              fill="url(#dowrGoldFace)"
+              stroke="#5A2204"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+              paintOrder="stroke"
+            >
+              دور و
+            </text>
+          </svg>
         </div>
 
         {/* Subtitle ribbon: exact pixel-measured y=37.0%..40.4% */}
@@ -124,12 +183,10 @@ export function ModeSelectView({onSelectMode, onBack, onOpenSettings}: ModeSelec
       </div>
 
       {showHelp && (
-        <div className="gem-frame animate-card-pop">
-          <div className="gem-frame-inner p-3.5 text-xs font-bold text-purple-100 leading-relaxed space-y-1.5">
-            <p>• <strong className="text-[#FFE866]">بازی دور:</strong> تیم‌های دونفره دور میز گرد سه‌بعدی با آهنگ هیجانی و امتیاز سرعتی.</p>
-            <p>• <strong className="text-[#6EE7B7]">پانتومیم:</strong> هر نوبت همه کارت‌های انتخابی با امتیازهای ۲، ۴ و ۶ نمایش داده می‌شوند (حداکثر ۱ تعویض کلمه با ۱- امتیاز).</p>
-          </div>
-        </div>
+        <JewelFrame tone="purple" className="animate-card-pop" innerClassName="p-3.5 text-xs font-bold text-purple-100 leading-relaxed space-y-1.5">
+          <p>• <strong className="text-[#FFE866]">بازی دور:</strong> تیم‌های دونفره دور میز گرد سه‌بعدی با آهنگ هیجانی و امتیاز سرعتی.</p>
+          <p>• <strong className="text-[#6EE7B7]">پانتومیم:</strong> هر نوبت همه کارت‌های انتخابی با امتیازهای ۲، ۴ و ۶ نمایش داده می‌شوند (حداکثر ۱ تعویض کلمه با ۱- امتیاز).</p>
+        </JewelFrame>
       )}
     </div>
   );

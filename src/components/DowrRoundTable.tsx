@@ -103,9 +103,9 @@ export function DowrRoundTable({
 
   // Elliptical seating calibrated to the 3D isometric round tables with generous top clearance
   const coords = useMemo(() => {
-    const rx = compact ? 37 : 38;
-    const ry = compact ? 32 : 32;
-    const centerY = compact ? 54 : 53;
+    const rx = compact ? 37 : 39;
+    const ry = compact ? 36 : 36;
+    const centerY = compact ? 52 : 51;
     return seats.map((_, idx) => {
       const angle = (idx / Math.max(1, count)) * Math.PI * 2 - Math.PI / 2;
       return {
@@ -204,8 +204,8 @@ export function DowrRoundTable({
         )}
 
         {/* Center Glassmorphic Word / Clock Surface */}
-        <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none px-8 pt-2">
-          <div className="pointer-events-auto rounded-2xl bg-[#14082E]/84 backdrop-blur-md border-2 border-amber-300/65 shadow-[0_8px_28px_rgba(0,0,0,0.6)] px-3.5 py-2.5 sm:px-5 sm:py-3.5 max-w-[72%] sm:max-w-[62%]">
+        <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none px-6 pt-1">
+          <div className="pointer-events-auto rounded-2xl bg-[#14082E]/88 backdrop-blur-md border-2 border-[#E8AB34] px-3 py-1.5 sm:px-4 sm:py-2.5 max-w-[64%] sm:max-w-[54%]">
             {centerContent}
           </div>
         </div>

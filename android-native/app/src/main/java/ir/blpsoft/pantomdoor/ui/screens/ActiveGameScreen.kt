@@ -575,22 +575,14 @@ fun ActiveGameScreen(
                                 .clickable { sfxOn = true }
                         )
                     } else {
-                        Box(
+                        Image(
+                            painter = painterResource(id = R.drawable.ui_ico_sound_on),
+                            contentDescription = "صدا",
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF133EA3))))
-                                .border(1.5.dp, Color(0xFFFDE68A), CircleShape)
-                                .clickable { sfxOn = false },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Rounded.VolumeUp,
-                                contentDescription = "صدا",
-                                tint = Color.White,
-                                modifier = Modifier.size(17.dp)
-                            )
-                        }
+                                .size(38.dp)
+                                .clickable { sfxOn = false }
+                        )
                     }
                     if (phase == GamePhase.PLAYING || phase == GamePhase.PAUSED) {
                         if (phase == GamePhase.PLAYING) {
@@ -616,7 +608,9 @@ fun ActiveGameScreen(
                                     Icons.Default.PlayArrow,
                                     contentDescription = "ادامه",
                                     tint = Color.White,
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier
+                                        .size(17.dp)
+                                        .graphicsLayer { scaleX = -1f }
                                 )
                             }
                         }
@@ -733,6 +727,7 @@ fun ActiveGameScreen(
                             text = if (isDowrClassic) "شروع میز دُور و آهنگ!" else if (config.mode == GameMode.PANTOMIME && config.threeCardChoice && !config.speedRound) "انتخاب کارت و موضوع" else "شروع زمان!",
                             icon = Icons.Default.PlayArrow,
                             variant = GameButtonVariant.PRIMARY_GOLD,
+                            mirrorIcon = true,
                             onClick = {
                                 turnLogs.clear()
                                 skipsUsed = 0
@@ -1189,6 +1184,7 @@ fun ActiveGameScreen(
                                     text = "کلمه بعدی (-۱)",
                                     icon = Icons.Default.SkipNext,
                                     variant = GameButtonVariant.PURPLE,
+                                    mirrorIcon = true,
                                     onClick = { handleResult(RoundResult.SKIP) },
                                     modifier = Modifier.weight(1f),
                                     height = 60.dp,
@@ -1242,6 +1238,7 @@ fun ActiveGameScreen(
                                     text = "ادامه بازی",
                                     icon = Icons.Default.PlayArrow,
                                     variant = GameButtonVariant.SUCCESS,
+                                    mirrorIcon = true,
                                     onClick = { phase = GamePhase.PLAYING },
                                     modifier = Modifier.fillMaxWidth(),
                                     height = 56.dp,

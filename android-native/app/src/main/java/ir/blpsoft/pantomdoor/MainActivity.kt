@@ -32,9 +32,6 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -301,49 +298,24 @@ private fun CrystalTopHeaderBar(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (soundOn) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF133EA3))))
-                        .border(1.8.dp, Color(0xFFFDE68A), CircleShape)
-                        .clickable(onClick = onToggleSound),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VolumeUp,
-                        contentDescription = "صدا",
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            } else {
-                Image(
-                    painter = painterResource(id = R.drawable.ui_ico_sound),
-                    contentDescription = "صدا خاموش",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clickable(onClick = onToggleSound)
-                )
-            }
-            Box(
+            Image(
+                painter = painterResource(
+                    id = if (soundOn) R.drawable.ui_ico_sound_on else R.drawable.ui_ico_sound
+                ),
+                contentDescription = if (soundOn) "قطع صدا" else "وصل صدا",
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF133EA3))))
-                    .border(1.8.dp, Color(0xFFFDE68A), CircleShape)
-                    .clickable(onClick = onOpenSettings),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Settings,
-                    contentDescription = "تنظیمات",
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+                    .size(40.dp)
+                    .clickable(onClick = onToggleSound)
+            )
+            Image(
+                painter = painterResource(id = R.drawable.ui_ico_settings),
+                contentDescription = "تنظیمات",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clickable(onClick = onOpenSettings)
+            )
         }
     }
 }
