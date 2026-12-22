@@ -3,10 +3,11 @@ package ir.blpsoft.pantomdoor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Home
@@ -25,7 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -35,28 +35,23 @@ import ir.blpsoft.pantomdoor.data.GameConfig
 import ir.blpsoft.pantomdoor.data.GameStorage
 import ir.blpsoft.pantomdoor.data.Team
 import ir.blpsoft.pantomdoor.data.WordRepository
+import ir.blpsoft.pantomdoor.designsystem.backgrounds.StageBackdropStyle
+import ir.blpsoft.pantomdoor.designsystem.backgrounds.TheatricalStageBackground
+import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 import ir.blpsoft.pantomdoor.ui.screens.ActiveGameScreen
 import ir.blpsoft.pantomdoor.ui.screens.DowrSetupScreen
 import ir.blpsoft.pantomdoor.ui.screens.HomeScreen
 import ir.blpsoft.pantomdoor.ui.screens.PantomimeSetupScreen
 import ir.blpsoft.pantomdoor.ui.screens.SettingsScreen
 import ir.blpsoft.pantomdoor.ui.screens.WordBankScreen
-import ir.blpsoft.pantomdoor.ui.theme.CobaltPrimary
-import ir.blpsoft.pantomdoor.ui.theme.CoralAccent
-import ir.blpsoft.pantomdoor.ui.theme.EmeraldOk
 import ir.blpsoft.pantomdoor.ui.theme.PantomDoorTheme
-import ir.blpsoft.pantomdoor.ui.theme.SkyBlue
-import ir.blpsoft.pantomdoor.ui.theme.StageBgBottom
-import ir.blpsoft.pantomdoor.ui.theme.StageBgMid
-import ir.blpsoft.pantomdoor.ui.theme.StageBgTop
-import ir.blpsoft.pantomdoor.ui.theme.SunnyYellow
 
 private enum class NavTab(val label: String, val accent: Color) {
-    HOME("خانه", SunnyYellow),
-    PANTOMIME("پانتومیم", CobaltPrimary),
-    DOWR("دُور", CoralAccent),
-    WORDS("کلمه من", EmeraldOk),
-    SETTINGS("تنظیمات", SkyBlue)
+    HOME("خانه", GameColors.GoldBright),
+    PANTOMIME("پانتومیم", GameColors.PrimaryPurple),
+    DOWR("دُور", GameColors.Warning),
+    WORDS("کلمه من", GameColors.Success),
+    SETTINGS("تنظیمات", GameColors.BlueFace)
 }
 
 class MainActivity : ComponentActivity() {
@@ -79,19 +74,17 @@ class MainActivity : ComponentActivity() {
             val counts = remember { wordRepo.getCategoryCounts() }
             val totalWords = remember { wordRepo.getAllWords().size }
 
-            val stageBrush = Brush.verticalGradient(
-                listOf(StageBgTop, StageBgMid, StageBgBottom)
-            )
+            val backdropStyle = when (tab) {
+                NavTab.PANTOMIME -> StageBackdropStyle.PANTOMIME_STAGE
+                NavTab.DOWR -> StageBackdropStyle.ROUND_TABLE
+                else -> StageBackdropStyle.MAIN_MENU
+            }
 
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 PantomDoorTheme(darkTheme = true) {
                     val match = activeMatch
                     if (match != null) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(stageBrush)
-                        ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
                             ActiveGameScreen(
                                 config = match.first,
                                 initialTeams = match.second,
@@ -111,52 +104,54 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     } else {
-                        Scaffold(
-                            containerColor = Color.Transparent,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(stageBrush),
-                            bottomBar = {
-                                NavigationBar(
-                                    containerColor = Color(0xEE180B3F),
-                                    contentColor = Color.White
-                                ) {
-                                    NavTab.entries.forEach { item ->
-                                        val icon = when (item) {
-                                            NavTab.HOME -> Icons.Default.Home
-                                            NavTab.PANTOMIME -> Icons.Default.TheaterComedy
-                                            NavTab.DOWR -> Icons.Default.Repeat
-                                            NavTab.WORDS -> Icons.Default.AddCircle
-                                            NavTab.SETTINGS -> Icons.Default.Settings
-                                        }
-                                        val isGold = item == NavTab.HOME
-                                        NavigationBarItem(
-                                            selected = tab == item,
-                                            onClick = { tab = item },
-                                            icon = { Icon(icon, contentDescription = item.label) },
-                                            label = {
-                                                Text(
-                                                    item.label,
-                                                    fontWeight = if (tab == item) FontWeight.ExtraBold else FontWeight.Medium
-                                                )
-                                            },
-                                            colors = NavigationBarItemDefaults.colors(
-                                                selectedIconColor = if (isGold) Color(0xFF361800) else Color.White,
-                                                selectedTextColor = if (isGold) SunnyYellow else Color.White,
-                                                unselectedIconColor = Color(0xFFB5A4EA),
-                                                unselectedTextColor = Color(0xFFB5A4EA),
-                                                indicatorColor = item.accent
-                                            )
-                                        )
-                                    }
-                                }
-                            }
-                        ) { padding ->
-                            Box(
+                        TheatricalStageBackground(style = backdropStyle) {
+                            Scaffold(
+                                containerColor = Color.Transparent,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(padding)
-                            ) {
+                                    .statusBarsPadding(),
+                                bottomBar = {
+                                    NavigationBar(
+                                        containerColor = Color(0xEC140B28),
+                                        contentColor = Color.White,
+                                        modifier = Modifier.navigationBarsPadding()
+                                    ) {
+                                        NavTab.entries.forEach { item ->
+                                            val icon = when (item) {
+                                                NavTab.HOME -> Icons.Default.Home
+                                                NavTab.PANTOMIME -> Icons.Default.TheaterComedy
+                                                NavTab.DOWR -> Icons.Default.Repeat
+                                                NavTab.WORDS -> Icons.Default.AddCircle
+                                                NavTab.SETTINGS -> Icons.Default.Settings
+                                            }
+                                            val isGold = item == NavTab.HOME
+                                            NavigationBarItem(
+                                                selected = tab == item,
+                                                onClick = { tab = item },
+                                                icon = { Icon(icon, contentDescription = item.label) },
+                                                label = {
+                                                    Text(
+                                                        item.label,
+                                                        fontWeight = if (tab == item) FontWeight.ExtraBold else FontWeight.Medium
+                                                    )
+                                                },
+                                                colors = NavigationBarItemDefaults.colors(
+                                                    selectedIconColor = if (isGold) GameColors.GoldInk else Color.White,
+                                                    selectedTextColor = if (isGold) GameColors.GoldBright else Color.White,
+                                                    unselectedIconColor = GameColors.TextSecondary,
+                                                    unselectedTextColor = GameColors.TextSecondary,
+                                                    indicatorColor = item.accent
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+                            ) { padding ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(padding)
+                                ) {
                                 when (tab) {
                                     NavTab.HOME -> HomeScreen(
                                         totalWords = totalWords,
@@ -194,6 +189,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
+                    }
                     }
                 }
             }

@@ -1,7 +1,10 @@
 package ir.blpsoft.pantomdoor.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -37,8 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.blpsoft.pantomdoor.data.AppSettings
@@ -47,19 +52,12 @@ import ir.blpsoft.pantomdoor.data.DowrSubMode
 import ir.blpsoft.pantomdoor.data.GameConfig
 import ir.blpsoft.pantomdoor.data.GameMode
 import ir.blpsoft.pantomdoor.data.Team
-import ir.blpsoft.pantomdoor.ui.components.ChunkyGameButton
-import ir.blpsoft.pantomdoor.ui.components.DowrRoundTable
-import ir.blpsoft.pantomdoor.ui.components.GameCard
-import ir.blpsoft.pantomdoor.ui.theme.CobaltLip
-import ir.blpsoft.pantomdoor.ui.theme.CobaltPrimary
-import ir.blpsoft.pantomdoor.ui.theme.CoralAccent
-import ir.blpsoft.pantomdoor.ui.theme.CoralLip
-import ir.blpsoft.pantomdoor.ui.theme.CrimsonFoul
-import ir.blpsoft.pantomdoor.ui.theme.EmeraldLip
-import ir.blpsoft.pantomdoor.ui.theme.EmeraldOk
-import ir.blpsoft.pantomdoor.ui.theme.SunnyInk
-import ir.blpsoft.pantomdoor.ui.theme.SunnyLip
-import ir.blpsoft.pantomdoor.ui.theme.SunnyYellow
+import ir.blpsoft.pantomdoor.designsystem.buttons.DsGameButton
+import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
+import ir.blpsoft.pantomdoor.designsystem.components.DsStageCard
+import ir.blpsoft.pantomdoor.designsystem.tables.DsRoundTable
+import ir.blpsoft.pantomdoor.designsystem.tables.TableSkin
+import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -69,6 +67,7 @@ fun DowrSetupScreen(
     onStartGame: (GameConfig, List<Team>) -> Unit
 ) {
     var subMode by remember { mutableStateOf(DowrSubMode.CLASSIC_TEAMS) }
+    var selectedSkin by remember { mutableStateOf(TableSkin.CLASSIC_WOOD) }
     var playerCount by remember { mutableIntStateOf(6) } // Strictly 4, 6, 8, or 10 (2-person opposite-seat teams)
     val players = remember {
         mutableStateListOf(*Categories.DEFAULT_PLAYERS.take(10).toTypedArray())
@@ -104,15 +103,16 @@ fun DowrSetupScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Header Card
-        GameCard(
-            backgroundColor = Color(0xFF4F1D96),
-            borderColor = SunnyYellow,
-            lipColor = Color(0xFF210847)
+        DsStageCard(
+            topColor = Color(0xEE55219E),
+            bottomColor = Color(0xF2200B45),
+            borderColor = GameColors.GoldBright,
+            lipColor = Color(0xFF14052B)
         ) {
             Text(
                 "تیم‌های دونفره (۴، ۶، ۸ یا ۱۰ نفر) · روبه‌روی هم",
                 style = MaterialTheme.typography.labelSmall,
-                color = SunnyYellow,
+                color = GameColors.GoldBright,
                 fontWeight = FontWeight.Bold
             )
             Text(
@@ -122,7 +122,7 @@ fun DowrSetupScreen(
                 color = Color.White
             )
             Text(
-                "تایمر ۲ دقیقه‌ای یکسره با آهنگ هیجانی، پاس خودکار با هر «صحیح» و جریمه بمب سر ۰:۰۰!",
+                "امتیازدهی سرعتی: زیر ۱۰ث = +۱۰ و هر ۵ث بعد ۲ امتیاز کم می‌شود (۱۰–۱۵ث: +۸، ۱۵–۲۰ث: +۶...). همراه با آهنگ هیجانی و جریمه بمب سر ۰:۰۰!",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFEDE9FE)
             )
@@ -130,20 +130,17 @@ fun DowrSetupScreen(
 
         // Sub-modes
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ChunkyGameButton(
+            DsGameButton(
                 onClick = { subMode = DowrSubMode.CLASSIC_TEAMS },
-                containerColor = if (subMode == DowrSubMode.CLASSIC_TEAMS) SunnyYellow else Color(0xFF2A1463),
-                lipColor = if (subMode == DowrSubMode.CLASSIC_TEAMS) SunnyLip else Color(0xFF10062B),
-                contentColor = if (subMode == DowrSubMode.CLASSIC_TEAMS) SunnyInk else Color.White,
+                variant = if (subMode == DowrSubMode.CLASSIC_TEAMS) GameButtonVariant.PRIMARY_GOLD else GameButtonVariant.GLASS,
                 modifier = Modifier.weight(1f),
                 height = 50.dp
             ) {
                 Text("دُور کلاسیک (میز)", fontWeight = FontWeight.ExtraBold)
             }
-            ChunkyGameButton(
+            DsGameButton(
                 onClick = { subMode = DowrSubMode.DOWR_PLUS },
-                containerColor = if (subMode == DowrSubMode.DOWR_PLUS) CobaltPrimary else Color(0xFF2A1463),
-                lipColor = if (subMode == DowrSubMode.DOWR_PLUS) CobaltLip else Color(0xFF10062B),
+                variant = if (subMode == DowrSubMode.DOWR_PLUS) GameButtonVariant.PURPLE else GameButtonVariant.GLASS,
                 modifier = Modifier.weight(1f),
                 height = 50.dp
             ) {
@@ -151,8 +148,8 @@ fun DowrSetupScreen(
             }
         }
 
-        // Strict 4 / 6 / 8 / 10 Player Selector + Live Wooden Round Table Preview
-        GameCard(borderColor = Color(0xFF9F7AEA), lipColor = Color(0xFF10062B)) {
+        // Strict 4 / 6 / 8 / 10 Player Selector + Live 4-Skin Round Table Preview
+        DsStageCard(borderColor = GameColors.NeonPurple) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -163,14 +160,12 @@ fun DowrSetupScreen(
                     fontWeight = FontWeight.ExtraBold,
                     color = Color.White
                 )
-                ChunkyGameButton(
+                DsGameButton(
                     onClick = {
                         val shuffled = activePlayers.shuffled()
                         shuffled.forEachIndexed { idx, s -> players[idx] = s }
                     },
-                    containerColor = SunnyYellow,
-                    lipColor = SunnyLip,
-                    contentColor = SunnyInk,
+                    variant = GameButtonVariant.PRIMARY_GOLD,
                     height = 38.dp,
                     lipHeight = 3.dp,
                     cornerRadius = 12.dp
@@ -183,10 +178,9 @@ fun DowrSetupScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(4, 6, 8, 10).forEach { count ->
                     val active = playerCount == count
-                    ChunkyGameButton(
+                    DsGameButton(
                         onClick = { playerCount = count },
-                        containerColor = if (active) CoralAccent else Color(0xFF1A0D42),
-                        lipColor = if (active) CoralLip else Color(0xFF0D0624),
+                        variant = if (active) GameButtonVariant.WARNING else GameButtonVariant.GLASS,
                         modifier = Modifier.weight(1f),
                         height = 46.dp,
                         lipHeight = 4.dp,
@@ -197,14 +191,58 @@ fun DowrSetupScreen(
                 }
             }
 
-            // Live Warm Wooden Round Table Preview!
-            DowrRoundTable(
+            // Live 4-Skin Round Table Preview!
+            DsRoundTable(
                 teams = previewTeams,
+                skin = selectedSkin,
                 activeSeatIndex = 0,
                 centerTitle = "میز دُور",
                 centerSubtitle = "${Categories.toPersianDigits(pairCount)} تیم روبه‌رو",
-                tableHeight = 258.dp
+                tableHeight = 296.dp
             )
+
+            // 4 Switchable Table Skin Selector
+            Text(
+                "انتخاب طرح میز بازی:",
+                style = MaterialTheme.typography.labelMedium,
+                color = GameColors.GoldBright
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TableSkin.entries.forEach { skin ->
+                    val active = selectedSkin == skin
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (active) Color(0xFF3E1C8A) else Color(0xFF140B28))
+                            .border(
+                                width = if (active) 2.dp else 1.dp,
+                                color = if (active) GameColors.GoldBright else Color(0x44B45CFF),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .clickable { selectedSkin = skin }
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Brush.radialGradient(listOf(skin.feltTop, skin.feltBottom)))
+                                .border(2.5.dp, skin.rimMid, RoundedCornerShape(999.dp))
+                        )
+                        Text(
+                            text = skin.titleFa,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (active) GameColors.GoldBright else Color.White,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
 
             // Paired Team Names Inputs
             for (teamIdx in 0 until pairCount) {
@@ -216,6 +254,7 @@ fun DowrSetupScreen(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color(0xFF140836))
+                        .border(1.dp, teamColor.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -246,11 +285,11 @@ fun DowrSetupScreen(
         }
 
         // Timer, Penalties & Music
-        GameCard(borderColor = Color(0xFF5BC0FF), lipColor = Color(0xFF0B194D)) {
+        DsStageCard(borderColor = GameColors.ElectricBlue, lipColor = Color(0xFF091438)) {
             Text(
                 "مدت زمان مسابقه: ${Categories.toPersianDigits(timerDurationSec)} ثانیه",
                 fontWeight = FontWeight.ExtraBold,
-                color = SunnyYellow
+                color = GameColors.GoldBright
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 listOf(60, 90, 120, 150).forEach { sec ->
@@ -258,8 +297,8 @@ fun DowrSetupScreen(
                         selected = timerDurationSec == sec,
                         onClick = { timerDurationSec = sec },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = SunnyYellow,
-                            selectedLabelColor = SunnyInk
+                            selectedContainerColor = GameColors.GoldBright,
+                            selectedLabelColor = GameColors.GoldInk
                         ),
                         label = {
                             Text(
@@ -282,7 +321,7 @@ fun DowrSetupScreen(
                         selected = foulPenaltyPts == pen,
                         onClick = { foulPenaltyPts = pen },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = CrimsonFoul,
+                            selectedContainerColor = GameColors.Danger,
                             selectedLabelColor = Color.White
                         ),
                         label = { Text("-${Categories.toPersianDigits(pen)}") }
@@ -302,7 +341,7 @@ fun DowrSetupScreen(
                             selected = bombPenaltyPts == pen,
                             onClick = { bombPenaltyPts = pen },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = CrimsonFoul,
+                                selectedContainerColor = GameColors.Danger,
                                 selectedLabelColor = Color.White
                             ),
                             label = { Text("💣 -${Categories.toPersianDigits(pen)}") }
@@ -317,7 +356,7 @@ fun DowrSetupScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Default.MusicNote, contentDescription = null, tint = SunnyYellow)
+                    Icon(Icons.Default.MusicNote, contentDescription = null, tint = GameColors.GoldBright)
                     Text("آهنگ هیجانی پلکانی تا ۰:۰۰", fontWeight = FontWeight.Bold, color = Color.White)
                 }
                 Switch(checked = musicEnabled, onCheckedChange = { musicEnabled = it })
@@ -334,14 +373,14 @@ fun DowrSetupScreen(
         }
 
         // Categories (Locked counts ONLY)
-        GameCard(borderColor = Color(0xFF7C5CFF), lipColor = Color(0xFF10062B)) {
+        DsStageCard(borderColor = GameColors.PrimaryPurple) {
             Text("موضوعات (${Categories.toPersianDigits(selectedCats.size)} دسته)", fontWeight = FontWeight.ExtraBold, color = Color.White)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(14.dp), tint = SunnyYellow)
+                Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(14.dp), tint = GameColors.GoldBright)
                 Text(
                     "کلمات تا لحظه بازی کاملاً مخفی هستند",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFD6C8FF)
+                    color = GameColors.TextSecondary
                 )
             }
             FlowRow(
@@ -370,11 +409,11 @@ fun DowrSetupScreen(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
-        ChunkyGameButton(
+        DsGameButton(
             onClick = {
                 if (selectedCats.isEmpty()) {
                     errorMsg = "حداقل یک دسته‌بندی انتخاب کنید."
-                    return@ChunkyGameButton
+                    return@DsGameButton
                 }
                 val clean = activePlayers.mapIndexed { i, n ->
                     n.trim().ifBlank { "بازیکن ${Categories.toPersianDigits(i + 1)}" }
@@ -404,12 +443,12 @@ fun DowrSetupScreen(
                     avoidRepeats = settings.avoidRepeats,
                     soundEnabled = settings.soundEnabled,
                     musicEnabled = musicEnabled,
-                    vibrateEnabled = settings.vibrateEnabled
+                    vibrateEnabled = settings.vibrateEnabled,
+                    tableSkin = selectedSkin.name
                 )
                 onStartGame(config, teams)
             },
-            containerColor = EmeraldOk,
-            lipColor = EmeraldLip,
+            variant = GameButtonVariant.SUCCESS,
             modifier = Modifier.fillMaxWidth(),
             height = 58.dp
         ) {

@@ -4,29 +4,31 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
+import ir.blpsoft.pantomdoor.designsystem.theme.GameTypography
 
-// Theatrical royal-purple & glowing gold game-show stage palette
-val StageBgTop = Color(0xFF160A3A)
-val StageBgMid = Color(0xFF1F0E4F)
-val StageBgBottom = Color(0xFF130830)
-val StagePanel = Color(0xFF231156)
-val StagePanelDeep = Color(0xFF160A3A)
-val StageBorder = Color(0xFF7C5CFF)
+// Theatrical royal-purple & glowing gold game-show stage palette (synced with DesignTokens)
+val StageBgTop = Color(0xFF0E0524)
+val StageBgMid = Color(0xFF1E0B4A)
+val StageBgBottom = GameColors.Background
+val StagePanel = GameColors.Card
+val StagePanelDeep = GameColors.BackgroundSecondary
+val StageBorder = GameColors.PrimaryPurple
 
-val SkyBlue = Color(0xFF1D7BFF)
-val SkyBlueLip = Color(0xFF0D3485)
-val CobaltPrimary = Color(0xFF7C3AED)
-val CobaltLip = Color(0xFF3B0764)
-val CoralAccent = Color(0xFFEA6800)
-val CoralLip = Color(0xFF9E3E00)
-val EmeraldOk = Color(0xFF10C469)
-val EmeraldLip = Color(0xFF055930)
-val CrimsonFoul = Color(0xFFE11D48)
-val CrimsonLip = Color(0xFF6A0B26)
-val SunnyYellow = Color(0xFFFFE047)
-val SunnyLip = Color(0xFF9E3E00)
-val SunnyInk = Color(0xFF361800)
-val NeonPink = Color(0xFFF472B6)
+val SkyBlue = GameColors.BlueFace
+val SkyBlueLip = GameColors.BlueLip
+val CobaltPrimary = GameColors.PrimaryPurple
+val CobaltLip = GameColors.PrimaryPurpleDark
+val CoralAccent = GameColors.Warning
+val CoralLip = GameColors.WarningLip
+val EmeraldOk = GameColors.Success
+val EmeraldLip = GameColors.SuccessLip
+val CrimsonFoul = GameColors.Danger
+val CrimsonLip = GameColors.DangerLip
+val SunnyYellow = GameColors.GoldBright
+val SunnyLip = GameColors.GoldLip
+val SunnyInk = GameColors.GoldInk
+val NeonPink = GameColors.TeamPink
 val TableWoodLight = Color(0xFFFFCA7A)
 val TableWoodMid = Color(0xFFD97E2A)
 val TableWoodDark = Color(0xFF592504)
@@ -34,20 +36,20 @@ val TableFeltTop = Color(0xFF8F47B8)
 val TableFeltBottom = Color(0xFF240D4A)
 
 private val StageColorScheme = darkColorScheme(
-    primary = SunnyYellow,
-    onPrimary = SunnyInk,
-    secondary = CobaltPrimary,
+    primary = GameColors.GoldBright,
+    onPrimary = GameColors.GoldInk,
+    secondary = GameColors.PrimaryPurple,
     onSecondary = Color.White,
-    tertiary = EmeraldOk,
+    tertiary = GameColors.Success,
     onTertiary = Color.White,
-    background = StageBgBottom,
-    onBackground = Color(0xFFF8F6FF),
-    surface = StagePanel,
-    onSurface = Color(0xFFF8F6FF),
-    surfaceVariant = Color(0xFF1A0D42),
-    onSurfaceVariant = Color(0xFFD6C8FF),
+    background = GameColors.Background,
+    onBackground = GameColors.TextMain,
+    surface = GameColors.Card,
+    onSurface = GameColors.TextMain,
+    surfaceVariant = GameColors.Surface,
+    onSurfaceVariant = GameColors.TextSecondary,
     outlineVariant = Color(0xFF5A3DB8),
-    error = CrimsonFoul,
+    error = GameColors.Danger,
     onError = Color.White
 )
 
@@ -58,6 +60,7 @@ fun PantomDoorTheme(
 ) {
     MaterialTheme(
         colorScheme = StageColorScheme,
+        typography = GameTypography,
         content = content
     )
 }

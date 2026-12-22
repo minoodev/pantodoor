@@ -2,9 +2,9 @@ import {Check, Lock, Minus, Music, Play, Plus, Shuffle, Timer, Users, Zap} from 
 import {useMemo, useState} from 'react';
 import {CATEGORIES, DEFAULT_PLAYER_NAMES, TEAM_COLORS} from '../data/categories';
 import {formatFaNumber, getCategoryCounts} from '../data/wordBank';
-import type {CategoryId, DowrSubMode, GameConfig, Team} from '../types';
+import type {CategoryId, DowrSubMode, GameConfig, TableSkin, Team} from '../types';
 import {CategoryIcon} from './CategoryIcon';
-import {buildDowrTableSeats, DowrRoundTable} from './DowrRoundTable';
+import {buildDowrTableSeats, DowrRoundTable, TABLE_SKIN_META} from './DowrRoundTable';
 import {PlayerAvatar} from './PlayerAvatar';
 
 interface DowrSetupViewProps {
@@ -31,6 +31,7 @@ export function DowrSetupView({
   const [foulPenalty, setFoulPenalty] = useState(10); // Negative points on foul
   const [endTimerPenalty, setEndTimerPenalty] = useState(20); // Penalty when 02:00 bomb expires
   const [musicEnabled, setMusicEnabled] = useState(true);
+  const [tableSkin, setTableSkin] = useState<TableSkin>('classic_wood');
   const [showForbiddenWords, setShowForbiddenWords] = useState(true);
   const [avoidRepeats, setAvoidRepeats] = useState(defaultAvoidRepeats);
   const [selectedCategories, setSelectedCategories] = useState<CategoryId[]>(
@@ -119,6 +120,7 @@ export function DowrSetupView({
       soundEnabled: defaultSound,
       musicEnabled,
       vibrateEnabled: defaultVibrate,
+      tableSkin,
     };
 
     onStartGame(config, builtTeams);
@@ -170,7 +172,7 @@ export function DowrSetupView({
             )}
           </div>
           <p className="text-xs sm:text-sm text-purple-50/95 leading-relaxed font-medium">
-            یک تایمر ۲ دقیقه‌ای با آهنگ خطری! دکمه «صحیح» خودکار امتیاز می‌دهد و نوبت را به نفر بعدی دور میز می‌برد. <strong>هر خطا منفی دارد و هر تیمی که در ۰۲:۰۰ گوشی دستش باشد جریمه می‌شود!</strong>
+            یک تایمر ۲ دقیقه‌ای با آهنگ خطری! امتیاز سرعتی است: <strong>زیر ۱۰ث = +۱۰</strong> و هر ۵ث بعد ۲ امتیاز کم می‌شود (۱۰–۱۵ث: +۸، ۱۵–۲۰ث: +۶...). دکمه «صحیح» خودکار نوبت را پاس می‌دهد و <strong>هر خطا یا اتمام زمان جریمه منفی دارد!</strong>
           </p>
         </button>
 
@@ -291,6 +293,7 @@ export function DowrSetupView({
             seats={previewSeats}
             activeSpeakerSeatIdx={0}
             activeGuesserSeatIdx={pairCount}
+            skin={tableSkin}
             compact
             centerContent={
               <div className="text-center space-y-1">
@@ -301,6 +304,30 @@ export function DowrSetupView({
               </div>
             }
           />
+          <div className="w-full grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+            {(Object.keys(TABLE_SKIN_META) as TableSkin[]).map((s) => {
+              const meta = TABLE_SKIN_META[s];
+              const active = tableSkin === s;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setTableSkin(s)}
+                  className={`p-2 rounded-xl border-2 text-center cursor-pointer transition-all ${
+                    active
+                      ? 'bg-[#291448] border-[#FFB52E] shadow-[0_0_12px_rgba(255,181,46,0.35)]'
+                      : 'bg-[#140B28]/80 border-purple-500/30 opacity-80'
+                  }`}
+                >
+                  <span
+                    className="block w-5 h-5 rounded-full mx-auto mb-1 border border-white/70"
+                    style={{backgroundColor: meta.rimColor}}
+                  />
+                  <span className="block text-[10.5px] font-extrabold text-white truncate">{meta.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 

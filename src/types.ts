@@ -24,6 +24,8 @@ export type GameMode = 'pantomime' | 'dowr' | 'combo';
 
 export type DowrSubMode = 'classic_teams' | 'dowr_plus';
 
+export type TableSkin = 'classic_wood' | 'neon_cyber' | 'royal_fantasy' | 'cozy_cafe';
+
 export type TabRoute = 'home' | 'pantomime' | 'dowr' | 'words' | 'settings';
 
 export interface WordCategoryMeta {
@@ -93,6 +95,7 @@ export interface GameConfig {
   soundEnabled: boolean;
   musicEnabled?: boolean;
   vibrateEnabled: boolean;
+  tableSkin?: TableSkin;
 }
 
 export interface GameHistoryRecord {

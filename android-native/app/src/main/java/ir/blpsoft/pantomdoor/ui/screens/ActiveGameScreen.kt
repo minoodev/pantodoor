@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,14 +36,12 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -75,11 +75,17 @@ import ir.blpsoft.pantomdoor.data.Team
 import ir.blpsoft.pantomdoor.data.TeamSnapshot
 import ir.blpsoft.pantomdoor.data.WordEntry
 import ir.blpsoft.pantomdoor.data.WordRepository
+import ir.blpsoft.pantomdoor.designsystem.backgrounds.StageBackdropStyle
+import ir.blpsoft.pantomdoor.designsystem.backgrounds.TheatricalStageBackground
+import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
+import ir.blpsoft.pantomdoor.designsystem.components.DsToastBanner
+import ir.blpsoft.pantomdoor.designsystem.dialogs.DsConfirmDialog
+import ir.blpsoft.pantomdoor.designsystem.tables.DsRoundTable
+import ir.blpsoft.pantomdoor.designsystem.tables.TableSkin
+import ir.blpsoft.pantomdoor.designsystem.tables.buildDsTableSeats
 import ir.blpsoft.pantomdoor.ui.components.ChunkyGameButton
 import ir.blpsoft.pantomdoor.ui.components.CircularTimer
-import ir.blpsoft.pantomdoor.ui.components.DowrRoundTable
 import ir.blpsoft.pantomdoor.ui.components.GameCard
-import ir.blpsoft.pantomdoor.ui.components.buildDowrTableSeats
 import ir.blpsoft.pantomdoor.ui.theme.CobaltLip
 import ir.blpsoft.pantomdoor.ui.theme.CobaltPrimary
 import ir.blpsoft.pantomdoor.ui.theme.CoralAccent
@@ -106,6 +112,17 @@ private fun formatClockFa(sec: Int): String {
     return "${Categories.toPersianDigits(m)}:${Categories.toPersianDigits(s)}"
 }
 
+/**
+ * Speed-based scoring for Dowr:
+ * < 10s -> 10 pts, 10..14s -> 8 pts, 15..19s -> 6 pts,
+ * 20..24s -> 4 pts, 25..29s -> 2 pts, 30s+ -> 0 pts.
+ */
+private fun calcDowrSpeedPoints(wordSec: Int, maxPts: Int = 10): Int {
+    if (wordSec < 10) return maxPts
+    val dropSteps = ((wordSec - 10) / 5) + 1
+    return (maxPts - dropSteps * 2).coerceAtLeast(0)
+}
+
 @Composable
 fun ActiveGameScreen(
     config: GameConfig,
@@ -126,6 +143,7 @@ fun ActiveGameScreen(
     var currentTeamIdx by remember { mutableIntStateOf(0) }
     var activeSeatIdx by remember { mutableIntStateOf(0) }
     var remainingSec by remember { mutableIntStateOf(config.turnDurationSec) }
+    var wordElapsedSec by remember { mutableIntStateOf(0) }
     var skipsUsed by remember { mutableIntStateOf(0) }
     var musicOn by remember { mutableStateOf(config.musicEnabled) }
     var choiceCards by remember { mutableStateOf<List<WordEntry>>(emptyList()) }
@@ -141,7 +159,10 @@ fun ActiveGameScreen(
     var historySaved by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
 
-    val seats = remember(teams.size) { buildDowrTableSeats(teams) }
+    val tableSkin = remember(config.tableSkin) {
+        TableSkin.entries.firstOrNull { it.name == config.tableSkin } ?: TableSkin.CLASSIC_WOOD
+    }
+    val seats = remember(teams.size) { buildDsTableSeats(teams) }
     val activeSeat = seats.getOrNull(activeSeatIdx % seats.size.coerceAtLeast(1))
     val activeTeamIndexResolved = if (isDowrClassic && activeSeat != null) activeSeat.teamIndex else currentTeamIdx
     val activeTeam = teams[activeTeamIndexResolved.coerceIn(0, teams.lastIndex)]
@@ -236,6 +257,7 @@ fun ActiveGameScreen(
         delay(1000L)
         if (remainingSec <= 11) sound.playTick(remainingSec <= 6)
         remainingSec -= 1
+        wordElapsedSec += 1
     }
 
     LaunchedEffect(phase) {
@@ -275,23 +297,25 @@ fun ActiveGameScreen(
         val word = activeWord ?: return
 
         if (isDowrClassic) {
+            val wordSec = wordElapsedSec
             when (result) {
                 RoundResult.CORRECT -> {
-                    // One-tap auto-advance around the live round table! Timer keeps running!
+                    // Speed-based points (<10s: 10, -2 every 5s), auto-advance around live table!
                     sound.playCorrect()
-                    val pts = config.correctPoints
+                    val pts = calcDowrSpeedPoints(wordSec, config.correctPoints)
                     val log = RoundLog(
                         "l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name,
                         activeSeat?.playerName, word.text, word.category, word.difficulty,
-                        RoundResult.CORRECT, pts, 0
+                        RoundResult.CORRECT, pts, wordSec
                     )
                     turnLogs.add(log); allLogs.add(log)
                     teams[activeTeamIndexResolved] = activeTeam.copy(
                         score = activeTeam.score + pts,
                         correctCount = activeTeam.correctCount + 1
                     )
-                    floatingFeedback = "حدس صحیح! +${Categories.toPersianDigits(pts)}  ← پاس خودکار" to EmeraldOk
+                    floatingFeedback = "در ${Categories.toPersianDigits(wordSec)}ث! +${Categories.toPersianDigits(pts)} امتیاز" to (if (pts > 0) EmeraldOk else CobaltPrimary)
                     activeSeatIdx = (activeSeatIdx + 1) % seats.size.coerceAtLeast(1)
+                    wordElapsedSec = 0
                     activeWord = nextWord()
                 }
                 RoundResult.FOUL -> {
@@ -302,7 +326,7 @@ fun ActiveGameScreen(
                     val log = RoundLog(
                         "l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name,
                         activeSeat?.playerName, word.text, word.category, word.difficulty,
-                        RoundResult.FOUL, -pen, 0
+                        RoundResult.FOUL, -pen, wordSec
                     )
                     turnLogs.add(log); allLogs.add(log)
                     teams[activeTeamIndexResolved] = activeTeam.copy(
@@ -310,11 +334,13 @@ fun ActiveGameScreen(
                         foulCount = activeTeam.foulCount + 1
                     )
                     floatingFeedback = "خطا! -${Categories.toPersianDigits(pen)} امتیاز" to CrimsonFoul
+                    wordElapsedSec = 0
                     activeWord = nextWord()
                 }
                 RoundResult.SKIP -> {
                     sound.playSkip()
                     skipsUsed += 1
+                    wordElapsedSec = 0
                     activeWord = nextWord()
                 }
                 RoundResult.TIMEOUT, RoundResult.BOMB_PENALTY -> Unit
@@ -328,35 +354,48 @@ fun ActiveGameScreen(
                 if (skipsUsed >= config.maxSkipsPerTurn) return
                 sound.playSkip()
                 skipsUsed += 1
-                val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, null, word.text, word.category, word.difficulty, RoundResult.SKIP, 0, 0)
+                val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, null, word.text, word.category, word.difficulty, RoundResult.SKIP, 0, wordElapsedSec)
                 turnLogs.add(log); allLogs.add(log)
+                wordElapsedSec = 0
                 activeWord = nextWord()
             }
             RoundResult.FOUL -> {
                 sound.playFoul()
                 shakeTick += 1
                 val pts = -config.foulPenalty
-                val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, null, word.text, word.category, word.difficulty, RoundResult.FOUL, pts, 0)
+                val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, null, word.text, word.category, word.difficulty, RoundResult.FOUL, pts, wordElapsedSec)
                 turnLogs.add(log); allLogs.add(log)
                 teams[activeTeamIndexResolved] = activeTeam.copy(
                     score = activeTeam.score + pts,
                     foulCount = activeTeam.foulCount + 1
                 )
-                floatingFeedback = "خطا! ${Categories.toPersianDigits(pts)} امتیاز" to CrimsonFoul
                 if (config.speedRound || isDowrPlus) {
+                    floatingFeedback = "خطا! ${Categories.toPersianDigits(pts)} امتیاز" to CrimsonFoul
+                    wordElapsedSec = 0
                     activeWord = nextWord()
                 } else {
-                    phase = GamePhase.TURN_SUMMARY
+                    // Pantomime: NEVER end the turn on foul — only deduct points and keep playing!
+                    floatingFeedback = "خطا! ${Categories.toPersianDigits(pts)} امتیاز (ادامه بازی)" to CrimsonFoul
                 }
             }
             RoundResult.CORRECT -> {
                 sound.playCorrect()
-                val base = if (config.mode == GameMode.DOWR) config.correctPoints else Categories.difficultyPoints(word.difficulty)
-                val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, null, word.text, word.category, word.difficulty, RoundResult.CORRECT, base, 0)
+                val wordSec = wordElapsedSec
+                val base = if (config.mode == GameMode.DOWR) {
+                    calcDowrSpeedPoints(wordSec, config.correctPoints)
+                } else {
+                    Categories.difficultyPoints(word.difficulty)
+                }
+                val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, null, word.text, word.category, word.difficulty, RoundResult.CORRECT, base, wordSec)
                 turnLogs.add(log); allLogs.add(log)
-                floatingFeedback = "آفرین! +${Categories.toPersianDigits(base)} امتیاز" to EmeraldOk
+                floatingFeedback = if (config.mode == GameMode.DOWR) {
+                    "در ${Categories.toPersianDigits(wordSec)}ث! +${Categories.toPersianDigits(base)} امتیاز" to (if (base > 0) EmeraldOk else CobaltPrimary)
+                } else {
+                    "آفرین! +${Categories.toPersianDigits(base)} امتیاز" to EmeraldOk
+                }
                 if (config.speedRound || isDowrPlus) {
                     teams[activeTeamIndexResolved] = activeTeam.copy(score = activeTeam.score + base, correctCount = activeTeam.correctCount + 1)
+                    wordElapsedSec = 0
                     activeWord = nextWord()
                 } else {
                     val elapsed = (config.turnDurationSec - remainingSec).coerceAtLeast(1)
@@ -373,11 +412,23 @@ fun ActiveGameScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val stageBackdrop = when {
+        phase == GamePhase.GAME_OVER -> StageBackdropStyle.VICTORY_ARENA
+        config.mode == GameMode.DOWR -> StageBackdropStyle.ROUND_TABLE
+        else -> StageBackdropStyle.PANTOMIME_STAGE
+    }
+
+    TheatricalStageBackground(style = stageBackdrop) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(14.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             // Top Stage HUD
@@ -436,12 +487,13 @@ fun ActiveGameScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
                     ) {
                         if (isDowrClassic) {
-                            DowrRoundTable(
+                            DsRoundTable(
                                 teams = teams,
+                                skin = tableSkin,
                                 activeSeatIndex = activeSeatIdx,
                                 centerTitle = formatClockFa(config.turnDurationSec),
                                 centerSubtitle = "آماده شروع!",
-                                tableHeight = 250.dp
+                                tableHeight = 294.dp
                             )
                             Text(
                                 text = "گوینده: ${activeSeat?.playerName.orEmpty()}  ⇄  حدس‌زننده: ${partnerSeat?.playerName.orEmpty()}",
@@ -486,6 +538,7 @@ fun ActiveGameScreen(
                                 turnLogs.clear()
                                 skipsUsed = 0
                                 remainingSec = config.turnDurationSec
+                                wordElapsedSec = 0
                                 if (config.threeCardChoice && !config.speedRound && config.mode == GameMode.PANTOMIME) {
                                     choiceCards = wordRepo.drawThreeCards(config.selectedCategories, config.avoidRepeats, usedIds)
                                     phase = GamePhase.CARD_CHOICE
@@ -566,14 +619,15 @@ fun ActiveGameScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (isDowrClassic) {
-                            // Live Warm Wooden Round Table with countdown in center!
-                            DowrRoundTable(
+                            // Live Round Table with chosen skin and safe bounds!
+                            DsRoundTable(
                                 teams = teams,
+                                skin = tableSkin,
                                 activeSeatIndex = activeSeatIdx,
                                 isDanger = isDanger,
                                 centerTitle = formatClockFa(remainingSec),
                                 centerSubtitle = if (isDanger) "بمب نزدیک است!" else "نوبت زنده",
-                                tableHeight = 232.dp
+                                tableHeight = 278.dp
                             )
                         } else {
                             CircularTimer(
@@ -651,6 +705,15 @@ fun ActiveGameScreen(
                                         color = Color(0xFF7DD3FC),
                                         fontWeight = FontWeight.Bold
                                     )
+                                    if (config.mode == GameMode.DOWR) {
+                                        val livePts = calcDowrSpeedPoints(wordElapsedSec, config.correctPoints)
+                                        Text(
+                                            text = "${Categories.toPersianDigits(wordElapsedSec)}ث گذشته · +${Categories.toPersianDigits(livePts)} امتیاز فعلی",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = if (livePts >= 8) EmeraldOk else if (livePts >= 4) SunnyYellow else Color(0xFFFF8FA3)
+                                        )
+                                    }
                                     Text(
                                         text = w.text,
                                         fontSize = 30.sp,
@@ -673,6 +736,7 @@ fun ActiveGameScreen(
                         }
 
                         // Action Controls: One-tap Auto-Advance Correct / Skip / Negative Foul
+                        val liveActionPts = calcDowrSpeedPoints(wordElapsedSec, config.correctPoints)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ChunkyGameButton(
                                 onClick = { handleResult(RoundResult.CORRECT) },
@@ -684,7 +748,7 @@ fun ActiveGameScreen(
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(Icons.Default.Check, contentDescription = null)
                                     Text(
-                                        if (isDowrClassic) "صحیح! بعدی" else "صحیح",
+                                        if (config.mode == GameMode.DOWR) "صحیح (+${Categories.toPersianDigits(liveActionPts)})" else "صحیح",
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 14.sp
                                     )
@@ -1001,7 +1065,7 @@ fun ActiveGameScreen(
             }
         }
 
-        // Non-blocking floating toast for instant auto-advance feedback!
+        // Non-blocking floating toast for instant auto-advance & foul feedback!
         AnimatedVisibility(
             visible = floatingFeedback != null,
             enter = fadeIn() + scaleIn(initialScale = 0.8f),
@@ -1011,34 +1075,25 @@ fun ActiveGameScreen(
                 .padding(top = 66.dp)
         ) {
             floatingFeedback?.let { (msg, bgColor) ->
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(bgColor)
-                        .border(2.dp, Color.White, RoundedCornerShape(20.dp))
-                        .padding(horizontal = 20.dp, vertical = 10.dp)
-                ) {
-                    Text(msg, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-                }
+                DsToastBanner(text = msg, accentColor = bgColor)
             }
+        }
         }
     }
 
     if (showExitDialog) {
-        AlertDialog(
-            onDismissRequest = { showExitDialog = false },
-            containerColor = Color(0xFF241059),
-            title = { Text("خروج از مسابقه؟", fontWeight = FontWeight.Bold, color = SunnyYellow) },
-            text = { Text("امتیازهای دور فعلی ذخیره نخواهد شد.", color = Color.White) },
-            confirmButton = {
-                TextButton(onClick = {
-                    sound.stopTensionMusic()
-                    onExit()
-                }) { Text("خروج", color = Color(0xFFFF8FA3), fontWeight = FontWeight.Bold) }
+        DsConfirmDialog(
+            title = "خروج از مسابقه؟",
+            message = "امتیازهای دور فعلی ذخیره نخواهد شد.",
+            iconEmoji = "🚪",
+            confirmLabel = "خروج",
+            dismissLabel = "ادامه بازی",
+            confirmVariant = GameButtonVariant.DANGER,
+            onConfirm = {
+                sound.stopTensionMusic()
+                onExit()
             },
-            dismissButton = {
-                TextButton(onClick = { showExitDialog = false }) { Text("ادامه بازی", color = SunnyYellow) }
-            }
+            onDismiss = { showExitDialog = false }
         )
     }
 }

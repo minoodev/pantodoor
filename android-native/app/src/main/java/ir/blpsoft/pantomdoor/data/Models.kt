@@ -92,7 +92,8 @@ data class GameConfig(
     val avoidRepeats: Boolean = true,
     val soundEnabled: Boolean = true,
     val musicEnabled: Boolean = true,
-    val vibrateEnabled: Boolean = true
+    val vibrateEnabled: Boolean = true,
+    val tableSkin: String = "CLASSIC_WOOD"
 )
 
 @Serializable

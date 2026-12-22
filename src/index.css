@@ -20,15 +20,28 @@
   body {
     overscroll-behavior-y: contain;
     min-height: 100dvh;
-    background-color: #130933;
+    background-color: #0B0618;
     background-image:
-      radial-gradient(ellipse 75% 45% at 50% -10%, rgba(168, 85, 247, 0.42), transparent 65%),
-      radial-gradient(ellipse 55% 40% at 10% 15%, rgba(59, 130, 246, 0.28), transparent 65%),
-      radial-gradient(ellipse 55% 40% at 92% 20%, rgba(236, 72, 153, 0.26), transparent 65%),
-      radial-gradient(ellipse 70% 45% at 50% 105%, rgba(109, 40, 217, 0.35), transparent 65%),
-      linear-gradient(180deg, #160A3A 0%, #1F0E4F 52%, #130830 100%);
+      /* Twinkling theatrical stage stars */
+      radial-gradient(2px 2px at 14% 18%, rgba(255, 244, 180, 0.85), transparent 60%),
+      radial-gradient(2px 2px at 28% 8%, rgba(180, 92, 255, 0.8), transparent 60%),
+      radial-gradient(2.5px 2.5px at 76% 14%, rgba(34, 211, 238, 0.85), transparent 60%),
+      radial-gradient(2px 2px at 88% 24%, rgba(255, 181, 46, 0.78), transparent 60%),
+      radial-gradient(1.5px 1.5px at 52% 11%, rgba(255, 255, 255, 0.7), transparent 60%),
+      radial-gradient(2px 2px at 8% 62%, rgba(244, 114, 182, 0.55), transparent 60%),
+      radial-gradient(2px 2px at 93% 68%, rgba(139, 53, 255, 0.65), transparent 60%),
+      /* Sweeping theatrical spotlight cones */
+      conic-gradient(from 152deg at 12% -6%, transparent 0deg, rgba(180, 92, 255, 0.22) 14deg, transparent 28deg),
+      conic-gradient(from 180deg at 88% -6%, transparent 0deg, rgba(34, 211, 238, 0.18) 14deg, transparent 28deg),
+      /* Ambient neon arena glows */
+      radial-gradient(ellipse 75% 42% at 50% -8%, rgba(139, 53, 255, 0.52), transparent 68%),
+      radial-gradient(ellipse 48% 36% at 8% 24%, rgba(180, 92, 255, 0.26), transparent 65%),
+      radial-gradient(ellipse 48% 36% at 92% 24%, rgba(34, 211, 238, 0.20), transparent 65%),
+      radial-gradient(ellipse 70% 42% at 50% 106%, rgba(139, 53, 255, 0.38), transparent 65%),
+      /* Deep velvet stage gradient */
+      linear-gradient(180deg, #0B0618 0%, #140B28 46%, #201039 82%, #0B0618 100%);
     background-attachment: fixed;
-    color: #F8F6FF;
+    color: #FFFFFF;
   }
 
   button,
@@ -40,63 +53,63 @@
   }
 }
 
-/* Neon theatrical game-show stage panels */
+/* Neon theatrical game-show stage panels (Design System Tokens) */
 .stage-panel {
-  background: linear-gradient(180deg, rgba(39, 20, 88, 0.92) 0%, rgba(23, 12, 56, 0.95) 100%);
-  border: 2px solid rgba(124, 92, 255, 0.55);
+  background: linear-gradient(180deg, rgba(41, 20, 72, 0.94) 0%, rgba(20, 11, 40, 0.96) 100%);
+  border: 2px solid rgba(139, 53, 255, 0.58);
   box-shadow:
-    0 10px 28px rgba(7, 3, 24, 0.55),
-    0 0 18px rgba(124, 92, 255, 0.16),
+    0 12px 30px rgba(4, 1, 16, 0.62),
+    0 0 20px rgba(139, 53, 255, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
   border-radius: 26px;
 }
 
 .stage-panel-gold {
-  background: linear-gradient(180deg, rgba(58, 30, 102, 0.94) 0%, rgba(30, 15, 64, 0.96) 100%);
-  border: 2.5px solid #FBBF24;
+  background: linear-gradient(180deg, rgba(58, 28, 92, 0.95) 0%, rgba(26, 12, 52, 0.97) 100%);
+  border: 2.5px solid #FFB52E;
   box-shadow:
-    0 10px 30px rgba(7, 3, 24, 0.6),
-    0 0 24px rgba(251, 191, 36, 0.25),
+    0 12px 32px rgba(4, 1, 16, 0.65),
+    0 0 26px rgba(255, 181, 46, 0.28),
     inset 0 1px 0 rgba(255, 243, 176, 0.45);
   border-radius: 26px;
 }
 
 .stage-panel-blue {
-  background: linear-gradient(180deg, #1E44A8 0%, #12266E 100%);
-  border: 2px solid #5BC0FF;
+  background: linear-gradient(180deg, rgba(20, 56, 128, 0.95) 0%, rgba(14, 29, 78, 0.97) 100%);
+  border: 2px solid #22D3EE;
   box-shadow:
-    0 8px 24px rgba(7, 3, 24, 0.5),
-    0 0 20px rgba(56, 189, 248, 0.28),
-    inset 0 2px 0 rgba(255, 255, 255, 0.28);
+    0 10px 26px rgba(4, 1, 16, 0.58),
+    0 0 20px rgba(34, 211, 238, 0.25),
+    inset 0 2px 0 rgba(255, 255, 255, 0.26);
   border-radius: 24px;
 }
 
 .stage-panel-violet {
-  background: linear-gradient(180deg, #5B21B6 0%, #2E1065 100%);
-  border: 2px solid #C084FC;
+  background: linear-gradient(180deg, rgba(91, 33, 182, 0.95) 0%, rgba(41, 20, 72, 0.97) 100%);
+  border: 2px solid #B45CFF;
   box-shadow:
-    0 8px 24px rgba(7, 3, 24, 0.5),
-    0 0 20px rgba(192, 132, 252, 0.25),
+    0 10px 26px rgba(4, 1, 16, 0.58),
+    0 0 22px rgba(180, 92, 255, 0.26),
     inset 0 2px 0 rgba(255, 255, 255, 0.24);
   border-radius: 24px;
 }
 
 .stage-panel-amber {
   background: linear-gradient(180deg, #D97706 0%, #9A3412 100%);
-  border: 2.5px solid #FDE047;
+  border: 2.5px solid #FFB52E;
   box-shadow:
-    0 8px 26px rgba(7, 3, 24, 0.5),
-    0 0 24px rgba(250, 204, 21, 0.34),
+    0 10px 28px rgba(4, 1, 16, 0.58),
+    0 0 24px rgba(255, 181, 46, 0.34),
     inset 0 2px 0 rgba(255, 255, 255, 0.35);
   border-radius: 24px;
 }
 
 .stage-panel-pink {
-  background: linear-gradient(180deg, rgba(112, 26, 117, 0.92) 0%, rgba(56, 14, 77, 0.96) 100%);
-  border: 2px solid #F472B6;
+  background: linear-gradient(180deg, rgba(112, 26, 117, 0.94) 0%, rgba(56, 14, 77, 0.97) 100%);
+  border: 2px solid #F43F5E;
   box-shadow:
-    0 8px 24px rgba(7, 3, 24, 0.52),
-    0 0 20px rgba(244, 114, 182, 0.22),
+    0 10px 26px rgba(4, 1, 16, 0.6),
+    0 0 22px rgba(244, 63, 94, 0.24),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
   border-radius: 24px;
 }
@@ -107,134 +120,167 @@
   transition: transform 100ms cubic-bezier(0.2, 0.9, 0.3, 1.25), filter 120ms ease, box-shadow 100ms ease;
 }
 .game-btn:hover:not(:disabled) {
-  filter: brightness(1.07);
+  filter: brightness(1.08);
 }
 .game-btn:active:not(:disabled) {
-  transform: translateY(4px);
+  transform: translateY(4px) scale(0.985);
 }
 
 .game-btn-gold,
 .game-btn-yellow,
 .game-btn-orange {
-  background: linear-gradient(180deg, #FFE047 0%, #FFA800 55%, #EA6800 100%);
+  background: linear-gradient(180deg, #FFE047 0%, #FFB52E 55%, #EA6800 100%);
   color: #361800;
   border: 2px solid #FFF2A6;
   box-shadow:
     0 5px 0 #9E3E00,
-    0 10px 22px rgba(255, 152, 0, 0.38),
+    0 10px 22px rgba(255, 181, 46, 0.38),
     inset 0 2px 0 rgba(255, 255, 255, 0.65);
 }
 .game-btn-gold:active:not(:disabled),
 .game-btn-yellow:active:not(:disabled),
 .game-btn-orange:active:not(:disabled) {
-  box-shadow: 0 1px 0 #9E3E00, 0 4px 10px rgba(255, 152, 0, 0.3);
+  box-shadow: 0 1px 0 #9E3E00, 0 4px 10px rgba(255, 181, 46, 0.3);
 }
 
 .game-btn-blue {
-  background: linear-gradient(180deg, #4CC3FF 0%, #1D7BFF 60%, #1553C2 100%);
+  background: linear-gradient(180deg, #38E4FF 0%, #1D7BFF 60%, #1553C2 100%);
   color: #FFFFFF;
-  border: 2px solid #9BE2FF;
+  border: 2px solid #9BEBFF;
   box-shadow:
     0 5px 0 #0D3485,
-    0 10px 20px rgba(29, 123, 255, 0.35),
+    0 10px 20px rgba(34, 211, 238, 0.32),
     inset 0 2px 0 rgba(255, 255, 255, 0.45);
 }
 .game-btn-blue:active:not(:disabled) {
-  box-shadow: 0 1px 0 #0D3485, 0 4px 8px rgba(29, 123, 255, 0.25);
+  box-shadow: 0 1px 0 #0D3485, 0 4px 8px rgba(34, 211, 238, 0.25);
 }
 
 .game-btn-violet {
-  background: linear-gradient(180deg, #B56BFF 0%, #7C3AED 60%, #5B21B6 100%);
+  background: linear-gradient(180deg, #C084FC 0%, #8B35FF 60%, #5B21B6 100%);
   color: #FFFFFF;
-  border: 2px solid #E2B8FF;
+  border: 2px solid #E9D5FF;
   box-shadow:
     0 5px 0 #3B0764,
-    0 10px 20px rgba(124, 58, 237, 0.38),
+    0 10px 20px rgba(139, 53, 255, 0.38),
     inset 0 2px 0 rgba(255, 255, 255, 0.38);
 }
 .game-btn-violet:active:not(:disabled) {
-  box-shadow: 0 1px 0 #3B0764, 0 4px 8px rgba(124, 58, 237, 0.28);
+  box-shadow: 0 1px 0 #3B0764, 0 4px 8px rgba(139, 53, 255, 0.28);
 }
 
 .game-btn-green {
-  background: linear-gradient(180deg, #4CF59F 0%, #10C469 58%, #078C4A 100%);
+  background: linear-gradient(180deg, #4ADE80 0%, #22C55E 58%, #15803D 100%);
   color: #FFFFFF;
-  border: 2px solid #A7F9CE;
+  border: 2px solid #BBF7D0;
   box-shadow:
-    0 5px 0 #055930,
-    0 10px 22px rgba(16, 196, 105, 0.42),
+    0 5px 0 #14532D,
+    0 10px 22px rgba(34, 197, 94, 0.4),
     inset 0 2px 0 rgba(255, 255, 255, 0.48);
 }
 .game-btn-green:active:not(:disabled) {
-  box-shadow: 0 1px 0 #055930, 0 4px 8px rgba(16, 196, 105, 0.3);
+  box-shadow: 0 1px 0 #14532D, 0 4px 8px rgba(34, 197, 94, 0.3);
 }
 
 .game-btn-red {
-  background: linear-gradient(180deg, #FF6B7B 0%, #E11D48 60%, #9F1239 100%);
+  background: linear-gradient(180deg, #FB7185 0%, #F43F5E 60%, #BE123C 100%);
   color: #FFFFFF;
-  border: 2px solid #FFC2C9;
+  border: 2px solid #FECDD3;
   box-shadow:
     0 5px 0 #6A0B26,
-    0 10px 20px rgba(225, 29, 72, 0.4),
+    0 10px 20px rgba(244, 63, 94, 0.4),
     inset 0 2px 0 rgba(255, 255, 255, 0.38);
 }
 .game-btn-red:active:not(:disabled) {
-  box-shadow: 0 1px 0 #6A0B26, 0 4px 8px rgba(225, 29, 72, 0.3);
+  box-shadow: 0 1px 0 #6A0B26, 0 4px 8px rgba(244, 63, 94, 0.3);
 }
 
 .game-btn-slate,
 .game-btn-glass {
-  background: linear-gradient(180deg, rgba(67, 36, 133, 0.9) 0%, rgba(36, 18, 82, 0.95) 100%);
+  background: linear-gradient(180deg, rgba(67, 36, 133, 0.9) 0%, rgba(32, 16, 57, 0.95) 100%);
   color: #F3EFFF;
-  border: 2px solid rgba(167, 139, 250, 0.48);
-  box-shadow: 0 4px 0 rgba(16, 7, 42, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  border: 2px solid rgba(180, 92, 255, 0.46);
+  box-shadow: 0 4px 0 rgba(11, 6, 24, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 .game-btn-slate:active:not(:disabled),
 .game-btn-glass:active:not(:disabled) {
-  box-shadow: 0 1px 0 rgba(16, 7, 42, 0.9);
+  box-shadow: 0 1px 0 rgba(11, 6, 24, 0.92);
 }
 
-/* Legacy alias kept sleek inside deep purple stage */
 .game-card {
-  background: linear-gradient(180deg, rgba(39, 20, 88, 0.94) 0%, rgba(23, 12, 56, 0.96) 100%);
-  border: 2px solid rgba(139, 92, 246, 0.52);
+  background: linear-gradient(180deg, rgba(41, 20, 72, 0.95) 0%, rgba(20, 11, 40, 0.97) 100%);
+  border: 2px solid rgba(139, 53, 255, 0.52);
   box-shadow:
-    0 10px 28px rgba(7, 3, 24, 0.55),
+    0 10px 28px rgba(4, 1, 16, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.16);
   border-radius: 26px;
 }
 
-/* Warm wooden game-show table */
-.wooden-table-rim {
+/* 4 Switchable Round Table Skins */
+.wooden-table-rim,
+.table-rim-classic_wood {
   background: radial-gradient(circle at 35% 28%, #FFCA7A 0%, #D97E2A 32%, #9A4A10 72%, #592504 100%);
   box-shadow:
-    0 16px 38px rgba(0, 0, 0, 0.65),
-    0 0 36px rgba(251, 191, 36, 0.28),
+    0 16px 38px rgba(0, 0, 0, 0.68),
+    0 0 36px rgba(255, 181, 46, 0.30),
     inset 0 4px 14px rgba(255, 240, 190, 0.55),
     inset 0 -8px 20px rgba(56, 20, 0, 0.72);
 }
-
-.wooden-table-felt {
+.wooden-table-felt,
+.table-felt-classic_wood {
   background: radial-gradient(circle at 50% 42%, #8F47B8 0%, #4C1D95 52%, #240D4A 100%);
   box-shadow:
     inset 0 6px 20px rgba(0, 0, 0, 0.55),
+    inset 0 0 28px rgba(255, 181, 46, 0.24);
+}
+
+.table-rim-neon_cyber {
+  background: radial-gradient(circle at 35% 28%, #67E8F9 0%, #8B35FF 42%, #240D59 78%, #0B0618 100%);
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.75),
+    0 0 42px rgba(34, 211, 238, 0.42),
+    inset 0 3px 14px rgba(103, 232, 249, 0.65);
+}
+.table-felt-neon_cyber {
+  background: radial-gradient(circle at 50% 42%, #1E293B 0%, #140B28 60%, #06030F 100%);
+  box-shadow:
+    inset 0 6px 22px rgba(0, 0, 0, 0.72),
+    inset 0 0 32px rgba(34, 211, 238, 0.35);
+}
+
+.table-rim-royal_fantasy {
+  background: radial-gradient(circle at 35% 28%, #FFF2A6 0%, #FFB52E 36%, #B45309 74%, #451A03 100%);
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.72),
+    0 0 40px rgba(255, 181, 46, 0.45),
+    inset 0 4px 16px rgba(255, 250, 210, 0.72);
+}
+.table-felt-royal_fantasy {
+  background: radial-gradient(circle at 50% 42%, #10B981 0%, #047857 52%, #064E3B 100%);
+  box-shadow:
+    inset 0 6px 22px rgba(0, 0, 0, 0.55),
+    inset 0 0 30px rgba(255, 181, 46, 0.30);
+}
+
+.table-rim-cozy_cafe {
+  background: radial-gradient(circle at 35% 28%, #FDE68A 0%, #D4A373 40%, #8C5E3C 78%, #3E2723 100%);
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.65),
+    0 0 32px rgba(253, 230, 138, 0.25),
+    inset 0 4px 12px rgba(255, 248, 220, 0.55);
+}
+.table-felt-cozy_cafe {
+  background: radial-gradient(circle at 50% 42%, #7C2D12 0%, #451A03 65%, #230C02 100%);
+  box-shadow:
+    inset 0 6px 20px rgba(0, 0, 0, 0.6),
     inset 0 0 28px rgba(251, 191, 36, 0.22);
 }
 
 /* Compositor-only bouncy animations */
 @keyframes cardBounceIn {
-  0% {
-    opacity: 0;
-    transform: translateY(14px) scale(0.93);
-  }
-  70% {
-    opacity: 1;
-    transform: translateY(-2px) scale(1.02);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  0% { opacity: 0; transform: translateY(14px) scale(0.93); }
+  70% { opacity: 1; transform: translateY(-2px) scale(1.02); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes gentleShake {
@@ -262,25 +308,11 @@
   100% { opacity: 0; transform: translateY(-10px) scale(0.95); }
 }
 
-.animate-card-pop {
-  animation: cardBounceIn 240ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
-}
-
-.animate-gentle-shake {
-  animation: gentleShake 300ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-}
-
-.animate-float-slow {
-  animation: floatSlow 3.4s ease-in-out infinite;
-}
-
-.animate-pulse-danger {
-  animation: pulseDanger 520ms ease-in-out infinite;
-}
-
-.animate-toast-pop {
-  animation: toastPop 900ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
-}
+.animate-card-pop { animation: cardBounceIn 240ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+.animate-gentle-shake { animation: gentleShake 300ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+.animate-float-slow { animation: floatSlow 3.4s ease-in-out infinite; }
+.animate-pulse-danger { animation: pulseDanger 520ms ease-in-out infinite; }
+.animate-toast-pop { animation: toastPop 900ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-card-pop,
@@ -292,10 +324,5 @@
   }
 }
 
-.pb-safe {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-}
-
-.pt-safe {
-  padding-top: max(0.5rem, env(safe-area-inset-top));
-}
+.pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+.pt-safe { padding-top: max(0.5rem, env(safe-area-inset-top)); }

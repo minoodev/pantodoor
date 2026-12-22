@@ -49,6 +49,17 @@ function formatClockMMSS(sec: number): string {
   return `${mm}:${ss}`.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 }
 
+/**
+ * Speed-based scoring for Dowr:
+ * < 10s -> 10 pts, 10..14s -> 8 pts, 15..19s -> 6 pts,
+ * 20..24s -> 4 pts, 25..29s -> 2 pts, 30s+ -> 0 pts.
+ */
+function calcDowrSpeedPoints(wordSec: number, maxPts = 10): number {
+  if (wordSec < 10) return maxPts;
+  const dropSteps = Math.floor((wordSec - 10) / 5) + 1;
+  return Math.max(0, maxPts - dropSteps * 2);
+}
+
 export function ActiveGameView({
   config,
   initialTeams,
@@ -72,6 +83,7 @@ export function ActiveGameView({
   const [choiceCards, setChoiceCards] = useState<WordEntry[]>([]);
   const [activeWord, setActiveWord] = useState<WordEntry | null>(null);
   const [remainingSec, setRemainingSec] = useState(config.turnDurationSec);
+  const [wordElapsedSec, setWordElapsedSec] = useState(0);
   const [skipsUsedInTurn, setSkipsUsedInTurn] = useState(0);
   const [turnLogs, setTurnLogs] = useState<RoundLog[]>([]);
   const [allLogs, setAllLogs] = useState<RoundLog[]>([]);
@@ -197,11 +209,12 @@ export function ActiveGameView({
     setPhase('TURN_SUMMARY');
   }, [isDowrTable, currentSpeakerSeat, config, currentRound, currentTeamIdx]);
 
-  // Continuous countdown timer
+  // Continuous countdown timer + per-word elapsed seconds tracker
   useEffect(() => {
     if (phase !== 'PLAYING') return;
 
     const timer = window.setInterval(() => {
+      setWordElapsedSec((w) => w + 1);
       setRemainingSec((prev) => {
         if (prev <= 1) {
           window.clearInterval(timer);
@@ -251,6 +264,7 @@ export function ActiveGameView({
     setTurnLogs([]);
     setSkipsUsedInTurn(0);
     setRemainingSec(config.turnDurationSec);
+    setWordElapsedSec(0);
     setBombVictim(null);
 
     if (config.threeCardChoice && !config.speedRound && config.mode === 'pantomime') {
@@ -275,6 +289,7 @@ export function ActiveGameView({
     if (config.avoidRepeats) markWordSeen(card.id);
     setActiveWord(card);
     setRemainingSec(config.turnDurationSec);
+    setWordElapsedSec(0);
     soundEngine.playStart();
     triggerHaptic(45, config.vibrateEnabled);
     setPhase('PLAYING');
@@ -287,7 +302,8 @@ export function ActiveGameView({
     if (isDowrTable && currentSpeakerSeat) {
       const seatTeamId = currentSpeakerSeat.teamId;
       const seatTeamName = currentSpeakerSeat.teamName;
-      const ptsCorrect = config.correctPoints ?? 10;
+      const wordSec = wordElapsedSec;
+      const ptsCorrect = calcDowrSpeedPoints(wordSec, config.correctPoints ?? 10);
       const ptsFoul = config.foulPenalty || 10;
 
       if (result === 'skip') {
@@ -296,6 +312,7 @@ export function ActiveGameView({
         setTeams((prev) =>
           prev.map((t) => (t.id === seatTeamId ? {...t, skipCount: t.skipCount + 1} : t))
         );
+        setWordElapsedSec(0);
         setActiveWord(drawNextWord());
         return;
       }
@@ -318,7 +335,7 @@ export function ActiveGameView({
           difficulty: activeWord.difficulty,
           result: 'foul',
           pointsDelta: -ptsFoul,
-          timeUsedSec: 0,
+          timeUsedSec: wordSec,
         };
         setAllLogs((prev) => [...prev, log]);
         setTeams((prev) =>
@@ -329,14 +346,18 @@ export function ActiveGameView({
           )
         );
         // Move to next word smoothly without stopping the clock!
+        setWordElapsedSec(0);
         setActiveWord(drawNextWord());
         return;
       }
 
-      // CORRECT! Auto-award points, rotate spotlight to next seat around the table, load next word immediately!
+      // CORRECT! Speed-based points (<10s: 10, -2 every 5s), auto-rotate spotlight, load next word!
       soundEngine.playCorrect();
       triggerHaptic(50, config.vibrateEnabled);
-      showQuickBadge(`حدس صحیح است! +${formatFaNumber(ptsCorrect)}`, 'ok');
+      showQuickBadge(
+        `در ${formatFaNumber(wordSec)}ث! +${formatFaNumber(ptsCorrect)} امتیاز`,
+        ptsCorrect > 0 ? 'ok' : 'skip'
+      );
 
       const log: RoundLog = {
         id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
@@ -349,7 +370,7 @@ export function ActiveGameView({
         difficulty: activeWord.difficulty,
         result: 'correct',
         pointsDelta: ptsCorrect,
-        timeUsedSec: 0,
+        timeUsedSec: wordSec,
       };
       setAllLogs((prev) => [...prev, log]);
       setTeams((prev) =>
@@ -361,6 +382,7 @@ export function ActiveGameView({
       );
       // Auto-advance around the wooden round table WITHOUT pausing the timer!
       setActiveSeatIdx((prev) => (prev + 1) % Math.max(1, dowrSeats.length));
+      setWordElapsedSec(0);
       setActiveWord(drawNextWord());
       return;
     }
@@ -371,6 +393,7 @@ export function ActiveGameView({
       soundEngine.playSkip();
       setSkipsUsedInTurn((s) => s + 1);
       showQuickBadge('تعویض کلمه', 'skip');
+      setWordElapsedSec(0);
       setActiveWord(drawNextWord());
       return;
     }
@@ -382,7 +405,7 @@ export function ActiveGameView({
       window.setTimeout(() => setShakeWord(false), 300);
 
       const penalty = config.foulPenalty;
-      showQuickBadge(`خطا! -${formatFaNumber(penalty)}`, 'bad');
+      showQuickBadge(`خطا! -${formatFaNumber(penalty)} امتیاز (ادامه بازی)`, 'bad');
       const log: RoundLog = {
         id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
         roundNumber: currentRound,
@@ -393,7 +416,7 @@ export function ActiveGameView({
         difficulty: activeWord.difficulty,
         result: 'foul',
         pointsDelta: -penalty,
-        timeUsedSec: 0,
+        timeUsedSec: wordElapsedSec,
       };
       setTurnLogs((prev) => [...prev, log]);
       setAllLogs((prev) => [...prev, log]);
@@ -403,10 +426,10 @@ export function ActiveGameView({
         )
       );
 
-      if (config.speedRound) {
+      // Foul in Pantomime/Dowr NEVER ends the turn — only deducts points and keeps the clock running!
+      if (config.speedRound && isDowrPlus) {
+        setWordElapsedSec(0);
         setActiveWord(drawNextWord());
-      } else {
-        setPhase('TURN_SUMMARY');
       }
       return;
     }
@@ -414,8 +437,15 @@ export function ActiveGameView({
     // Correct!
     soundEngine.playCorrect();
     triggerHaptic(55, config.vibrateEnabled);
-    const pts = isDowrPlus ? 10 : DIFFICULTY_POINTS[activeWord.difficulty];
-    showQuickBadge(`حدس صحیح است! +${formatFaNumber(pts)}`, 'ok');
+    const pts = isDowrPlus
+      ? calcDowrSpeedPoints(wordElapsedSec, config.correctPoints ?? 10)
+      : DIFFICULTY_POINTS[activeWord.difficulty];
+    showQuickBadge(
+      isDowrPlus
+        ? `در ${formatFaNumber(wordElapsedSec)}ث! +${formatFaNumber(pts)} امتیاز`
+        : `حدس صحیح است! +${formatFaNumber(pts)}`,
+      pts > 0 ? 'ok' : 'skip'
+    );
     const log: RoundLog = {
       id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
       roundNumber: currentRound,
@@ -426,7 +456,7 @@ export function ActiveGameView({
       difficulty: activeWord.difficulty,
       result: 'correct',
       pointsDelta: pts,
-      timeUsedSec: 0,
+      timeUsedSec: wordElapsedSec,
     };
     setTurnLogs((prev) => [...prev, log]);
     setAllLogs((prev) => [...prev, log]);
@@ -437,6 +467,7 @@ export function ActiveGameView({
     );
 
     if (config.speedRound) {
+      setWordElapsedSec(0);
       setActiveWord(drawNextWord());
     } else {
       setPhase('TURN_SUMMARY');
@@ -482,10 +513,12 @@ export function ActiveGameView({
     setActiveWord(null);
     setBombVictim(null);
     setRemainingSec(config.turnDurationSec);
+    setWordElapsedSec(0);
     setPhase('TURN_READY');
   };
 
   const remainingSkips = Math.max(0, config.maxSkipsPerTurn - skipsUsedInTurn);
+  const liveDowrSpeedPts = calcDowrSpeedPoints(wordElapsedSec, config.correctPoints ?? 10);
 
   return (
     <div className="min-h-[100dvh] flex flex-col text-white">
@@ -584,6 +617,7 @@ export function ActiveGameView({
                   seats={dowrSeats}
                   activeSpeakerSeatIdx={activeSeatIdx}
                   activeGuesserSeatIdx={guesserSeatIdx}
+                  skin={config.tableSkin ?? 'classic_wood'}
                   centerContent={
                     <div className="text-center space-y-1.5">
                       <p className="text-xs font-extrabold text-[#FFE899]">
@@ -600,7 +634,8 @@ export function ActiveGameView({
                 />
                 <div className="stage-panel p-4 max-w-md w-full text-xs sm:text-sm font-bold text-purple-100 leading-relaxed space-y-1">
                   <p className="text-[#FFE047]">قوانین سریع میز دُور:</p>
-                  <p>• با زدن دکمه <strong className="text-[#4CF59F]">«صحیح»</strong>، امتیاز ثبت و نوبت خودکار به نفر بعدی پاس داده می‌شود (تایمر متوقف نمی‌شود!).</p>
+                  <p>• امتیازدهی سرعتی: <strong className="text-[#4CF59F]">زیر ۱۰ث = +{formatFaNumber(config.correctPoints ?? 10)}</strong>، سپس هر ۵ثانیه <strong>۲ امتیاز کم می‌شود</strong> (۱۰–۱۵ث: +۸، ۱۵–۲۰ث: +۶ ...).</p>
+                  <p>• با زدن <strong className="text-[#4CF59F]">«صحیح»</strong>، امتیاز ثبت و نوبت خودکار به نفر بعدی پاس داده می‌شود (تایمر متوقف نمی‌شود!).</p>
                   <p>• هر اشتباه <strong className="text-rose-300">-{formatFaNumber(config.foulPenalty)} امتیاز</strong> منفی دارد.</p>
                   <p>• در پایان <strong>{formatClockMMSS(config.turnDurationSec)}</strong>، هر تیمی گوشی دستش باشد <strong className="text-rose-300">-{formatFaNumber(config.endTimerPenalty ?? 20)} امتیاز</strong> جریمه می‌شود!</p>
                 </div>
@@ -727,6 +762,7 @@ export function ActiveGameView({
               seats={dowrSeats}
               activeSpeakerSeatIdx={activeSeatIdx}
               activeGuesserSeatIdx={guesserSeatIdx}
+              skin={config.tableSkin ?? 'classic_wood'}
               urgent={isDanger}
               centerContent={
                 <div
@@ -738,6 +774,13 @@ export function ActiveGameView({
                   <p className="text-[11px] font-extrabold text-[#FFE899] truncate">
                     {CATEGORY_MAP[activeWord.category].shortTitle} · {currentSpeakerSeat.name} ← {currentGuesserSeat.name}
                   </p>
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums border border-white/30 bg-[#140836]/80">
+                    <span className="text-purple-200">{formatFaNumber(wordElapsedSec)}ث</span>
+                    <span className="text-purple-400">·</span>
+                    <span className={liveDowrSpeedPts >= 8 ? 'text-[#4CF59F]' : liveDowrSpeedPts >= 4 ? 'text-[#FFE047]' : 'text-rose-300'}>
+                      +{formatFaNumber(liveDowrSpeedPts)} امتیاز
+                    </span>
+                  </div>
                   <h2
                     className="font-display text-2xl sm:text-4xl text-white drop-shadow-[0_3px_0_rgba(0,0,0,0.65)] leading-snug"
                     style={{textWrap: 'balance'}}
@@ -771,8 +814,8 @@ export function ActiveGameView({
                 onClick={() => recordOutcome('correct')}
                 className="game-btn game-btn-green min-h-[70px] rounded-2xl font-display text-lg sm:text-2xl flex flex-col items-center justify-center gap-0.5 cursor-pointer px-1"
               >
-                <Check className="w-7 h-7" strokeWidth={3} />
-                <span>صحیح! بعدی</span>
+                <Check className="w-6 h-6" strokeWidth={3} />
+                <span className="leading-tight">صحیح (+{formatFaNumber(liveDowrSpeedPts)})</span>
               </button>
 
               <button
@@ -821,6 +864,15 @@ export function ActiveGameView({
                 <CategoryIcon id={activeWord.category} className="w-4 h-4" />
                 {CATEGORY_MAP[activeWord.category].title} · {DIFFICULTY_LABELS[activeWord.difficulty]}
               </span>
+              {isDowrPlus && (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold tabular-nums border border-white/25 bg-[#140836]/80">
+                  <span className="text-purple-200">{formatFaNumber(wordElapsedSec)}ث</span>
+                  <span className="text-purple-400">·</span>
+                  <span className={liveDowrSpeedPts >= 8 ? 'text-[#4CF59F]' : liveDowrSpeedPts >= 4 ? 'text-[#FFE047]' : 'text-rose-300'}>
+                    +{formatFaNumber(liveDowrSpeedPts)} امتیاز
+                  </span>
+                </div>
+              )}
               <h2 className="font-display text-4xl sm:text-5xl text-white drop-shadow leading-snug">
                 {activeWord.text}
               </h2>
@@ -846,7 +898,7 @@ export function ActiveGameView({
                 className="game-btn game-btn-green min-h-[70px] rounded-2xl font-display text-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer"
               >
                 <Check className="w-7 h-7" strokeWidth={3} />
-                <span>صحیح!</span>
+                <span>{isDowrPlus ? `صحیح (+${formatFaNumber(liveDowrSpeedPts)})` : 'صحیح!'}</span>
               </button>
               <button
                 type="button"
