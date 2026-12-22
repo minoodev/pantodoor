@@ -20,7 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +42,8 @@ import ir.blpsoft.pantomdoor.data.AdNetworkId
 import ir.blpsoft.pantomdoor.data.AppSettings
 import ir.blpsoft.pantomdoor.designsystem.buttons.DsGameButton
 import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
+import ir.blpsoft.pantomdoor.designsystem.components.DsCrystalSwitch
+import ir.blpsoft.pantomdoor.designsystem.components.DsCrystalSwitchRow
 import ir.blpsoft.pantomdoor.designsystem.components.DsJewelFrame
 import ir.blpsoft.pantomdoor.designsystem.components.JewelFrameTone
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
@@ -130,14 +131,16 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("صدا و رفتار بازی", fontWeight = FontWeight.ExtraBold, color = GameColors.GoldBright)
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text("افکت صوتی و آهنگ هیجانی", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Switch(checked = settings.soundEnabled, onCheckedChange = { onUpdate(settings.copy(soundEnabled = it)) })
-                }
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text("لرزش لمسی", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Switch(checked = settings.vibrateEnabled, onCheckedChange = { onUpdate(settings.copy(vibrateEnabled = it)) })
-                }
+                DsCrystalSwitchRow(
+                    title = "افکت صوتی و آهنگ هیجانی",
+                    checked = settings.soundEnabled,
+                    onCheckedChange = { onUpdate(settings.copy(soundEnabled = it)) }
+                )
+                DsCrystalSwitchRow(
+                    title = "لرزش لمسی",
+                    checked = settings.vibrateEnabled,
+                    onCheckedChange = { onUpdate(settings.copy(vibrateEnabled = it)) }
+                )
                 DsGameButton(
                     onClick = onClearHistory,
                     variant = GameButtonVariant.DANGER,
@@ -210,9 +213,10 @@ fun SettingsScreen(
             ) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Text("تبلیغات بنری رایگان", fontWeight = FontWeight.ExtraBold, color = GameColors.GoldBright)
-                    Switch(
+                    DsCrystalSwitch(
                         checked = settings.ads.bannersEnabled,
-                        onCheckedChange = { onUpdate(settings.copy(ads = settings.ads.copy(bannersEnabled = it))) }
+                        onCheckedChange = { onUpdate(settings.copy(ads = settings.ads.copy(bannersEnabled = it))) },
+                        width = 104.dp
                     )
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

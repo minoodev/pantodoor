@@ -13,6 +13,7 @@ import {CATEGORIES, DEFAULT_TEAM_NAMES, DIFFICULTY_LABELS, TEAM_COLORS} from '..
 import {formatFaNumber} from '../data/wordBank';
 import type {CategoryId, Difficulty, GameConfig, Team} from '../types';
 import {GlossyCategoryBadge} from './CategoryIcon';
+import {CrystalSwitchRow} from './CrystalSwitch';
 import {JewelFrame, SpriteButton} from './JewelFrame';
 
 interface PantomimeSetupViewProps {
@@ -407,30 +408,37 @@ export function PantomimeSetupView({
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-4 gap-2.5 pt-3 border-t border-purple-500/35">
-          {[
-            {active: speedRound, onClick: () => setSpeedRound((v) => !v), label: 'دور سرعت', activeCls: 'game-btn-violet'},
-            {active: threeCardChoice && !speedRound, onClick: () => !speedRound && setThreeCardChoice((v) => !v), label: 'انتخاب ۳ کارت', activeCls: 'game-btn-blue'},
-            {active: musicEnabled, onClick: () => setMusicEnabled((v) => !v), label: 'آهنگ هیجانی', activeCls: 'game-btn-green', icon: true},
-            {active: avoidRepeats, onClick: () => setAvoidRepeats((v) => !v), label: 'عدم تکرار', activeCls: 'game-btn-gold'},
-          ].map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              onClick={item.onClick}
-              className={`game-btn p-3 rounded-2xl text-center text-xs font-extrabold cursor-pointer ${
-                item.active ? item.activeCls : 'game-btn-glass'
-              }`}
-            >
-              <span className="inline-flex items-center gap-1 justify-center">
-                {item.icon && <Music className="w-3.5 h-3.5" />}
-                {item.label}
-              </span>
-              <span className="block text-[10px] mt-0.5 opacity-90">
-                {item.active ? 'روشن' : 'خاموش'}
-              </span>
-            </button>
-          ))}
+        <div className="grid sm:grid-cols-2 gap-2.5 pt-3 border-t border-purple-500/35">
+          <CrystalSwitchRow
+            checked={speedRound}
+            onChange={setSpeedRound}
+            title="دور سرعت"
+            subtitle="حدس پشت‌سرهم کلمات"
+            size="sm"
+          />
+          <CrystalSwitchRow
+            checked={threeCardChoice && !speedRound}
+            onChange={(next) => {
+              if (!speedRound) setThreeCardChoice(next);
+            }}
+            disabled={speedRound}
+            title="انتخاب ۳ کارت"
+            subtitle="امتیاز ۲ / ۴ / ۶"
+            size="sm"
+          />
+          <CrystalSwitchRow
+            checked={musicEnabled}
+            onChange={setMusicEnabled}
+            title="آهنگ هیجانی"
+            icon={<Music className="w-4 h-4 text-[#FFE047]" />}
+            size="sm"
+          />
+          <CrystalSwitchRow
+            checked={avoidRepeats}
+            onChange={setAvoidRepeats}
+            title="عدم تکرار"
+            size="sm"
+          />
         </div>
       </JewelFrame>
 

@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,6 +60,7 @@ import ir.blpsoft.pantomdoor.data.WordRepository
 import ir.blpsoft.pantomdoor.designsystem.buttons.DsGameButton
 import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
 import ir.blpsoft.pantomdoor.designsystem.components.DsCategoryTile
+import ir.blpsoft.pantomdoor.designsystem.components.DsCrystalSwitchRow
 import ir.blpsoft.pantomdoor.designsystem.components.DsJewelFrame
 import ir.blpsoft.pantomdoor.designsystem.components.DsSpriteButton
 import ir.blpsoft.pantomdoor.designsystem.components.JewelFrameTone
@@ -498,42 +498,22 @@ fun DowrSetupScreen(
                         }
                     }
 
-                    DsGameButton(
-                        onClick = { musicEnabled = !musicEnabled },
-                        variant = if (musicEnabled) GameButtonVariant.SUCCESS else GameButtonVariant.GLASS,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 44.dp,
-                        contentPadding = PaddingValues(horizontal = 14.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFFFE047))
-                                Text("آهنگ هیجانی", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, maxLines = 1)
-                            }
-                            Text(if (musicEnabled) "روشن" else "خاموش", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
-                        }
-                    }
+                    DsCrystalSwitchRow(
+                        title = "آهنگ هیجانی",
+                        checked = musicEnabled,
+                        onCheckedChange = { musicEnabled = it },
+                        leadingIcon = {
+                            Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color(0xFFFFE047))
+                        },
+                        switchWidth = 98.dp
+                    )
 
-                    DsGameButton(
-                        onClick = { showForbidden = !showForbidden },
-                        variant = if (showForbidden) GameButtonVariant.SECONDARY_BLUE else GameButtonVariant.GLASS,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 44.dp,
-                        contentPadding = PaddingValues(horizontal = 14.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("کلمات ممنوعه", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, maxLines = 1)
-                            Text(if (showForbidden) "فعال" else "خاموش", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
-                        }
-                    }
+                    DsCrystalSwitchRow(
+                        title = "کلمات ممنوعه",
+                        checked = showForbidden,
+                        onCheckedChange = { showForbidden = it },
+                        switchWidth = 98.dp
+                    )
                 }
             }
 

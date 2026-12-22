@@ -14,7 +14,7 @@ interface HomeViewProps {
  */
 export function HomeView({onNavigate, adConfig}: HomeViewProps) {
   return (
-    <div className="max-w-md mx-auto px-4 pt-6 pb-28 min-h-[calc(100dvh-136px)] flex flex-col items-center justify-between gap-6">
+    <div className="max-w-md mx-auto px-4 pt-6 pb-36 min-h-[calc(100dvh-136px)] flex flex-col items-center justify-between gap-6">
       <div className="w-full flex flex-col items-center justify-center flex-1 gap-6">
         {/* Exact high-resolution launcher emblem from ic_lunc_1a69870d.png */}
         <div className="relative w-64 h-64 sm:w-72 sm:h-72 animate-float-slow bg-transparent">

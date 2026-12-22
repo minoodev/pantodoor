@@ -14,6 +14,7 @@ import {CATEGORIES, DEFAULT_PLAYER_NAMES, TEAM_COLORS} from '../data/categories'
 import {formatFaNumber} from '../data/wordBank';
 import type {CategoryId, DowrSubMode, GameConfig, TableSkin, Team, WordLengthTier} from '../types';
 import {GlossyCategoryBadge} from './CategoryIcon';
+import {CrystalSwitchRow} from './CrystalSwitch';
 import {buildDowrTableSeats, DowrRoundTable, TABLE_SKIN_META} from './DowrRoundTable';
 import {JewelFrame, SpriteButton} from './JewelFrame';
 import {PlayerAvatar} from './PlayerAvatar';
@@ -474,41 +475,27 @@ export function DowrSetupView({
         </div>
 
         <div className="grid sm:grid-cols-3 gap-2.5 pt-3 border-t border-purple-500/35">
-          <button
-            type="button"
-            onClick={() => setMusicEnabled((v) => !v)}
-            className={`game-btn p-3 rounded-2xl text-right cursor-pointer text-xs font-extrabold flex items-center justify-between ${
-              musicEnabled ? 'game-btn-green' : 'game-btn-glass'
-            }`}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Music className="w-4 h-4 text-[#FFE047]" />
-              آهنگ هیجانی
-            </span>
-            <span>{musicEnabled ? 'روشن' : 'خاموش'}</span>
-          </button>
+          <CrystalSwitchRow
+            checked={musicEnabled}
+            onChange={setMusicEnabled}
+            title="آهنگ هیجانی"
+            icon={<Music className="w-4 h-4 text-[#FFE047]" />}
+            size="sm"
+          />
 
-          <button
-            type="button"
-            onClick={() => setShowForbiddenWords((v) => !v)}
-            className={`game-btn p-3 rounded-2xl text-right cursor-pointer text-xs font-extrabold flex items-center justify-between ${
-              showForbiddenWords ? 'game-btn-blue' : 'game-btn-glass'
-            }`}
-          >
-            <span>کلمات ممنوعه</span>
-            <span>{showForbiddenWords ? 'فعال' : 'خاموش'}</span>
-          </button>
+          <CrystalSwitchRow
+            checked={showForbiddenWords}
+            onChange={setShowForbiddenWords}
+            title="کلمات ممنوعه"
+            size="sm"
+          />
 
-          <button
-            type="button"
-            onClick={() => setAvoidRepeats((v) => !v)}
-            className={`game-btn p-3 rounded-2xl text-right cursor-pointer text-xs font-extrabold flex items-center justify-between ${
-              avoidRepeats ? 'game-btn-violet' : 'game-btn-glass'
-            }`}
-          >
-            <span>عدم تکرار</span>
-            <span>{avoidRepeats ? 'فعال' : 'خاموش'}</span>
-          </button>
+          <CrystalSwitchRow
+            checked={avoidRepeats}
+            onChange={setAvoidRepeats}
+            title="عدم تکرار"
+            size="sm"
+          />
         </div>
       </JewelFrame>
 

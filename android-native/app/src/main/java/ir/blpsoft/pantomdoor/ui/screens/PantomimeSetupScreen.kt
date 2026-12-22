@@ -37,7 +37,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,6 +61,7 @@ import ir.blpsoft.pantomdoor.data.Team
 import ir.blpsoft.pantomdoor.designsystem.buttons.DsGameButton
 import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
 import ir.blpsoft.pantomdoor.designsystem.components.DsCategoryTile
+import ir.blpsoft.pantomdoor.designsystem.components.DsCrystalSwitchRow
 import ir.blpsoft.pantomdoor.designsystem.components.DsJewelFrame
 import ir.blpsoft.pantomdoor.designsystem.components.DsSpriteButton
 import ir.blpsoft.pantomdoor.designsystem.components.JewelFrameTone
@@ -398,60 +398,32 @@ fun PantomimeSetupScreen(
                         }
                     }
 
-                    DsGameButton(
-                        onClick = { speedRound = !speedRound },
-                        variant = if (speedRound) GameButtonVariant.PURPLE else GameButtonVariant.GLASS,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 44.dp,
-                        contentPadding = PaddingValues(horizontal = 14.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("دور سرعت (حدس پشت‌سرهم)", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, maxLines = 1)
-                            Text(if (speedRound) "فعال" else "خاموش", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
-                        }
-                    }
+                    DsCrystalSwitchRow(
+                        title = "دور سرعت",
+                        subtitle = "حدس پشت‌سرهم کلمات",
+                        checked = speedRound,
+                        onCheckedChange = { speedRound = it },
+                        switchWidth = 98.dp
+                    )
 
-                    DsGameButton(
-                        onClick = { if (!speedRound) threeCardChoice = !threeCardChoice },
-                        variant = if (threeCardChoice && !speedRound) GameButtonVariant.SECONDARY_BLUE else GameButtonVariant.GLASS,
+                    DsCrystalSwitchRow(
+                        title = "انتخاب کارت و امتیاز",
+                        subtitle = "۲ / ۴ / ۶ امتیاز",
+                        checked = threeCardChoice && !speedRound,
                         enabled = !speedRound,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 44.dp,
-                        contentPadding = PaddingValues(horizontal = 14.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("انتخاب کارت و امتیاز (۲ / ۴ / ۶)", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, maxLines = 1)
-                            Text(if (threeCardChoice && !speedRound) "فعال" else "خاموش", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
-                        }
-                    }
+                        onCheckedChange = { if (!speedRound) threeCardChoice = it },
+                        switchWidth = 98.dp
+                    )
 
-                    DsGameButton(
-                        onClick = { musicEnabled = !musicEnabled },
-                        variant = if (musicEnabled) GameButtonVariant.SUCCESS else GameButtonVariant.GLASS,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 44.dp,
-                        contentPadding = PaddingValues(horizontal = 14.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFFFE047))
-                                Text("آهنگ هیجانی", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, maxLines = 1)
-                            }
-                            Text(if (musicEnabled) "روشن" else "خاموش", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
-                        }
-                    }
+                    DsCrystalSwitchRow(
+                        title = "آهنگ هیجانی",
+                        checked = musicEnabled,
+                        onCheckedChange = { musicEnabled = it },
+                        leadingIcon = {
+                            Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color(0xFFFFE047))
+                        },
+                        switchWidth = 98.dp
+                    )
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(0, 1, 2).forEach { pen ->

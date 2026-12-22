@@ -22,7 +22,8 @@ import {
   sendGameNotification,
 } from '../utils/notifications';
 import {clearGameHistory, loadNotifLog} from '../utils/storage';
-import {AD_NETWORK_LABELS, AdBannerSlot} from './AdBannerSlot';
+import {AdBannerSlot, AD_NETWORK_LABELS} from './AdBannerSlot';
+import {CrystalSwitch, CrystalSwitchRow} from './CrystalSwitch';
 import {JewelFrame} from './JewelFrame';
 import {PWAInstallButton} from './PWAInstallButton';
 
@@ -170,56 +171,34 @@ window.PantomDowrAds = {
           <span>صدا، لرزش و رفتار بازی</span>
         </h2>
 
-        <div className="grid sm:grid-cols-3 gap-3">
-          <button
-            type="button"
-            onClick={() =>
-              onUpdateSettings({...settings, soundEnabled: !settings.soundEnabled})
-            }
-            className={`game-btn min-h-[56px] p-3.5 rounded-2xl flex items-center justify-between gap-2 cursor-pointer ${
-              settings.soundEnabled ? 'game-btn-green' : 'game-btn-slate'
-            }`}
-          >
-            <span className="text-sm font-extrabold inline-flex items-center gap-2">
-              <Volume2 className="w-4 h-4" />
-              <span>افکت‌های صوتی و آهنگ</span>
-            </span>
-            <span className="text-xs font-extrabold">
-              {settings.soundEnabled ? 'روشن' : 'خاموش'}
-            </span>
-          </button>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <CrystalSwitchRow
+            checked={settings.soundEnabled}
+            onChange={(next) => onUpdateSettings({...settings, soundEnabled: next})}
+            title="افکت‌های صوتی و آهنگ"
+            icon={<Volume2 className="w-5 h-5 text-[#FFE047]" />}
+          />
 
-          <button
-            type="button"
-            onClick={() =>
-              onUpdateSettings({...settings, vibrateEnabled: !settings.vibrateEnabled})
-            }
-            className={`game-btn min-h-[56px] p-3.5 rounded-2xl flex items-center justify-between gap-2 cursor-pointer ${
-              settings.vibrateEnabled ? 'game-btn-blue' : 'game-btn-slate'
-            }`}
-          >
-            <span className="text-sm font-extrabold inline-flex items-center gap-2">
-              <Vibrate className="w-4 h-4" />
-              <span>لرزش لمسی</span>
-            </span>
-            <span className="text-xs font-extrabold">
-              {settings.vibrateEnabled ? 'روشن' : 'خاموش'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              clearGameHistory();
-              onHistoryCleared();
-              onToast('تاریخچه بازی‌ها پاک شد.');
-            }}
-            className="game-btn game-btn-red min-h-[56px] p-3.5 rounded-2xl flex items-center justify-between gap-2 cursor-pointer"
-          >
-            <span className="text-sm font-extrabold">پاک کردن تاریخچه</span>
-            <Trash2 className="w-4 h-4" />
-          </button>
+          <CrystalSwitchRow
+            checked={settings.vibrateEnabled}
+            onChange={(next) => onUpdateSettings({...settings, vibrateEnabled: next})}
+            title="لرزش لمسی"
+            icon={<Vibrate className="w-5 h-5 text-[#67E8F9]" />}
+          />
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            clearGameHistory();
+            onHistoryCleared();
+            onToast('تاریخچه بازی‌ها پاک شد.');
+          }}
+          className="game-btn game-btn-red w-full min-h-[50px] p-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <Trash2 className="w-4 h-4" />
+          <span className="text-sm font-extrabold">پاک کردن تاریخچه بازی‌ها</span>
+        </button>
       </JewelFrame>
 
       {/* Active Push / Local Notifications */}
@@ -254,49 +233,35 @@ window.PantomDowrAds = {
 
         <div className="grid md:grid-cols-2 gap-4 pt-3 border-t border-amber-400/25">
           <div className="space-y-3">
-            <button
-              type="button"
-              onClick={() =>
+            <CrystalSwitchRow
+              checked={settings.notifications.dailyWordReminder}
+              onChange={(next) =>
                 onUpdateSettings({
                   ...settings,
                   notifications: {
                     ...settings.notifications,
-                    dailyWordReminder: !settings.notifications.dailyWordReminder,
+                    dailyWordReminder: next,
                   },
                 })
               }
-              className="w-full p-3.5 rounded-2xl bg-[#12072D]/80 border border-purple-400/35 flex items-center justify-between gap-3 cursor-pointer text-right hover:border-amber-300/60"
-            >
-              <div>
-                <p className="text-sm font-extrabold text-white">کلمه روزانه</p>
-                <p className="text-xs text-purple-200/70">ارسال چالش یک کلمه تازه هر روز</p>
-              </div>
-              <span className={`text-xs font-extrabold shrink-0 ${settings.notifications.dailyWordReminder ? 'text-[#4CF59F]' : 'text-purple-300/50'}`}>
-                {settings.notifications.dailyWordReminder ? 'فعال' : 'خاموش'}
-              </span>
-            </button>
+              title="کلمه روزانه"
+              subtitle="ارسال چالش یک کلمه تازه هر روز"
+            />
 
-            <button
-              type="button"
-              onClick={() =>
+            <CrystalSwitchRow
+              checked={settings.notifications.weekendPartyReminder}
+              onChange={(next) =>
                 onUpdateSettings({
                   ...settings,
                   notifications: {
                     ...settings.notifications,
-                    weekendPartyReminder: !settings.notifications.weekendPartyReminder,
+                    weekendPartyReminder: next,
                   },
                 })
               }
-              className="w-full p-3.5 rounded-2xl bg-[#12072D]/80 border border-purple-400/35 flex items-center justify-between gap-3 cursor-pointer text-right hover:border-amber-300/60"
-            >
-              <div>
-                <p className="text-sm font-extrabold text-white">یادآور دورهمی شبانه</p>
-                <p className="text-xs text-purple-200/70">اطلاع‌رسانی در شب‌های مهمانی انتخابی</p>
-              </div>
-              <span className={`text-xs font-extrabold shrink-0 ${settings.notifications.weekendPartyReminder ? 'text-[#4CF59F]' : 'text-purple-300/50'}`}>
-                {settings.notifications.weekendPartyReminder ? 'فعال' : 'خاموش'}
-              </span>
-            </button>
+              title="یادآور دورهمی شبانه"
+              subtitle="اطلاع‌رسانی در شب‌های مهمانی انتخابی"
+            />
           </div>
 
           <div className="space-y-3">
@@ -397,20 +362,17 @@ window.PantomDowrAds = {
               این برنامه کاملاً رایگان است و جایگاه‌های بنری استاندارد برای کسب درآمد آماده اتصال هستند.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() =>
+          <CrystalSwitch
+            checked={settings.ads.bannersEnabled}
+            onChange={(next) =>
               onUpdateSettings({
                 ...settings,
-                ads: {...settings.ads, bannersEnabled: !settings.ads.bannersEnabled},
+                ads: {...settings.ads, bannersEnabled: next},
               })
             }
-            className={`game-btn min-h-[42px] px-4 rounded-xl text-xs font-extrabold cursor-pointer ${
-              settings.ads.bannersEnabled ? 'game-btn-green' : 'game-btn-slate'
-            }`}
-          >
-            {settings.ads.bannersEnabled ? 'بنرها فعال' : 'بنرها خاموش'}
-          </button>
+            label="نمایش تبلیغات بنری"
+            size="lg"
+          />
         </div>
 
         {/* Network picker */}
@@ -487,31 +449,31 @@ window.PantomDowrAds = {
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() =>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <CrystalSwitchRow
+            checked={settings.ads.testMode}
+            onChange={(next) =>
               onUpdateSettings({
                 ...settings,
-                ads: {...settings.ads, testMode: !settings.ads.testMode},
+                ads: {...settings.ads, testMode: next},
               })
             }
-            className="game-btn game-btn-slate min-h-[42px] px-4 rounded-xl text-xs font-extrabold cursor-pointer"
-          >
-            حالت نمایش: {settings.ads.testMode ? 'آزمایشی (Test Mode)' : 'زنده (Live SDK)'}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
+            title="حالت آزمایشی (Test Mode)"
+            subtitle={settings.ads.testMode ? 'نمایش بنر آزمایشی' : 'حالت زنده (Live SDK)'}
+            size="sm"
+          />
+          <CrystalSwitchRow
+            checked={settings.ads.houseAdFallback}
+            onChange={(next) =>
               onUpdateSettings({
                 ...settings,
-                ads: {...settings.ads, houseAdFallback: !settings.ads.houseAdFallback},
+                ads: {...settings.ads, houseAdFallback: next},
               })
             }
-            className="game-btn game-btn-slate min-h-[42px] px-4 rounded-xl text-xs font-extrabold cursor-pointer"
-          >
-            کادر جایگزین بنر: {settings.ads.houseAdFallback ? 'نمایش داده شود' : 'مخفی'}
-          </button>
+            title="کادر جایگزین بنر"
+            subtitle={settings.ads.houseAdFallback ? 'نمایش داده شود' : 'مخفی'}
+            size="sm"
+          />
         </div>
 
         {/* Live Preview of Banner Slot */}
