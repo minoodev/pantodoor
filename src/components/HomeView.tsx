@@ -77,10 +77,10 @@ export function HomeView({onNavigate, history, adConfig}: HomeViewProps) {
         <div className="p-4 sm:p-5 bg-gradient-to-b from-[#1A0B3B] to-[#0F0524] space-y-2.5">
           <button
             type="button"
-            onClick={() => onNavigate('dowr')}
-            className="game-btn game-btn-gold w-full min-h-[58px] rounded-2xl px-3 flex items-center gap-3 cursor-pointer"
+            onClick={() => onNavigate('mode')}
+            className="game-btn game-btn-gold w-full min-h-[60px] rounded-2xl px-3 flex items-center gap-3 cursor-pointer"
           >
-            <span className="w-11 h-11 rounded-xl bg-white/30 border border-white/60 flex items-center justify-center shrink-0">
+            <span className="w-11 h-11 rounded-full bg-white/30 border-2 border-white/70 flex items-center justify-center shrink-0 shadow-inner">
               <Play className="w-6 h-6 fill-current" />
             </span>
             <span className="font-display text-2xl sm:text-3xl flex-1 text-center pl-11">
@@ -92,9 +92,9 @@ export function HomeView({onNavigate, history, adConfig}: HomeViewProps) {
             <button
               type="button"
               onClick={() => onNavigate('dowr')}
-              className="game-btn game-btn-violet w-full min-h-[52px] rounded-2xl px-3 flex items-center gap-2.5 cursor-pointer"
+              className="game-btn game-btn-violet w-full min-h-[54px] rounded-2xl px-3 flex items-center gap-2.5 cursor-pointer"
             >
-              <span className="w-9 h-9 rounded-xl bg-white/20 border border-white/40 flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-full bg-white/25 border border-white/55 flex items-center justify-center shrink-0">
                 <Lightbulb className="w-5 h-5 text-[#FFE047]" />
               </span>
               <span className="flex-1 text-right">
@@ -108,9 +108,9 @@ export function HomeView({onNavigate, history, adConfig}: HomeViewProps) {
             <button
               type="button"
               onClick={() => onNavigate('pantomime')}
-              className="game-btn game-btn-blue w-full min-h-[52px] rounded-2xl px-3 flex items-center gap-2.5 cursor-pointer"
+              className="game-btn game-btn-blue w-full min-h-[54px] rounded-2xl px-3 flex items-center gap-2.5 cursor-pointer"
             >
-              <span className="w-9 h-9 rounded-xl bg-white/20 border border-white/40 flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-full bg-white/25 border border-white/55 flex items-center justify-center shrink-0">
                 <Theater className="w-5 h-5 text-white" />
               </span>
               <span className="flex-1 text-right">
@@ -126,25 +126,31 @@ export function HomeView({onNavigate, history, adConfig}: HomeViewProps) {
             <button
               type="button"
               onClick={() => onNavigate('settings')}
-              className="game-btn game-btn-blue min-h-[46px] rounded-xl px-2 flex items-center justify-center gap-1.5 font-extrabold text-xs sm:text-sm cursor-pointer"
+              className="game-btn game-btn-blue min-h-[48px] rounded-2xl px-2 flex items-center justify-center gap-1.5 font-extrabold text-xs sm:text-sm cursor-pointer"
             >
-              <Settings className="w-4 h-4 shrink-0" />
+              <span className="w-7 h-7 rounded-full bg-white/22 border border-white/50 flex items-center justify-center shrink-0">
+                <Settings className="w-3.5 h-3.5" />
+              </span>
               <span>تنظیمات</span>
             </button>
             <button
               type="button"
               onClick={() => setShowGuide((v) => !v)}
-              className="game-btn game-btn-green min-h-[46px] rounded-xl px-2 flex items-center justify-center gap-1.5 font-extrabold text-xs sm:text-sm cursor-pointer"
+              className="game-btn game-btn-green min-h-[48px] rounded-2xl px-2 flex items-center justify-center gap-1.5 font-extrabold text-xs sm:text-sm cursor-pointer"
             >
-              <BookOpen className="w-4 h-4 shrink-0" />
+              <span className="w-7 h-7 rounded-full bg-white/22 border border-white/50 flex items-center justify-center shrink-0">
+                <BookOpen className="w-3.5 h-3.5" />
+              </span>
               <span>راهنما</span>
             </button>
             <button
               type="button"
               onClick={() => onNavigate('words')}
-              className="game-btn game-btn-red min-h-[46px] rounded-xl px-2 flex items-center justify-center gap-1.5 font-extrabold text-xs sm:text-sm cursor-pointer"
+              className="game-btn game-btn-red min-h-[48px] rounded-2xl px-2 flex items-center justify-center gap-1.5 font-extrabold text-xs sm:text-sm cursor-pointer"
             >
-              <PlusCircle className="w-4 h-4 shrink-0" />
+              <span className="w-7 h-7 rounded-full bg-white/22 border border-white/50 flex items-center justify-center shrink-0">
+                <PlusCircle className="w-3.5 h-3.5" />
+              </span>
               <span>کلمه من</span>
             </button>
           </div>

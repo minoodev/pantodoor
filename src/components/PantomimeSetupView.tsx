@@ -1,15 +1,28 @@
-import {Check, Lock, Minus, Music, Play, Plus, Theater, Trash2, Users} from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Lock,
+  Minus,
+  Music,
+  Play,
+  Plus,
+  Theater,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import {useMemo, useState} from 'react';
 import {CATEGORIES, DEFAULT_TEAM_NAMES, DIFFICULTY_LABELS, TEAM_COLORS} from '../data/categories';
 import {formatFaNumber, getCategoryCounts} from '../data/wordBank';
 import type {CategoryId, Difficulty, GameConfig, Team} from '../types';
-import {CategoryIcon} from './CategoryIcon';
+import {GlossyCategoryBadge} from './CategoryIcon';
 
 interface PantomimeSetupViewProps {
   defaultSound: boolean;
   defaultVibrate: boolean;
   defaultAvoidRepeats: boolean;
   onStartGame: (config: GameConfig, teams: Team[]) => void;
+  onBack: () => void;
 }
 
 interface DraftTeam {
@@ -33,9 +46,11 @@ export function PantomimeSetupView({
   defaultVibrate,
   defaultAvoidRepeats,
   onStartGame,
+  onBack,
 }: PantomimeSetupViewProps) {
   const counts = useMemo(() => getCategoryCounts(), []);
 
+  const [step, setStep] = useState<'teams' | 'config'>('teams');
   const [teams, setTeams] = useState<DraftTeam[]>([
     {id: 't1', name: DEFAULT_TEAM_NAMES[0], color: TEAM_COLORS[0], size: 2},
     {id: 't2', name: DEFAULT_TEAM_NAMES[1], color: TEAM_COLORS[1], size: 2},
@@ -150,124 +165,158 @@ export function PantomimeSetupView({
   };
 
   const totalPlayers = teams.reduce((sum, t) => sum + t.size, 0);
-  const selectedWordsTotal = selectedCategories.reduce((sum, id) => sum + (counts[id] || 0), 0);
 
-  return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-28 md:pb-14 space-y-6">
-      {/* Header Banner */}
-      <section className="stage-panel-violet p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-extrabold text-[#FFE899] inline-flex items-center gap-1.5">
-            <Theater className="w-4 h-4" />
-            <span>ادابازی · تیم‌های دلخواه ۲ به ۲، ۵ به ۵، سه‌تیمه و بیشتر!</span>
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl text-white drop-shadow">
-            تنظیمات پانتومیم
+  // === STEP 2 OF 3: FLEXIBLE TEAMS ===
+  if (step === 'teams') {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-28 md:pb-14 space-y-5">
+        <section className="stage-panel-violet p-4 sm:p-5 text-center space-y-1">
+          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/15 border border-white/30 text-[11px] font-extrabold text-[#FFE899]">
+            <span>مرحله ۲ از ۳</span>
+            <span>·</span>
+            <span>تیم‌های پانتومیم</span>
+          </div>
+          <h1 className="font-display text-3xl text-white inline-flex items-center justify-center gap-2">
+            <Theater className="w-7 h-7 text-[#FFE047]" />
+            <span>ساخت تیم‌های ادابازی</span>
           </h1>
-        </div>
-        <div className="rounded-2xl bg-[#1D0B4A]/80 border-2 border-purple-300/60 px-4 py-2.5 text-center shrink-0">
-          <p className="font-display text-2xl text-[#FFE047] tabular-nums">
-            {formatFaNumber(teams.length)} تیم ({formatFaNumber(totalPlayers)} نفر)
+          <p className="text-xs font-bold text-purple-100/90 tabular-nums">
+            {formatFaNumber(teams.length)} تیم · مجموع {formatFaNumber(totalPlayers)} بازیکن
           </p>
-          <p className="text-[11px] font-bold text-purple-100 tabular-nums">
-            {formatFaNumber(selectedWordsTotal)} کلمه قفل‌شده
-          </p>
-        </div>
-      </section>
+        </section>
 
-      {/* Flexible Teams & Quick Presets */}
-      <section className="stage-panel p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-2xl text-[#FFE899] inline-flex items-center gap-2">
-            <Users className="w-6 h-6 text-[#C084FC]" />
-            <span>تیم‌های مسابقه ({formatFaNumber(teams.length)} از ۵)</span>
-          </h2>
-          <button
-            type="button"
-            onClick={addTeam}
-            disabled={teams.length >= 5}
-            className="game-btn game-btn-gold inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold disabled:opacity-45 cursor-pointer whitespace-nowrap min-h-[42px]"
-          >
-            <Plus className="w-4 h-4" />
-            <span>افزودن تیم</span>
-          </button>
-        </div>
-
-        {/* Preset pills: 2v2, 3v3, 4v4, 5v5, 3 teams, 4 teams */}
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((p) => (
+        <section className="stage-panel p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-2xl text-[#FFE899] inline-flex items-center gap-2">
+              <Users className="w-6 h-6 text-[#C084FC]" />
+              <span>چیدمان سریع و تیم‌ها</span>
+            </h2>
             <button
-              key={p.label}
               type="button"
-              onClick={() => applyPreset(p.teams, p.size)}
-              className="game-btn game-btn-glass px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer"
+              onClick={addTeam}
+              disabled={teams.length >= 5}
+              className="game-btn game-btn-gold inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold disabled:opacity-45 cursor-pointer min-h-[42px]"
             >
-              {p.label}
+              <Plus className="w-4 h-4" />
+              <span>افزودن تیم</span>
             </button>
-          ))}
-        </div>
+          </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {teams.map((team, idx) => (
-            <div
-              key={team.id}
-              className="rounded-2xl border-2 bg-[#160B3A]/90 p-3 space-y-2.5"
-              style={{borderColor: `${team.color}AA`}}
-            >
-              <div className="flex items-center gap-2">
-                <span
-                  className="w-4 h-4 rounded-full shrink-0 border border-white"
-                  style={{backgroundColor: team.color}}
-                />
-                <input
-                  type="text"
-                  value={team.name}
-                  onChange={(e) => updateTeamName(team.id, e.target.value)}
-                  placeholder={`تیم ${formatFaNumber(idx + 1)}`}
-                  maxLength={22}
-                  className="flex-1 min-w-0 bg-transparent text-sm font-extrabold text-white focus:outline-none py-1"
-                />
-                {teams.length > 2 && (
-                  <button
-                    type="button"
-                    onClick={() => removeTeam(team.id)}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-300 hover:bg-rose-950/60 cursor-pointer"
-                    aria-label="حذف تیم"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-              <div className="flex items-center justify-between text-xs font-bold text-purple-200">
-                <span>تعداد اعضای تیم:</span>
-                <div className="inline-flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => stepTeamSize(team.id, -1)}
-                    className="w-7 h-7 rounded-lg bg-purple-800/80 text-white flex items-center justify-center cursor-pointer"
-                  >
-                    <Minus className="w-3.5 h-3.5" />
-                  </button>
-                  <span className="tabular-nums text-sm font-extrabold text-[#FFE047] min-w-[20px] text-center">
-                    {formatFaNumber(team.size)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => stepTeamSize(team.id, 1)}
-                    className="w-7 h-7 rounded-lg bg-purple-800/80 text-white flex items-center justify-center cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
+          <div className="flex flex-wrap gap-2">
+            {PRESETS.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => applyPreset(p.teams, p.size)}
+                className="game-btn game-btn-glass px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer"
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {teams.map((team, idx) => (
+              <div
+                key={team.id}
+                className="rounded-2xl border-2 bg-[#160B3A]/90 p-3 space-y-2.5"
+                style={{borderColor: `${team.color}AA`}}
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className="w-4 h-4 rounded-full shrink-0 border border-white"
+                    style={{backgroundColor: team.color}}
+                  />
+                  <input
+                    type="text"
+                    value={team.name}
+                    onChange={(e) => updateTeamName(team.id, e.target.value)}
+                    placeholder={`تیم ${formatFaNumber(idx + 1)}`}
+                    maxLength={22}
+                    className="flex-1 min-w-0 bg-transparent text-sm font-extrabold text-white focus:outline-none py-1"
+                  />
+                  {teams.length > 2 && (
+                    <button
+                      type="button"
+                      onClick={() => removeTeam(team.id)}
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-300 hover:bg-rose-950/60 cursor-pointer"
+                      aria-label="حذف تیم"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center justify-between text-xs font-bold text-purple-200">
+                  <span>تعداد اعضای تیم:</span>
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => stepTeamSize(team.id, -1)}
+                      className="w-7 h-7 rounded-lg bg-purple-800/80 text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="tabular-nums text-sm font-extrabold text-[#FFE047] min-w-[20px] text-center">
+                      {formatFaNumber(team.size)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => stepTeamSize(team.id, 1)}
+                      className="w-7 h-7 rounded-lg bg-purple-800/80 text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+        </section>
+
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <button
+            type="button"
+            onClick={onBack}
+            className="game-btn game-btn-blue min-h-[56px] rounded-2xl px-3 flex items-center gap-2 cursor-pointer"
+          >
+            <span className="w-10 h-10 rounded-full bg-white/25 border border-white/60 flex items-center justify-center shrink-0">
+              <ArrowRight className="w-5 h-5" strokeWidth={2.8} />
+            </span>
+            <span className="font-display text-2xl flex-1 text-center pl-4">قبلی</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setStep('config');
+              window.scrollTo({top: 0, behavior: 'smooth'});
+            }}
+            className="game-btn game-btn-green min-h-[56px] rounded-2xl px-3 flex items-center gap-2 cursor-pointer"
+          >
+            <span className="w-10 h-10 rounded-full bg-white/25 border border-white/60 flex items-center justify-center shrink-0">
+              <ArrowLeft className="w-5 h-5" strokeWidth={2.8} />
+            </span>
+            <span className="font-display text-2xl flex-1 text-center pl-4">تأیید</span>
+          </button>
         </div>
+      </div>
+    );
+  }
+
+  // === STEP 3 OF 3: RULES & 3-COL GLOSSY ICON CATEGORIES ===
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-28 md:pb-14 space-y-5">
+      <section className="stage-panel-violet p-4 sm:p-5 text-center space-y-1">
+        <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/15 border border-white/30 text-[11px] font-extrabold text-[#FFE899]">
+          <span>مرحله ۳ از ۳</span>
+          <span>·</span>
+          <span>قوانین و دسته‌بندی‌ها</span>
+        </div>
+        <h1 className="font-display text-3xl text-white drop-shadow">تنظیمات نهایی پانتومیم</h1>
       </section>
 
-      {/* Rules, Timer, Music */}
-      <section className="stage-panel p-5 sm:p-6 space-y-5">
-        <div className="grid md:grid-cols-2 gap-6">
+      <section className="stage-panel p-5 space-y-5">
+        <div className="grid md:grid-cols-2 gap-5">
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-extrabold text-white">تعداد دور (راند)</p>
@@ -395,8 +444,8 @@ export function PantomimeSetupView({
         </div>
       </section>
 
-      {/* Locked Categories */}
-      <section className="stage-panel p-5 sm:p-6 space-y-4">
+      {/* 3-Column Glossy Icon Category Grid */}
+      <section className="stage-panel p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-2xl text-[#FFE899]">دسته‌بندی‌ها</h2>
@@ -424,7 +473,7 @@ export function PantomimeSetupView({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
           {CATEGORIES.map((cat) => {
             const active = selectedCategories.includes(cat.id);
             return (
@@ -432,27 +481,24 @@ export function PantomimeSetupView({
                 key={cat.id}
                 type="button"
                 onClick={() => toggleCategory(cat.id)}
-                className={`flex items-center gap-2.5 p-3 rounded-2xl border-2 text-right cursor-pointer min-h-[56px] ${
+                className={`relative flex flex-col items-center text-center gap-1.5 p-2.5 rounded-2xl border-2 cursor-pointer transition-all ${
                   active
-                    ? 'bg-gradient-to-l from-purple-800/90 to-fuchsia-900/80 border-[#C084FC]'
+                    ? 'bg-gradient-to-b from-[#351B78]/95 to-[#1B0D45]/95 border-[#C084FC] shadow-[0_0_12px_rgba(192,132,252,0.32)]'
                     : 'bg-[#160B3A]/75 border-purple-500/30 opacity-75'
                 }`}
               >
-                <span
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white"
-                  style={{backgroundColor: active ? cat.accent : '#475569'}}
-                >
-                  <CategoryIcon id={cat.id} className="w-4 h-4" />
+                {active && (
+                  <span className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-[#10C469] text-white flex items-center justify-center border border-white shadow">
+                    <Check className="w-3 h-3" strokeWidth={3} />
+                  </span>
+                )}
+                <GlossyCategoryBadge id={cat.id} size="md" active={active} />
+                <span className="text-[11px] font-extrabold text-white truncate w-full">
+                  {cat.shortTitle}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs sm:text-sm font-extrabold text-white truncate">
-                    {cat.shortTitle}
-                  </p>
-                  <p className="text-[11px] font-bold text-purple-200/80 tabular-nums">
-                    {formatFaNumber(counts[cat.id] || 0)} کلمه
-                  </p>
-                </div>
-                {active && <Check className="w-4 h-4 text-[#4CF59F] shrink-0" strokeWidth={3} />}
+                <span className="text-[9.5px] font-bold text-purple-200/80 tabular-nums">
+                  {formatFaNumber(counts[cat.id] || 0)} کلمه
+                </span>
               </button>
             );
           })}
@@ -460,14 +506,30 @@ export function PantomimeSetupView({
         {errorMsg && <p className="text-sm font-extrabold text-rose-300">{errorMsg}</p>}
       </section>
 
-      <div className="sticky bottom-20 md:bottom-4 z-20">
+      <div className="sticky bottom-20 md:bottom-4 z-20 grid grid-cols-12 gap-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            setStep('teams');
+            window.scrollTo({top: 0, behavior: 'smooth'});
+          }}
+          className="col-span-4 sm:col-span-3 game-btn game-btn-blue min-h-[58px] rounded-2xl px-2 flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <ArrowRight className="w-5 h-5" strokeWidth={2.8} />
+          <span className="font-display text-xl">قبلی</span>
+        </button>
+
         <button
           type="button"
           onClick={handleStart}
-          className="game-btn game-btn-green w-full min-h-[60px] rounded-2xl font-display text-3xl flex items-center justify-center gap-3 cursor-pointer"
+          className="col-span-8 sm:col-span-9 game-btn game-btn-gold min-h-[58px] rounded-2xl px-3 flex items-center gap-2.5 cursor-pointer"
         >
-          <Play className="w-7 h-7 fill-current" />
-          <span>شروع مسابقه پانتومیم</span>
+          <span className="w-10 h-10 rounded-full bg-white/30 border-2 border-white/70 flex items-center justify-center shrink-0">
+            <Play className="w-5 h-5 fill-current" />
+          </span>
+          <span className="font-display text-2xl flex-1 text-center pl-4">
+            شروع پانتومیم
+          </span>
         </button>
       </div>
     </div>

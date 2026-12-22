@@ -98,11 +98,13 @@ export function DowrRoundTable({
 }: DowrRoundTableProps) {
   const count = seats.length;
   const skinMeta = TABLE_SKIN_META[skin] ?? TABLE_SKIN_META.classic_wood;
+  const safeSpeakerIdx = count > 0 ? ((activeSpeakerSeatIdx % count) + count) % count : -1;
+  const safeGuesserIdx = count > 0 ? ((activeGuesserSeatIdx % count) + count) % count : -1;
 
   // Elliptical seating calibrated to the 3D isometric round tables with generous top clearance
   const coords = useMemo(() => {
-    const rx = compact ? 38 : 39;
-    const ry = compact ? 33 : 33;
+    const rx = compact ? 37 : 38;
+    const ry = compact ? 32 : 32;
     const centerY = compact ? 54 : 53;
     return seats.map((_, idx) => {
       const angle = (idx / Math.max(1, count)) * Math.PI * 2 - Math.PI / 2;
@@ -113,18 +115,16 @@ export function DowrRoundTable({
     });
   }, [seats, count, compact]);
 
-  const speakerPos = coords[activeSpeakerSeatIdx];
-  const guesserPos = coords[activeGuesserSeatIdx];
+  const speakerPos = safeSpeakerIdx >= 0 ? coords[safeSpeakerIdx] : undefined;
+  const guesserPos = safeGuesserIdx >= 0 ? coords[safeGuesserIdx] : undefined;
 
   return (
     <div
       className={`relative w-full mx-auto ${
-        compact ? 'max-w-[440px] pt-6 pb-4' : 'max-w-[600px] pt-8 pb-5'
+        compact ? 'max-w-[440px] pt-7 pb-6' : 'max-w-[600px] pt-9 pb-7'
       }`}
     >
-      <div
-        className={`relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-[28px] overflow-visible`}
-      >
+      <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-[28px] overflow-visible">
         {/* Ambient spotlight glow behind the 3D table */}
         <div
           className={`pointer-events-none absolute -inset-2 rounded-[34px] blur-2xl opacity-60 transition-colors duration-300 ${
@@ -146,80 +146,124 @@ export function DowrRoundTable({
             className="w-full h-full object-cover scale-[1.03] select-none pointer-events-none"
             draggable={false}
           />
-          {/* Subtle vignette for high-contrast center card readability */}
           <div
             className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(14,7,32,0.52)_0%,rgba(14,7,32,0.16)_52%,rgba(11,6,24,0.62)_100%)]"
             aria-hidden="true"
           />
         </div>
 
-        {/* Glowing laser/beam connecting Speaker <-> Opposite Guesser */}
+        {/* Dual-layer glowing laser beam locked to exact circle centers (Speaker <-> Guesser) */}
         {speakerPos && guesserPos && (
           <svg
-            className="absolute inset-0 w-full h-full pointer-events-none z-10"
+            className="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible"
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
           >
             <defs>
-              <linearGradient id="dowrBeamGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor={urgent ? '#F43F5E' : '#FFE047'} stopOpacity="0.95" />
-                <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.95" />
-                <stop offset="100%" stopColor={urgent ? '#F43F5E' : '#22D3EE'} stopOpacity="0.95" />
+              <linearGradient id="dowrBeamCore" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor={urgent ? '#F43F5E' : '#FFE047'} stopOpacity="1" />
+                <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.98" />
+                <stop offset="100%" stopColor={urgent ? '#F43F5E' : '#22D3EE'} stopOpacity="1" />
               </linearGradient>
+              <filter id="dowrBeamGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="1.4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
             </defs>
+            {/* Outer soft halo */}
             <line
               x1={speakerPos.x}
               y1={speakerPos.y}
               x2={guesserPos.x}
               y2={guesserPos.y}
-              stroke="url(#dowrBeamGrad)"
-              strokeWidth="1.25"
-              strokeDasharray="2.5 2"
-              opacity="0.82"
+              stroke={urgent ? '#F43F5E' : '#FFE047'}
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              opacity="0.34"
+              filter="url(#dowrBeamGlow)"
             />
+            {/* Crisp dashed core */}
+            <line
+              x1={speakerPos.x}
+              y1={speakerPos.y}
+              x2={guesserPos.x}
+              y2={guesserPos.y}
+              stroke="url(#dowrBeamCore)"
+              strokeWidth="1.25"
+              strokeDasharray="2.6 1.8"
+              strokeLinecap="round"
+              opacity="0.96"
+            />
+            {/* Center anchor dots */}
+            <circle cx={speakerPos.x} cy={speakerPos.y} r="1.9" fill={urgent ? '#F43F5E' : '#FFE047'} />
+            <circle cx={guesserPos.x} cy={guesserPos.y} r="1.9" fill={urgent ? '#F43F5E' : '#22D3EE'} />
           </svg>
         )}
 
         {/* Center Glassmorphic Word / Clock Surface */}
         <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none px-8 pt-2">
-          <div className="pointer-events-auto rounded-2xl bg-[#14082E]/82 backdrop-blur-md border-2 border-amber-300/65 shadow-[0_8px_28px_rgba(0,0,0,0.6)] px-3.5 py-2.5 sm:px-5 sm:py-3.5 max-w-[72%] sm:max-w-[62%]">
+          <div className="pointer-events-auto rounded-2xl bg-[#14082E]/84 backdrop-blur-md border-2 border-amber-300/65 shadow-[0_8px_28px_rgba(0,0,0,0.6)] px-3.5 py-2.5 sm:px-5 sm:py-3.5 max-w-[72%] sm:max-w-[62%]">
             {centerContent}
           </div>
         </div>
 
-        {/* Seated Cartoon Avatars around the 3D chairs (never clipped!) */}
+        {/* Seated Cartoon Avatars: wrapper strictly sized to avatar circle so -translate-x/y-1/2 hits EXACT center */}
         {seats.map((seat, idx) => {
           const pos = coords[idx];
-          const isSpeaker = idx === activeSpeakerSeatIdx;
-          const isGuesser = idx === activeGuesserSeatIdx;
+          const isSpeaker = idx === safeSpeakerIdx;
+          const isGuesser = idx === safeGuesserIdx;
+          const isActive = isSpeaker || isGuesser;
+          const avatarSize = compact ? (isActive ? 42 : 34) : isActive ? 50 : 40;
 
           return (
             <div
               key={seat.seatIdx}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center transition-all duration-300 ${
-                isSpeaker || isGuesser ? 'z-30' : 'z-20 opacity-95'
+              className={`absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-300 ${
+                isActive ? 'z-30 opacity-100 scale-100' : 'z-20 opacity-60 scale-95'
               }`}
-              style={{left: `${pos.x}%`, top: `${pos.y}%`}}
+              style={{
+                left: `${pos.x}%`,
+                top: `${pos.y}%`,
+                width: avatarSize,
+                height: avatarSize,
+              }}
             >
+              {/* Out-of-flow role pill ABOVE circle (never shifts center!) */}
               {isSpeaker && (
-                <span className="mb-0.5 px-1.5 py-0.5 rounded-full bg-[#FFE047] text-[#361800] text-[9px] font-black shadow whitespace-nowrap border border-white/80">
+                <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2 py-0.5 rounded-full bg-[#FFE047] text-[#361800] text-[9px] font-black shadow whitespace-nowrap border border-white/85">
                   گوینده
                 </span>
               )}
               {isGuesser && (
-                <span className="mb-0.5 px-1.5 py-0.5 rounded-full bg-[#22D3EE] text-[#082F49] text-[9px] font-black shadow whitespace-nowrap border border-white/80">
+                <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2 py-0.5 rounded-full bg-[#22D3EE] text-[#082F49] text-[9px] font-black shadow whitespace-nowrap border border-white/85">
                   حدس‌زننده
                 </span>
               )}
+
               <PlayerAvatar
                 index={seat.avatarId}
                 ringColor={seat.teamColor}
-                size={compact ? (isSpeaker || isGuesser ? 42 : 34) : isSpeaker || isGuesser ? 50 : 40}
-                highlighted={isSpeaker || isGuesser}
+                size={avatarSize}
+                highlighted={isActive}
                 isLeader={isSpeaker}
                 emotion={isSpeaker ? 'excited' : isGuesser ? 'happy' : 'normal'}
-                label={seat.name}
               />
+
+              {/* Out-of-flow player name pill BELOW circle (never shifts center!) */}
+              <span
+                className={`pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold max-w-[78px] truncate whitespace-nowrap shadow ${
+                  isSpeaker
+                    ? 'bg-[#FFE047] text-[#361800] border border-white/80'
+                    : isGuesser
+                    ? 'bg-[#22D3EE] text-[#082F49] border border-white/80'
+                    : 'bg-[#1D0E36]/95 text-purple-100 border border-purple-400/40'
+                }`}
+              >
+                {seat.name}
+              </span>
             </div>
           );
         })}

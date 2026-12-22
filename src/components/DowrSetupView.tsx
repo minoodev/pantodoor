@@ -1,9 +1,22 @@
-import {Check, Lock, Minus, Music, Play, Plus, Shuffle, Timer, Users, Zap} from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Lock,
+  Minus,
+  Music,
+  Play,
+  Plus,
+  Shuffle,
+  Timer,
+  Users,
+  Zap,
+} from 'lucide-react';
 import {useMemo, useState} from 'react';
 import {CATEGORIES, DEFAULT_PLAYER_NAMES, TEAM_COLORS} from '../data/categories';
-import {formatFaNumber, getCategoryCounts} from '../data/wordBank';
-import type {CategoryId, DowrSubMode, GameConfig, TableSkin, Team} from '../types';
-import {CategoryIcon} from './CategoryIcon';
+import {formatFaNumber, getCategoryCountsByTier} from '../data/wordBank';
+import type {CategoryId, DowrSubMode, GameConfig, TableSkin, Team, WordLengthTier} from '../types';
+import {GlossyCategoryBadge} from './CategoryIcon';
 import {buildDowrTableSeats, DowrRoundTable, TABLE_SKIN_META} from './DowrRoundTable';
 import {PlayerAvatar} from './PlayerAvatar';
 
@@ -12,24 +25,31 @@ interface DowrSetupViewProps {
   defaultVibrate: boolean;
   defaultAvoidRepeats: boolean;
   onStartGame: (config: GameConfig, teams: Team[]) => void;
+  onBack: () => void;
 }
 
 const VALID_PLAYER_COUNTS = [4, 6, 8, 10] as const;
+
+const WORD_LENGTH_TIERS: Array<{id: WordLengthTier; title: string; subtitle: string; badge: string}> = [
+  {id: 'single', title: 'کم (آسان)', subtitle: 'فقط تک‌کلمه‌ای', badge: '۱ کلمه'},
+  {id: 'double', title: 'متوسط', subtitle: 'ترکیب دوکلمه‌ای', badge: '۲ کلمه'},
+  {id: 'multi', title: 'زیاد (سخت)', subtitle: 'چندکلمه‌ای و ضرب‌المثل', badge: '۳+ کلمه'},
+];
 
 export function DowrSetupView({
   defaultSound,
   defaultVibrate,
   defaultAvoidRepeats,
   onStartGame,
+  onBack,
 }: DowrSetupViewProps) {
-  const counts = useMemo(() => getCategoryCounts(), []);
-
+  const [step, setStep] = useState<'teams' | 'table'>('teams');
   const [subMode, setSubMode] = useState<DowrSubMode>('classic_teams');
+  const [wordLengthTier, setWordLengthTier] = useState<WordLengthTier>('single');
   const [playerCount, setPlayerCount] = useState<(typeof VALID_PLAYER_COUNTS)[number]>(6);
   const [players, setPlayers] = useState<string[]>(DEFAULT_PLAYER_NAMES.slice(0, 10));
-  const [turnDurationSec, setTurnDurationSec] = useState(120); // 01:30, 02:00, 02:30 (default 02:00)
-  const [foulPenalty] = useState(0); // Dowr has NO foul button
-  const [endTimerPenalty, setEndTimerPenalty] = useState(5); // ONLY -2, -5, -10 (default -5)
+  const [turnDurationSec, setTurnDurationSec] = useState(120); // ONLY 01:30, 02:00, 02:30
+  const [endTimerPenalty, setEndTimerPenalty] = useState(5); // ONLY -2, -5, -10
   const [musicEnabled, setMusicEnabled] = useState(true);
   const [tableSkin, setTableSkin] = useState<TableSkin>('classic_wood');
   const [showForbiddenWords, setShowForbiddenWords] = useState(true);
@@ -39,6 +59,7 @@ export function DowrSetupView({
   );
   const [errorMsg, setErrorMsg] = useState('');
 
+  const counts = useMemo(() => getCategoryCountsByTier(wordLengthTier), [wordLengthTier]);
   const activePlayers = players.slice(0, playerCount);
   const pairCount = playerCount / 2;
 
@@ -70,7 +91,6 @@ export function DowrSetupView({
     setErrorMsg('');
   };
 
-  // Strictly opposite-seat 2-person teams (4->2, 6->3, 8->4, 10->5)
   const previewTeams: Team[] = useMemo(() => {
     const clean = activePlayers.map((p, i) => p.trim() || `بازیکن ${formatFaNumber(i + 1)}`);
     return Array.from({length: pairCount}).map((_, idx) => ({
@@ -109,9 +129,10 @@ export function DowrSetupView({
       turnDurationSec,
       selectedCategories,
       difficulties: [1, 2, 3],
+      wordLengthTier,
       speedRound: true,
       correctPoints: 10,
-      foulPenalty,
+      foulPenalty: 0,
       endTimerPenalty,
       maxSkipsPerTurn: 99,
       threeCardChoice: false,
@@ -126,90 +147,74 @@ export function DowrSetupView({
     onStartGame(config, builtTeams);
   };
 
-  return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-28 md:pb-14 space-y-6">
-      {/* Header Banner */}
-      <section className="stage-panel-blue p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-extrabold text-[#FFE899]">
-            میز گرد زنده · تیم‌های دونفره (۴، ۶، ۸ یا ۱۰ نفر)
+  // === STEP 2 OF 3: TEAMS & OPPOSITE-SEAT PLAYERS ===
+  if (step === 'teams') {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-28 md:pb-14 space-y-5">
+        <section className="stage-panel-blue p-4 sm:p-5 text-center space-y-1">
+          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/15 border border-white/30 text-[11px] font-extrabold text-[#FFE899]">
+            <span>مرحله ۲ از ۳</span>
+            <span>·</span>
+            <span>تیم‌های دونفره دُور</span>
+          </div>
+          <h1 className="font-display text-3xl text-white drop-shadow">انتخاب بازیکنان</h1>
+          <p className="text-xs font-bold text-sky-100/90">
+            یارهای هم‌رنگ روبه‌روی هم می‌نشینند ({formatFaNumber(pairCount)} تیم دونفره)
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl text-white drop-shadow">
-            انتخاب بازیکنان و میز دُور
-          </h1>
-          <p className="text-xs sm:text-sm text-sky-100 font-medium">
-            آهنگ هیجانی تا پایان زمان خطری‌تر می‌شود! صحیح زدن خودکار نوبت را پاس می‌دهد.
-          </p>
-        </div>
-        <div className="rounded-2xl bg-[#0E1E5C]/80 border-2 border-sky-300/60 px-4 py-2.5 text-center shrink-0">
-          <p className="font-display text-2xl text-[#FFE047] tabular-nums">
-            {formatFaNumber(pairCount)} تیم دونفره
-          </p>
-          <p className="text-[11px] font-bold text-sky-100 tabular-nums">
-            {formatFaNumber(playerCount)} بازیکن دور میز
-          </p>
-        </div>
-      </section>
+        </section>
 
-      {/* Mode Switcher */}
-      <section className="grid sm:grid-cols-2 gap-4">
-        <button
-          type="button"
-          onClick={() => setSubMode('classic_teams')}
-          className={`p-5 text-right cursor-pointer transition-all flex flex-col gap-2 ${
-            subMode === 'classic_teams' ? 'stage-panel-amber' : 'stage-panel'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 font-display text-2xl text-white">
+        {/* Sub-mode switcher */}
+        <section className="grid sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => setSubMode('classic_teams')}
+            className={`p-4 text-right cursor-pointer transition-all flex items-center gap-3 ${
+              subMode === 'classic_teams' ? 'stage-panel-amber' : 'stage-panel opacity-85'
+            }`}
+          >
+            <span className="w-11 h-11 rounded-2xl bg-white/20 border border-white/50 flex items-center justify-center shrink-0">
               <Timer className="w-6 h-6 text-[#FFF7B2]" />
-              دُور کلاسیک (میز ۲ دقیقه‌ای)
             </span>
+            <div className="flex-1 min-w-0">
+              <p className="font-display text-xl text-white">دُور کلاسیک (میز زنده)</p>
+              <p className="text-[11px] font-bold text-amber-100/90">تایمر یکسره با آهنگ خطری و پاس خودکار</p>
+            </div>
             {subMode === 'classic_teams' && (
-              <span className="w-7 h-7 rounded-full bg-[#10C469] text-white flex items-center justify-center border border-white">
+              <span className="w-7 h-7 rounded-full bg-[#10C469] text-white flex items-center justify-center border border-white shrink-0">
                 <Check className="w-4 h-4" strokeWidth={3} />
               </span>
             )}
-          </div>
-          <p className="text-xs sm:text-sm text-purple-50/95 leading-relaxed font-medium">
-            تایمر یکسره با آهنگ خطری! امتیاز سرعتی است: <strong>زیر ۱۰ث = +۱۰</strong> و هر ۵ث بعد ۲ امتیاز کم می‌شود. فقط دو دکمه دارید: <strong>«صحیح»</strong> (پاس خودکار) و <strong>«کلمه بعدی» (-۱ امتیاز)</strong>!
-          </p>
-        </button>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setSubMode('dowr_plus')}
-          className={`p-5 text-right cursor-pointer transition-all flex flex-col gap-2 ${
-            subMode === 'dowr_plus' ? 'stage-panel-violet' : 'stage-panel'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 font-display text-2xl text-white">
+          <button
+            type="button"
+            onClick={() => setSubMode('dowr_plus')}
+            className={`p-4 text-right cursor-pointer transition-all flex items-center gap-3 ${
+              subMode === 'dowr_plus' ? 'stage-panel-violet' : 'stage-panel opacity-85'
+            }`}
+          >
+            <span className="w-11 h-11 rounded-2xl bg-white/20 border border-white/50 flex items-center justify-center shrink-0">
               <Zap className="w-6 h-6 text-[#FFE047]" />
-              دُور پلاس (زمان اختصاصی تیم)
             </span>
+            <div className="flex-1 min-w-0">
+              <p className="font-display text-xl text-white">دُور پلاس (زمان اختصاصی)</p>
+              <p className="text-[11px] font-bold text-purple-100/90">کل زمان برای یک تیم تا بیشترین حدس</p>
+            </div>
             {subMode === 'dowr_plus' && (
-              <span className="w-7 h-7 rounded-full bg-[#10C469] text-white flex items-center justify-center border border-white">
+              <span className="w-7 h-7 rounded-full bg-[#10C469] text-white flex items-center justify-center border border-white shrink-0">
                 <Check className="w-4 h-4" strokeWidth={3} />
               </span>
             )}
-          </div>
-          <p className="text-xs sm:text-sm text-purple-50/95 leading-relaxed font-medium">
-            کل زمان انتخابی به یک تیم اختصاص دارد تا پشت‌سرهم بیشترین کلمه را برساند (کلمه بعدی: ۱- امتیاز)!
-          </p>
-        </button>
-      </section>
+          </button>
+        </section>
 
-      {/* Player Avatar Picker & Live Wooden Table Preview matching screenshots #4 & #6 */}
-      <section className="grid lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-6 stage-panel p-5 sm:p-6 space-y-5">
-          <div className="flex flex-col items-center gap-3">
+        {/* Big - 6 + Player Stepper & Pair Inputs */}
+        <section className="stage-panel p-5 space-y-5">
+          <div className="flex flex-col items-center gap-2.5">
             <h2 className="font-display text-2xl text-[#FFE899] inline-flex items-center gap-2">
               <Users className="w-6 h-6 text-[#38BDF8]" />
               <span>تعداد بازیکنان</span>
             </h2>
-
-            {/* Big - 6 + stepper matching screenshot #4 */}
             <div className="flex items-center gap-5">
               <button
                 type="button"
@@ -233,12 +238,8 @@ export function DowrSetupView({
                 <Plus className="w-6 h-6" strokeWidth={3} />
               </button>
             </div>
-            <p className="text-[11px] font-bold text-purple-200/80">
-              فقط ۴، ۶، ۸ یا ۱۰ نفر (هم‌تیمی‌ها دونفره و روبه‌روی هم)
-            </p>
           </div>
 
-          {/* Team Pairs Avatar Cards */}
           <div className="grid sm:grid-cols-2 gap-3">
             {previewTeams.map((team, teamIdx) => {
               const seatA = teamIdx;
@@ -274,68 +275,145 @@ export function DowrSetupView({
           <button
             type="button"
             onClick={shuffleActivePlayers}
-            className="game-btn game-btn-violet w-full min-h-[48px] rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer"
+            className="game-btn game-btn-violet w-full min-h-[48px] rounded-2xl px-3 flex items-center justify-center gap-2.5 font-extrabold text-sm cursor-pointer"
           >
-            <Shuffle className="w-4 h-4" />
-            <span>تعیین و قرعه‌کشی تصادفی تیم‌ها</span>
+            <span className="w-8 h-8 rounded-full bg-white/25 border border-white/50 flex items-center justify-center shrink-0">
+              <Shuffle className="w-4 h-4" />
+            </span>
+            <span>قرعه‌کشی تصادفی تیم‌ها</span>
+          </button>
+        </section>
+
+        {/* Bottom Step Nav */}
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <button
+            type="button"
+            onClick={onBack}
+            className="game-btn game-btn-blue min-h-[56px] rounded-2xl px-3 flex items-center gap-2 cursor-pointer"
+          >
+            <span className="w-10 h-10 rounded-full bg-white/25 border border-white/60 flex items-center justify-center shrink-0">
+              <ArrowRight className="w-5 h-5" strokeWidth={2.8} />
+            </span>
+            <span className="font-display text-2xl flex-1 text-center pl-4">قبلی</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setStep('table');
+              window.scrollTo({top: 0, behavior: 'smooth'});
+            }}
+            className="game-btn game-btn-green min-h-[56px] rounded-2xl px-3 flex items-center gap-2 cursor-pointer"
+          >
+            <span className="w-10 h-10 rounded-full bg-white/25 border border-white/60 flex items-center justify-center shrink-0">
+              <ArrowLeft className="w-5 h-5" strokeWidth={2.8} />
+            </span>
+            <span className="font-display text-2xl flex-1 text-center pl-4">تأیید</span>
           </button>
         </div>
+      </div>
+    );
+  }
 
-        {/* Live Warm Wooden Table Preview */}
-        <div className="lg:col-span-6 stage-panel p-4 sm:p-5 flex flex-col items-center justify-between gap-2">
-          <div className="text-center">
-            <h3 className="font-display text-2xl text-[#FFE047]">پیش‌نمایش میز دُور</h3>
-            <p className="text-xs font-semibold text-purple-200/85">
-              بازیکنان هم‌رنگ یار هستند و از دو طرف میز با هم بازی می‌کنند
-            </p>
-          </div>
-          <DowrRoundTable
-            seats={previewSeats}
-            activeSpeakerSeatIdx={0}
-            activeGuesserSeatIdx={pairCount}
-            skin={tableSkin}
-            compact
-            centerContent={
-              <div className="text-center space-y-1">
-                <p className="font-display text-2xl text-[#FFE047] drop-shadow">میز دُور</p>
-                <p className="text-[11px] font-bold text-purple-100">
-                  {previewSeats[0]?.name} ⇄ {previewSeats[pairCount]?.name}
-                </p>
-              </div>
-            }
-          />
-          <div className="w-full grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-            {(Object.keys(TABLE_SKIN_META) as TableSkin[]).map((s) => {
-              const meta = TABLE_SKIN_META[s];
-              const active = tableSkin === s;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setTableSkin(s)}
-                  className={`p-1.5 rounded-xl border-2 text-center cursor-pointer transition-all overflow-hidden ${
-                    active
-                      ? 'bg-[#291448] border-[#FFE047] shadow-[0_0_14px_rgba(255,224,71,0.45)] scale-[1.03]'
-                      : 'bg-[#140B28]/80 border-purple-500/35 opacity-80'
-                  }`}
-                >
-                  <img
-                    src={meta.image}
-                    alt={meta.label}
-                    className="w-full h-11 object-cover rounded-lg mb-1"
-                  />
-                  <span className="block text-[10.5px] font-extrabold text-white truncate">
-                    {meta.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+  // === STEP 3 OF 3: 3D TABLE, WORD-COUNT DIFFICULTY, TIMER & 3-COL ICON CATEGORIES ===
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-28 md:pb-14 space-y-5">
+      <section className="stage-panel-amber p-4 sm:p-5 text-center space-y-1">
+        <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-black/25 border border-white/30 text-[11px] font-extrabold text-[#FFF7B2]">
+          <span>مرحله ۳ از ۳</span>
+          <span>·</span>
+          <span>میز سه‌بعدی، سختی و موضوعات</span>
+        </div>
+        <h1 className="font-display text-3xl text-white drop-shadow">آماده‌سازی میز دُور</h1>
+      </section>
+
+      {/* Live 3D Table Preview + 4 Skin Selector */}
+      <section className="stage-panel p-4 sm:p-5 space-y-3">
+        <DowrRoundTable
+          seats={previewSeats}
+          activeSpeakerSeatIdx={0}
+          activeGuesserSeatIdx={pairCount}
+          skin={tableSkin}
+          compact
+          centerContent={
+            <div className="text-center space-y-0.5">
+              <p className="font-display text-2xl text-[#FFE047]">میز دُور</p>
+              <p className="text-[11px] font-bold text-purple-100">
+                {previewSeats[0]?.name} ⇄ {previewSeats[pairCount]?.name}
+              </p>
+            </div>
+          }
+        />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {(Object.keys(TABLE_SKIN_META) as TableSkin[]).map((s) => {
+            const meta = TABLE_SKIN_META[s];
+            const active = tableSkin === s;
+            return (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setTableSkin(s)}
+                className={`p-1.5 rounded-xl border-2 text-center cursor-pointer transition-all overflow-hidden ${
+                  active
+                    ? 'bg-[#291448] border-[#FFE047] shadow-[0_0_14px_rgba(255,224,71,0.45)] scale-[1.03]'
+                    : 'bg-[#140B28]/80 border-purple-500/35 opacity-80'
+                }`}
+              >
+                <img
+                  src={meta.image}
+                  alt={meta.label}
+                  className="w-full h-11 object-cover rounded-lg mb-1"
+                />
+                <span className="block text-[10.5px] font-extrabold text-white truncate">
+                  {meta.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      {/* Timer, Penalty & Music Settings */}
-      <section className="stage-panel p-5 sm:p-6 space-y-5">
+      {/* Word-Count Difficulty Selector (تک‌کلمه‌ای / دوکلمه‌ای / چندکلمه‌ای) */}
+      <section className="stage-panel p-5 space-y-3">
+        <div>
+          <h2 className="font-display text-2xl text-[#FFE899]">سختی کلمات بر اساس تعداد کلمه</h2>
+          <p className="text-xs font-semibold text-purple-200/85">
+            تعداد کلمات قابل بازی روی دسته‌بندی‌ها بر همین اساس به‌روزرسانی می‌شود.
+          </p>
+        </div>
+        <div className="grid sm:grid-cols-3 gap-2.5">
+          {WORD_LENGTH_TIERS.map((tier) => {
+            const active = wordLengthTier === tier.id;
+            return (
+              <button
+                key={tier.id}
+                type="button"
+                onClick={() => setWordLengthTier(tier.id)}
+                className={`game-btn p-3.5 rounded-2xl border-2 text-right cursor-pointer transition-all flex items-center justify-between gap-2 ${
+                  active
+                    ? tier.id === 'single'
+                      ? 'game-btn-green border-[#FFF7B2]'
+                      : tier.id === 'double'
+                      ? 'game-btn-gold border-white'
+                      : 'game-btn-red border-white'
+                    : 'game-btn-glass border-purple-500/35'
+                }`}
+              >
+                <div>
+                  <p className="font-display text-xl leading-tight">{tier.title}</p>
+                  <p className="text-[11px] font-bold opacity-90 mt-0.5">{tier.subtitle}</p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-black/25 border border-white/35 text-[10.5px] font-extrabold whitespace-nowrap">
+                  {tier.badge}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Timer, End Penalty & Toggles */}
+      <section className="stage-panel p-5 space-y-4">
         <div className="grid md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <span className="text-xs font-extrabold text-[#FFE899] block">
@@ -382,82 +460,61 @@ export function DowrSetupView({
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-3 gap-3 pt-3 border-t border-purple-500/35">
+        <div className="grid sm:grid-cols-3 gap-2.5 pt-3 border-t border-purple-500/35">
           <button
             type="button"
             onClick={() => setMusicEnabled((v) => !v)}
-            className={`game-btn p-3.5 rounded-2xl border-2 text-right cursor-pointer ${
-              musicEnabled
-                ? 'bg-emerald-900/50 border-[#4CF59F]'
-                : 'bg-[#160B3A] border-purple-500/35'
+            className={`game-btn p-3 rounded-2xl border-2 text-right cursor-pointer text-xs font-extrabold flex items-center justify-between ${
+              musicEnabled ? 'bg-emerald-900/50 border-[#4CF59F]' : 'bg-[#160B3A] border-purple-500/35'
             }`}
           >
-            <div className="flex items-center justify-between text-sm font-extrabold">
-              <span className="inline-flex items-center gap-1.5">
-                <Music className="w-4 h-4 text-[#FFE047]" />
-                آهنگ هیجانی
-              </span>
-              <span className={musicEnabled ? 'text-[#4CF59F]' : 'text-purple-300/60'}>
-                {musicEnabled ? 'روشن' : 'خاموش'}
-              </span>
-            </div>
-            <p className="text-[11px] text-purple-200/80 mt-1">
-              نزدیک پایان ۲ دقیقه خطری‌تر می‌شود!
-            </p>
+            <span className="inline-flex items-center gap-1.5">
+              <Music className="w-4 h-4 text-[#FFE047]" />
+              آهنگ هیجانی
+            </span>
+            <span className={musicEnabled ? 'text-[#4CF59F]' : 'text-purple-300/60'}>
+              {musicEnabled ? 'روشن' : 'خاموش'}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowForbiddenWords((v) => !v)}
-            className={`game-btn p-3.5 rounded-2xl border-2 text-right cursor-pointer ${
-              showForbiddenWords
-                ? 'bg-sky-900/50 border-[#5BC0FF]'
-                : 'bg-[#160B3A] border-purple-500/35'
+            className={`game-btn p-3 rounded-2xl border-2 text-right cursor-pointer text-xs font-extrabold flex items-center justify-between ${
+              showForbiddenWords ? 'bg-sky-900/50 border-[#5BC0FF]' : 'bg-[#160B3A] border-purple-500/35'
             }`}
           >
-            <div className="flex items-center justify-between text-sm font-extrabold">
-              <span>کلمات ممنوعه</span>
-              <span className={showForbiddenWords ? 'text-[#7DD3FC]' : 'text-purple-300/60'}>
-                {showForbiddenWords ? 'فعال' : 'خاموش'}
-              </span>
-            </div>
-            <p className="text-[11px] text-purple-200/80 mt-1">
-              نمایش کلماتی که نباید گفت
-            </p>
+            <span>کلمات ممنوعه</span>
+            <span className={showForbiddenWords ? 'text-[#7DD3FC]' : 'text-purple-300/60'}>
+              {showForbiddenWords ? 'فعال' : 'خاموش'}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setAvoidRepeats((v) => !v)}
-            className={`game-btn p-3.5 rounded-2xl border-2 text-right cursor-pointer ${
-              avoidRepeats
-                ? 'bg-purple-800/55 border-[#C084FC]'
-                : 'bg-[#160B3A] border-purple-500/35'
+            className={`game-btn p-3 rounded-2xl border-2 text-right cursor-pointer text-xs font-extrabold flex items-center justify-between ${
+              avoidRepeats ? 'bg-purple-800/55 border-[#C084FC]' : 'bg-[#160B3A] border-purple-500/35'
             }`}
           >
-            <div className="flex items-center justify-between text-sm font-extrabold">
-              <span>عدم تکرار کلمات</span>
-              <span className={avoidRepeats ? 'text-[#E9D5FF]' : 'text-purple-300/60'}>
-                {avoidRepeats ? 'فعال' : 'خاموش'}
-              </span>
-            </div>
-            <p className="text-[11px] text-purple-200/80 mt-1">
-              کلمات بازی‌شده تکرار نمی‌شوند
-            </p>
+            <span>عدم تکرار</span>
+            <span className={avoidRepeats ? 'text-[#E9D5FF]' : 'text-purple-300/60'}>
+              {avoidRepeats ? 'فعال' : 'خاموش'}
+            </span>
           </button>
         </div>
       </section>
 
-      {/* Locked Categories */}
-      <section className="stage-panel p-5 sm:p-6 space-y-4">
+      {/* 3-Column Glossy Icon Category Grid matching reference */}
+      <section className="stage-panel p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-2xl text-[#FFE899]">
-              انتخاب دسته‌بندی کلمات ({formatFaNumber(selectedCategories.length)})
+              انتخاب دسته‌بندی ({formatFaNumber(selectedCategories.length)})
             </h2>
             <p className="text-[11px] font-bold text-purple-200/80 inline-flex items-center gap-1">
               <Lock className="w-3.5 h-3.5" />
-              کلمات اصلی قفل هستند و فقط وسط بازی نمایش داده می‌شوند
+              کلمات تا لحظه بازی مخفی هستند
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs font-extrabold">
@@ -479,35 +536,37 @@ export function DowrSetupView({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
           {CATEGORIES.map((cat) => {
             const active = selectedCategories.includes(cat.id);
+            const cnt = counts[cat.id] || 0;
             return (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => toggleCategory(cat.id)}
-                className={`flex items-center gap-2.5 p-3 rounded-2xl border-2 text-right transition-all cursor-pointer min-h-[56px] ${
+                className={`relative flex flex-col items-center text-center gap-1.5 p-2.5 rounded-2xl border-2 cursor-pointer transition-all ${
                   active
-                    ? 'bg-gradient-to-l from-indigo-900/90 to-blue-900/90 border-[#5BC0FF] shadow-[0_0_12px_rgba(91,192,255,0.28)]'
+                    ? 'bg-gradient-to-b from-[#351B78]/95 to-[#1B0D45]/95 border-[#FFE047] shadow-[0_0_14px_rgba(255,224,71,0.3)]'
                     : 'bg-[#160B3A]/75 border-purple-500/30 opacity-75'
                 }`}
               >
-                <span
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white"
-                  style={{backgroundColor: active ? cat.accent : '#475569'}}
-                >
-                  <CategoryIcon id={cat.id} className="w-4 h-4" />
+                {active && (
+                  <span className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-[#10C469] text-white flex items-center justify-center border border-white shadow">
+                    <Check className="w-3 h-3" strokeWidth={3} />
+                  </span>
+                )}
+                <GlossyCategoryBadge id={cat.id} size="md" active={active} />
+                <span className="text-[11px] font-extrabold text-white truncate w-full">
+                  {cat.shortTitle}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs sm:text-sm font-extrabold text-white truncate">
-                    {cat.shortTitle}
-                  </p>
-                  <p className="text-[11px] font-bold text-purple-200/80 tabular-nums">
-                    {formatFaNumber(counts[cat.id] || 0)} کلمه
-                  </p>
-                </div>
-                {active && <Check className="w-4 h-4 text-[#4CF59F] shrink-0" strokeWidth={3} />}
+                <span
+                  className={`text-[9.5px] font-bold tabular-nums ${
+                    cnt === 0 ? 'text-rose-300' : active ? 'text-[#FFE899]' : 'text-purple-300/70'
+                  }`}
+                >
+                  {formatFaNumber(cnt)} کلمه
+                </span>
               </button>
             );
           })}
@@ -516,14 +575,31 @@ export function DowrSetupView({
         {errorMsg && <p className="text-sm font-extrabold text-rose-300">{errorMsg}</p>}
       </section>
 
-      <div className="sticky bottom-20 md:bottom-4 z-20">
+      {/* Bottom Sticky Action Row */}
+      <div className="sticky bottom-20 md:bottom-4 z-20 grid grid-cols-12 gap-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            setStep('teams');
+            window.scrollTo({top: 0, behavior: 'smooth'});
+          }}
+          className="col-span-4 sm:col-span-3 game-btn game-btn-blue min-h-[58px] rounded-2xl px-2 flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <ArrowRight className="w-5 h-5" strokeWidth={2.8} />
+          <span className="font-display text-xl">قبلی</span>
+        </button>
+
         <button
           type="button"
           onClick={handleStart}
-          className="game-btn game-btn-green w-full min-h-[60px] rounded-2xl font-display text-3xl flex items-center justify-center gap-3 cursor-pointer"
+          className="col-span-8 sm:col-span-9 game-btn game-btn-gold min-h-[58px] rounded-2xl px-3 flex items-center gap-2.5 cursor-pointer"
         >
-          <Play className="w-7 h-7 fill-current" />
-          <span>شروع مسابقه ({formatFaNumber(playerCount)} نفر)</span>
+          <span className="w-10 h-10 rounded-full bg-white/30 border-2 border-white/70 flex items-center justify-center shrink-0">
+            <Play className="w-5 h-5 fill-current" />
+          </span>
+          <span className="font-display text-2xl flex-1 text-center pl-4">
+            شروع بازی ({formatFaNumber(playerCount)} نفر)
+          </span>
         </button>
       </div>
     </div>

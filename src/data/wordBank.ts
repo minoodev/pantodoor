@@ -1,4 +1,4 @@
-import type {CategoryId, Difficulty, WordEntry} from '../types';
+import type {CategoryId, Difficulty, WordEntry, WordLengthTier} from '../types';
 import {RAW_WORDS_PART1} from './wordsPart1';
 import {RAW_WORDS_PART2} from './wordsPart2';
 import {RAW_WORDS_PART3} from './wordsPart3';
@@ -385,9 +385,38 @@ export function getDailyWord(): WordEntry {
   return core[seed % core.length];
 }
 
+/**
+ * Counts real space-separated Persian word tokens (preserving ZWNJ compound words like «قورمه‌سبزی» as 1 word).
+ */
+export function countPersianWords(text: string): number {
+  const cleaned = text.trim().replace(/\s+/g, ' ');
+  if (!cleaned) return 0;
+  return cleaned.split(' ').filter(Boolean).length;
+}
+
+export function matchesWordLengthTier(text: string, tier: WordLengthTier): boolean {
+  const n = countPersianWords(text);
+  if (tier === 'single') return n === 1;
+  if (tier === 'double') return n === 2;
+  return n >= 3;
+}
+
+export function getCategoryCountsByTier(tier?: WordLengthTier): Record<CategoryId, number> {
+  if (!tier) return getCategoryCounts();
+  const all = getAllWords();
+  const counts = {} as Record<CategoryId, number>;
+  for (const w of all) {
+    if (matchesWordLengthTier(w.text, tier)) {
+      counts[w.category] = (counts[w.category] || 0) + 1;
+    }
+  }
+  return counts;
+}
+
 export interface DrawOptions {
   categories: CategoryId[];
   difficulties: Difficulty[];
+  wordLengthTier?: WordLengthTier;
   avoidRepeats: boolean;
   excludeIds?: Set<string>;
   preferCoreFirst?: boolean;
@@ -398,23 +427,31 @@ export function drawRandomWord(opts: DrawOptions): WordEntry {
   const catSet = new Set(opts.categories);
   const diffSet = new Set(opts.difficulties);
   const seen = opts.avoidRepeats ? loadSeenWordIds() : new Set<string>();
+  const tier = opts.wordLengthTier;
 
-  let pool = all.filter(
-    (w) =>
-      (catSet.size === 0 || catSet.has(w.category)) &&
-      (diffSet.size === 0 || diffSet.has(w.difficulty)) &&
-      !opts.excludeIds?.has(w.id) &&
-      !seen.has(w.id)
-  );
+  const baseMatches = (w: WordEntry, allowSeen: boolean, requireTier: boolean, requireCat: boolean) =>
+    (!requireCat || catSet.size === 0 || catSet.has(w.category)) &&
+    (diffSet.size === 0 || diffSet.has(w.difficulty)) &&
+    (!requireTier || !tier || matchesWordLengthTier(w.text, tier)) &&
+    !opts.excludeIds?.has(w.id) &&
+    (allowSeen || !seen.has(w.id));
 
-  // Fallback if all words in selected category were seen
+  // 1. Strict match: category + difficulty + wordLengthTier + unseen
+  let pool = all.filter((w) => baseMatches(w, false, true, true));
+
+  // 2. Fallback: allow seen words within same category + wordLengthTier
   if (pool.length === 0) {
-    pool = all.filter(
-      (w) =>
-        (catSet.size === 0 || catSet.has(w.category)) &&
-        (diffSet.size === 0 || diffSet.has(w.difficulty)) &&
-        !opts.excludeIds?.has(w.id)
-    );
+    pool = all.filter((w) => baseMatches(w, true, true, true));
+  }
+
+  // 3. Fallback: keep wordLengthTier across all categories if selected categories have none at that tier
+  if (pool.length === 0 && tier) {
+    pool = all.filter((w) => baseMatches(w, true, true, false));
+  }
+
+  // 4. Fallback: relax tier within selected categories
+  if (pool.length === 0) {
+    pool = all.filter((w) => baseMatches(w, true, false, true));
   }
 
   if (pool.length === 0) {

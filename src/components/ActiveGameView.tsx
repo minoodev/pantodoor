@@ -143,13 +143,14 @@ export function ActiveGameView({
     const word = drawRandomWord({
       categories: config.selectedCategories,
       difficulties: config.difficulties,
+      wordLengthTier: config.wordLengthTier,
       avoidRepeats: config.avoidRepeats,
       excludeIds: usedThisMatchRef.current,
     });
     usedThisMatchRef.current.add(word.id);
     if (config.avoidRepeats) markWordSeen(word.id);
     return word;
-  }, [config.selectedCategories, config.difficulties, config.avoidRepeats]);
+  }, [config.selectedCategories, config.difficulties, config.wordLengthTier, config.avoidRepeats]);
 
   const handleTimeUp = useCallback(() => {
     soundEngine.stopTensionMusic();
@@ -1063,11 +1064,12 @@ export function ActiveGameView({
           </div>
         )}
 
-        {/* === GAME OVER / 3D GOLDEN TROPHY WINNER POPUP matching image_cc881429.png === */}
+        {/* === GAME OVER: CLEAN TROPHY + PODIUM + ONLY LEADERBOARD + 2 BOTTOM BUTTONS === */}
         {phase === 'GAME_OVER' && (
-          <div className="flex-1 flex flex-col justify-between gap-5 animate-card-pop">
+          <div className="flex-1 flex flex-col justify-between gap-4 animate-card-pop pb-2">
+            {/* Trophy + Winner Ribbon + Compact 1-2-3 Podium */}
             <div className="relative overflow-hidden rounded-[30px] border-[3px] border-[#FFD447] shadow-[0_14px_40px_rgba(0,0,0,0.65)] bg-[#14082E]">
-              <div className="relative w-full aspect-[16/9] max-h-[240px] overflow-hidden">
+              <div className="relative w-full aspect-[16/9] max-h-[210px] overflow-hidden">
                 <img
                   src="/assets/game/victory_trophy_3d.jpg"
                   alt="جام قهرمانی"
@@ -1075,30 +1077,94 @@ export function ActiveGameView({
                   draggable={false}
                 />
                 <div
-                  className="absolute inset-0 bg-gradient-to-t from-[#12062B] via-[#12062B]/30 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-[#12062B] via-[#12062B]/25 to-transparent"
                   aria-hidden="true"
                 />
               </div>
-              <div className="px-5 pb-6 -mt-8 relative z-10 text-center space-y-1.5">
-                <span className="inline-block px-4 py-1 rounded-xl bg-gradient-to-r from-[#2563EB] via-[#38BDF8] to-[#2563EB] border-2 border-white/80 font-display text-xl text-white shadow-lg">
-                  {rankedTeams[0]?.name} برنده شد!
-                </span>
-                <p className="text-sm font-extrabold text-[#FFE899] tabular-nums pt-1">
-                  {formatFaNumber(rankedTeams[0]?.score ?? 0)} امتیاز · {formatFaNumber(rankedTeams[0]?.correctCount ?? 0)} حدس صحیح
-                </p>
+              <div className="px-4 pb-5 -mt-8 relative z-10 text-center space-y-3">
+                <div>
+                  <span className="inline-block px-5 py-1.5 rounded-2xl bg-gradient-to-r from-[#2563EB] via-[#38BDF8] to-[#2563EB] border-2 border-white/85 font-display text-xl sm:text-2xl text-white shadow-lg">
+                    {rankedTeams[0]?.name} برنده شد!
+                  </span>
+                </div>
+
+                {/* Compact 1-2-3 Podium */}
+                {rankedTeams.length >= 2 && (
+                  <div className="flex items-end justify-center gap-2 pt-1 max-w-sm mx-auto">
+                    {/* 2nd Place */}
+                    <div className="flex-1 flex flex-col items-center gap-1">
+                      <PlayerAvatar
+                        index={rankedTeams[1].avatarIds?.[0] ?? 1}
+                        ringColor={rankedTeams[1].color}
+                        size={36}
+                      />
+                      <span className="text-[10px] font-extrabold text-sky-100 truncate max-w-[82px]">
+                        {rankedTeams[1].name}
+                      </span>
+                      <div className="w-full h-11 rounded-t-xl bg-gradient-to-b from-slate-300/80 to-slate-600/80 border border-white/50 flex flex-col items-center justify-center">
+                        <span className="font-display text-sm text-white leading-none">۲</span>
+                        <span className="text-[9.5px] font-extrabold text-slate-100 tabular-nums">
+                          {formatFaNumber(rankedTeams[1].score)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* 1st Place */}
+                    <div className="flex-1 flex flex-col items-center gap-1">
+                      <PlayerAvatar
+                        index={rankedTeams[0].avatarIds?.[0] ?? 0}
+                        ringColor="#FFE047"
+                        size={46}
+                        highlighted
+                        isLeader
+                        emotion="winner"
+                      />
+                      <span className="text-[11px] font-extrabold text-[#FFE047] truncate max-w-[92px]">
+                        {rankedTeams[0].name}
+                      </span>
+                      <div className="w-full h-16 rounded-t-xl bg-gradient-to-b from-[#FFE047] to-[#D97706] border-2 border-[#FFF7B2] flex flex-col items-center justify-center shadow-[0_0_16px_rgba(255,224,71,0.45)]">
+                        <span className="font-display text-lg text-[#361800] leading-none">۱</span>
+                        <span className="text-[11px] font-black text-[#361800] tabular-nums">
+                          {formatFaNumber(rankedTeams[0].score)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* 3rd Place (if exists) */}
+                    {rankedTeams[2] ? (
+                      <div className="flex-1 flex flex-col items-center gap-1">
+                        <PlayerAvatar
+                          index={rankedTeams[2].avatarIds?.[0] ?? 2}
+                          ringColor={rankedTeams[2].color}
+                          size={34}
+                        />
+                        <span className="text-[10px] font-extrabold text-amber-100 truncate max-w-[82px]">
+                          {rankedTeams[2].name}
+                        </span>
+                        <div className="w-full h-9 rounded-t-xl bg-gradient-to-b from-amber-600/85 to-amber-900/85 border border-amber-200/50 flex flex-col items-center justify-center">
+                          <span className="font-display text-sm text-white leading-none">۳</span>
+                          <span className="text-[9.5px] font-extrabold text-amber-100 tabular-nums">
+                            {formatFaNumber(rankedTeams[2].score)}
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex-1" />
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Clean Reference Leaderboard Table (رتبه | تیم | امتیاز) */}
+            {/* Clean Standalone Leaderboard Table (رتبه | تیم | امتیاز) */}
             <div className="stage-panel overflow-hidden">
-              <div className="px-4 py-3 border-b border-purple-500/35 flex items-center justify-between text-xs font-extrabold text-[#FFE899] bg-[#24104F]/80">
-                <span className="inline-flex items-center gap-1.5">
-                  <Trophy className="w-4 h-4" />
-                  جدول امتیازات نهایی
+              <div className="px-4 py-3 border-b border-purple-500/35 flex items-center justify-between text-sm font-extrabold text-[#FFE899] bg-[#24104F]/85">
+                <span className="inline-flex items-center gap-2">
+                  <Trophy className="w-5 h-5 text-[#FFE047]" />
+                  <span>جدول امتیازات</span>
                 </span>
-                <span>رتبه‌بندی کامل</span>
               </div>
-              <div className="grid grid-cols-12 px-4 py-2 text-[11px] font-extrabold text-purple-200 bg-[#160A36]/75 border-b border-purple-500/20">
+              <div className="grid grid-cols-12 px-4 py-2 text-[11px] font-extrabold text-purple-200 bg-[#160A36]/80 border-b border-purple-500/20">
                 <span className="col-span-2 text-center">رتبه</span>
                 <span className="col-span-7 text-right">تیم</span>
                 <span className="col-span-3 text-left">امتیاز</span>
@@ -1106,7 +1172,6 @@ export function ActiveGameView({
               <div className="divide-y divide-purple-500/25">
                 {rankedTeams.map((t, idx) => {
                   const isWinner = idx === 0;
-                  const rankLabel = ['اول', 'دوم', 'سوم', 'چهارم', 'پنجم'][idx] ?? formatFaNumber(idx + 1);
                   return (
                     <div
                       key={t.id}
@@ -1124,21 +1189,13 @@ export function ActiveGameView({
                         )}
                       </div>
                       <div className="col-span-7 flex items-center gap-2.5 min-w-0">
-                        <PlayerAvatar index={t.avatarIds?.[0] ?? idx} ringColor={t.color} size={38} isLeader={isWinner} />
-                        <div className="min-w-0">
-                          <p className="font-extrabold text-white truncate text-sm">
-                            {t.name}
-                            <span className="text-[10.5px] font-bold text-[#FFE899] mr-1.5">
-                              ({rankLabel})
-                            </span>
-                          </p>
-                          <p className="text-[10.5px] font-semibold text-purple-200/85 tabular-nums">
-                            صحیح: {formatFaNumber(t.correctCount)}
-                            {t.skipCount > 0 && ` · کلمه بعدی: ${formatFaNumber(t.skipCount)}`}
-                            {t.foulCount > 0 && ` · خطا: ${formatFaNumber(t.foulCount)}`}
-                            {(t.bombPenaltyCount ?? 0) > 0 && ` · جریمه پایان: ${formatFaNumber(t.bombPenaltyCount ?? 0)}`}
-                          </p>
-                        </div>
+                        <PlayerAvatar
+                          index={t.avatarIds?.[0] ?? idx}
+                          ringColor={t.color}
+                          size={38}
+                          isLeader={isWinner}
+                        />
+                        <p className="font-extrabold text-white truncate text-sm">{t.name}</p>
                       </div>
                       <span
                         className={`col-span-3 text-left font-display text-2xl tabular-nums ${
@@ -1153,23 +1210,31 @@ export function ActiveGameView({
               </div>
             </div>
 
-            <AdBannerSlot config={adConfig} placement="game_over" onOpenAdSettings={onOpenAdSettings} />
-
-            <div className="grid sm:grid-cols-2 gap-3">
+            {/* Bottom 2 Glossy Icon Buttons ONLY: «ادامه بازی» & «صفحه اصلی» */}
+            <div className="grid grid-cols-2 gap-3 pt-1">
               <button
                 type="button"
                 onClick={restartMatch}
-                className="game-btn game-btn-gold min-h-[56px] rounded-2xl font-display text-2xl flex items-center justify-center gap-2 cursor-pointer"
+                className="game-btn game-btn-gold min-h-[58px] rounded-2xl px-3 flex items-center gap-2 cursor-pointer"
               >
-                <RotateCcw className="w-5 h-5" />
-                <span>دوباره بازی کن</span>
+                <span className="w-10 h-10 rounded-full bg-white/30 border-2 border-white/70 flex items-center justify-center shrink-0">
+                  <RotateCcw className="w-5 h-5" strokeWidth={2.6} />
+                </span>
+                <span className="font-display text-xl sm:text-2xl flex-1 text-center pl-2">
+                  ادامه بازی
+                </span>
               </button>
               <button
                 type="button"
                 onClick={onExit}
-                className="game-btn game-btn-blue min-h-[56px] rounded-2xl font-display text-2xl cursor-pointer"
+                className="game-btn game-btn-blue min-h-[58px] rounded-2xl px-3 flex items-center gap-2 cursor-pointer"
               >
-                بازگشت به منو
+                <span className="w-10 h-10 rounded-full bg-white/25 border-2 border-white/60 flex items-center justify-center shrink-0">
+                  <Play className="w-5 h-5 rotate-180" strokeWidth={2.4} />
+                </span>
+                <span className="font-display text-xl sm:text-2xl flex-1 text-center pl-2">
+                  صفحه اصلی
+                </span>
               </button>
             </div>
           </div>

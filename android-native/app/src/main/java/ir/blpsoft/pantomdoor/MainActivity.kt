@@ -41,13 +41,15 @@ import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 import ir.blpsoft.pantomdoor.ui.screens.ActiveGameScreen
 import ir.blpsoft.pantomdoor.ui.screens.DowrSetupScreen
 import ir.blpsoft.pantomdoor.ui.screens.HomeScreen
+import ir.blpsoft.pantomdoor.ui.screens.ModeSelectScreen
 import ir.blpsoft.pantomdoor.ui.screens.PantomimeSetupScreen
 import ir.blpsoft.pantomdoor.ui.screens.SettingsScreen
 import ir.blpsoft.pantomdoor.ui.screens.WordBankScreen
 import ir.blpsoft.pantomdoor.ui.theme.PantomDoorTheme
 
-private enum class NavTab(val label: String, val accent: Color) {
+private enum class NavTab(val label: String, val accent: Color, val showInBar: Boolean = true) {
     HOME("خانه", GameColors.GoldBright),
+    MODE_SELECT("انتخاب بازی", GameColors.PrimaryPurple, showInBar = false),
     PANTOMIME("پانتومیم", GameColors.PrimaryPurple),
     DOWR("دُور", GameColors.Warning),
     WORDS("کلمه من", GameColors.Success),
@@ -116,13 +118,14 @@ class MainActivity : ComponentActivity() {
                                         contentColor = Color.White,
                                         modifier = Modifier.navigationBarsPadding()
                                     ) {
-                                        NavTab.entries.forEach { item ->
+                                        NavTab.entries.filter { it.showInBar }.forEach { item ->
                                             val icon = when (item) {
                                                 NavTab.HOME -> Icons.Default.Home
                                                 NavTab.PANTOMIME -> Icons.Default.TheaterComedy
                                                 NavTab.DOWR -> Icons.Default.Repeat
                                                 NavTab.WORDS -> Icons.Default.AddCircle
                                                 NavTab.SETTINGS -> Icons.Default.Settings
+                                                NavTab.MODE_SELECT -> Icons.Default.Repeat
                                             }
                                             val isGold = item == NavTab.HOME
                                             NavigationBarItem(
@@ -159,20 +162,28 @@ class MainActivity : ComponentActivity() {
                                         seenCount = wordRepo.getSeenIds().size,
                                         history = history,
                                         adSettings = settings.ads,
+                                        onOpenModeSelect = { tab = NavTab.MODE_SELECT },
                                         onOpenPantomime = { tab = NavTab.PANTOMIME },
                                         onOpenDowr = { tab = NavTab.DOWR },
                                         onOpenWords = { tab = NavTab.WORDS },
                                         onOpenSettings = { tab = NavTab.SETTINGS }
                                     )
+                                    NavTab.MODE_SELECT -> ModeSelectScreen(
+                                        onSelectDowr = { tab = NavTab.DOWR },
+                                        onSelectPantomime = { tab = NavTab.PANTOMIME },
+                                        onBack = { tab = NavTab.HOME }
+                                    )
                                     NavTab.PANTOMIME -> PantomimeSetupScreen(
                                         categoryCounts = counts,
                                         settings = settings,
-                                        onStartGame = { cfg, teams -> activeMatch = cfg to teams }
+                                        onStartGame = { cfg, teams -> activeMatch = cfg to teams },
+                                        onBack = { tab = NavTab.MODE_SELECT }
                                     )
                                     NavTab.DOWR -> DowrSetupScreen(
-                                        categoryCounts = counts,
+                                        wordRepo = wordRepo,
                                         settings = settings,
-                                        onStartGame = { cfg, teams -> activeMatch = cfg to teams }
+                                        onStartGame = { cfg, teams -> activeMatch = cfg to teams },
+                                        onBack = { tab = NavTab.MODE_SELECT }
                                     )
                                     NavTab.WORDS -> WordBankScreen(wordRepo = wordRepo)
                                     NavTab.SETTINGS -> SettingsScreen(

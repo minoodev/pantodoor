@@ -64,10 +64,37 @@ class WordRepository(private val context: Context) {
 
     fun getAllWords(): List<WordEntry> = getCustomWords() + getBuiltInWords()
 
+    fun countPersianWords(text: String): Int {
+        val cleaned = text.trim().replace(Regex("\\s+"), " ")
+        if (cleaned.isEmpty()) return 0
+        return cleaned.split(" ").count { it.isNotBlank() }
+    }
+
+    fun matchesWordLengthTier(text: String, tier: String): Boolean {
+        val n = countPersianWords(text)
+        return when (tier) {
+            "single" -> n == 1
+            "double" -> n == 2
+            "multi" -> n >= 3
+            else -> true
+        }
+    }
+
     fun getCategoryCounts(): Map<String, Int> {
         val counts = mutableMapOf<String, Int>()
         for (w in getAllWords()) {
             counts[w.category] = (counts[w.category] ?: 0) + 1
+        }
+        return counts
+    }
+
+    fun getCategoryCountsByTier(tier: String?): Map<String, Int> {
+        if (tier.isNullOrBlank()) return getCategoryCounts()
+        val counts = mutableMapOf<String, Int>()
+        for (w in getAllWords()) {
+            if (matchesWordLengthTier(w.text, tier)) {
+                counts[w.category] = (counts[w.category] ?: 0) + 1
+            }
         }
         return counts
     }
@@ -97,24 +124,29 @@ class WordRepository(private val context: Context) {
         categories: Set<String>,
         difficulties: Set<Int>,
         avoidRepeats: Boolean,
-        excludeIds: Set<String> = emptySet()
+        excludeIds: Set<String> = emptySet(),
+        wordLengthTier: String? = null
     ): WordEntry {
         val all = getAllWords()
         val seen = if (avoidRepeats) getSeenIds() else emptySet()
 
-        var pool = all.filter { w ->
-            (categories.isEmpty() || w.category in categories) &&
+        fun matches(w: WordEntry, allowSeen: Boolean, requireTier: Boolean, requireCat: Boolean): Boolean {
+            return (!requireCat || categories.isEmpty() || w.category in categories) &&
                 (difficulties.isEmpty() || w.difficulty in difficulties) &&
+                (!requireTier || wordLengthTier.isNullOrBlank() || matchesWordLengthTier(w.text, wordLengthTier)) &&
                 w.id !in excludeIds &&
-                w.id !in seen
+                (allowSeen || w.id !in seen)
         }
 
+        var pool = all.filter { matches(it, allowSeen = false, requireTier = true, requireCat = true) }
         if (pool.isEmpty()) {
-            pool = all.filter { w ->
-                (categories.isEmpty() || w.category in categories) &&
-                    (difficulties.isEmpty() || w.difficulty in difficulties) &&
-                    w.id !in excludeIds
-            }
+            pool = all.filter { matches(it, allowSeen = true, requireTier = true, requireCat = true) }
+        }
+        if (pool.isEmpty() && !wordLengthTier.isNullOrBlank()) {
+            pool = all.filter { matches(it, allowSeen = true, requireTier = true, requireCat = false) }
+        }
+        if (pool.isEmpty()) {
+            pool = all.filter { matches(it, allowSeen = true, requireTier = false, requireCat = true) }
         }
         if (pool.isEmpty()) pool = all
 

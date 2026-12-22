@@ -82,6 +82,7 @@ data class GameConfig(
     val turnDurationSec: Int = 120,
     val selectedCategories: Set<String> = emptySet(),
     val difficulties: Set<Int> = setOf(1, 2, 3),
+    val wordLengthTier: String? = null, // "single", "double", "multi" for Dowr
     val speedRound: Boolean = false,
     val foulPenalty: Int = 10, // Used in Pantomime only
     val endTimerPenalty: Int = 5, // Dowr end-of-timer penalty: -2, -5, or -10 (default -5)

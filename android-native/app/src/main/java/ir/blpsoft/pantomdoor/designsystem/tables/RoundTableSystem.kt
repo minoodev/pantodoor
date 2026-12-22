@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,15 +20,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -114,9 +118,8 @@ fun buildDsTableSeats(teams: List<Team>): List<DsTableSeat> {
 }
 
 /**
- * Real 3D Isometric Perspective Round Table with chairs supporting 4, 6, 8, or 10 seats and 4 skins.
- * Generous top clearance guarantees player avatars, speaker tags, and golden crowns NEVER clip
- * under the top action bar!
+ * Real 3D Isometric Perspective Round Table supporting 4, 6, 8, or 10 seats and 4 skins.
+ * Uses [absoluteOffset] so Compose RTL NEVER mirrors avatar positions relative to raw LTR Canvas coordinates!
  */
 @Composable
 fun DsRoundTable(
@@ -126,26 +129,27 @@ fun DsRoundTable(
     isDanger: Boolean = false,
     centerTitle: String = "میز دُور",
     centerSubtitle: String? = null,
-    tableHeight: Dp = 300.dp
+    tableHeight: Dp = 310.dp
 ) {
     val seats = buildDsTableSeats(teams)
     val total = seats.size.coerceAtLeast(1)
-    val activeSeat = activeSeatIndex?.let { seats.getOrNull(it % total) }
+    val safeActiveIdx = activeSeatIndex?.let { ((it % total) + total) % total }
+    val activeSeat = safeActiveIdx?.let { seats.getOrNull(it) }
     val partnerSeat = activeSeat?.let { seats.getOrNull(it.partnerSeatIndex) }
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .height(tableHeight)
-            .padding(top = 34.dp, bottom = 18.dp, start = 14.dp, end = 14.dp),
+            .padding(top = 40.dp, bottom = 26.dp, start = 16.dp, end = 16.dp),
         contentAlignment = Alignment.Center
     ) {
         val density = LocalDensity.current
         val wPx = with(density) { maxWidth.toPx() }
         val hPx = with(density) { maxHeight.toPx() }
-        val rxPx = wPx * 0.39f
-        val ryPx = hPx * 0.38f
-        val centerOffsetYPx = hPx * 0.04f
+        val rxPx = wPx * 0.38f
+        val ryPx = hPx * 0.37f
+        val centerOffsetYPx = hPx * 0.03f
 
         // Real 3D Table Image with chairs & subtle readability vignette
         Box(
@@ -154,7 +158,7 @@ fun DsRoundTable(
                 .clip(RoundedCornerShape(24.dp))
                 .border(
                     width = 2.5.dp,
-                    color = if (isDanger) GameColors.Danger else skin.ringColor.copy(alpha = 0.7f),
+                    color = if (isDanger) GameColors.Danger else skin.ringColor.copy(alpha = 0.72f),
                     shape = RoundedCornerShape(24.dp)
                 )
         ) {
@@ -170,16 +174,16 @@ fun DsRoundTable(
                     .background(
                         Brush.radialGradient(
                             colors = listOf(
-                                Color(0x8012072B),
+                                Color(0x8812072B),
                                 Color(0x2812072B),
-                                Color(0x990B0618)
+                                Color(0x9E0B0618)
                             )
                         )
                     )
             )
         }
 
-        // Dashed glowing laser beam connecting Speaker <-> Opposite Guesser
+        // Dual-layer glowing beam locked to raw LTR Canvas coordinates matching absoluteOffset below
         if (activeSeat != null && partnerSeat != null) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cx = size.width / 2f
@@ -188,12 +192,42 @@ fun DsRoundTable(
                 val a2 = (partnerSeat.seatIndex.toDouble() / total) * 2.0 * PI - PI / 2.0
                 val p1 = Offset(cx + (cos(a1) * rxPx).toFloat(), cy + (sin(a1) * ryPx).toFloat())
                 val p2 = Offset(cx + (cos(a2) * rxPx).toFloat(), cy + (sin(a2) * ryPx).toFloat())
+
+                // Soft neon outer glow
                 drawLine(
-                    color = if (isDanger) GameColors.Danger else GameColors.GoldBright,
+                    color = (if (isDanger) GameColors.Danger else GameColors.GoldBright).copy(alpha = 0.35f),
                     start = p1,
                     end = p2,
-                    strokeWidth = 3.5.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f))
+                    strokeWidth = 9.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+                // Crisp gradient dashed core
+                drawLine(
+                    brush = Brush.linearGradient(
+                        colors = if (isDanger) {
+                            listOf(GameColors.Danger, Color.White, GameColors.Danger)
+                        } else {
+                            listOf(GameColors.GoldBright, Color.White, GameColors.ElectricBlue)
+                        },
+                        start = p1,
+                        end = p2
+                    ),
+                    start = p1,
+                    end = p2,
+                    strokeWidth = 3.2.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))
+                )
+                // Exact center anchor dots
+                drawCircle(
+                    color = if (isDanger) GameColors.Danger else GameColors.GoldBright,
+                    radius = 5.5.dp.toPx(),
+                    center = p1
+                )
+                drawCircle(
+                    color = if (isDanger) GameColors.Danger else GameColors.ElectricBlue,
+                    radius = 5.5.dp.toPx(),
+                    center = p2
                 )
             }
         }
@@ -202,10 +236,10 @@ fun DsRoundTable(
         Column(
             modifier = Modifier
                 .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xD914082E))
+                .background(Color(0xDE14082E))
                 .border(
                     width = 1.5.dp,
-                    color = if (isDanger) GameColors.Danger else GameColors.GoldBright.copy(alpha = 0.75f),
+                    color = if (isDanger) GameColors.Danger else GameColors.GoldBright.copy(alpha = 0.78f),
                     shape = RoundedCornerShape(18.dp)
                 )
                 .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -228,38 +262,87 @@ fun DsRoundTable(
             }
         }
 
-        // Seated cartoon avatars positioned elliptically around the 3D chairs
+        // Seated cartoon avatars using absoluteOffset (NO RTL mirroring!) and out-of-flow floating labels
         seats.forEach { seat ->
             val isSpeaker = activeSeat?.seatIndex == seat.seatIndex
             val isGuesser = partnerSeat?.seatIndex == seat.seatIndex
+            val isActive = isSpeaker || isGuesser
+            val avatarSize = if (isActive) 44.dp else 34.dp
             val angle = (seat.seatIndex.toDouble() / total) * 2.0 * PI - PI / 2.0
             val ox = (cos(angle) * rxPx).roundToInt()
             val oy = (centerOffsetYPx + sin(angle) * ryPx).roundToInt()
 
-            Box(modifier = Modifier.offset { IntOffset(ox, oy) }) {
+            Box(
+                modifier = Modifier
+                    .absoluteOffset { IntOffset(ox, oy) }
+                    .alpha(if (isActive || activeSeat == null) 1f else 0.62f),
+                contentAlignment = Alignment.Center
+            ) {
+                // Pure circle avatar centered EXACTLY at (ox, oy) with badgeLabel = null
                 CartoonPlayerAvatar(
                     avatarIndex = seat.avatarIndex,
-                    ringColor = seat.teamColor,
-                    size = if (isSpeaker || isGuesser) 42.dp else 34.dp,
-                    highlighted = isSpeaker || isGuesser,
+                    ringColor = if (isSpeaker) GameColors.GoldBright else if (isGuesser) GameColors.ElectricBlue else seat.teamColor,
+                    size = avatarSize,
+                    highlighted = isActive,
                     isLeader = isSpeaker,
                     emotion = when {
                         isSpeaker -> AvatarEmotion.EXCITED
                         isGuesser -> AvatarEmotion.HAPPY
                         else -> AvatarEmotion.NORMAL
                     },
-                    badgeLabel = when {
-                        isSpeaker -> "${seat.playerName.take(5)}·گوینده"
-                        isGuesser -> "${seat.playerName.take(5)}·حدس"
-                        else -> seat.playerName.take(7)
-                    },
-                    badgeColor = when {
-                        isSpeaker -> if (isDanger) GameColors.Danger else GameColors.GoldBright
-                        isGuesser -> GameColors.ElectricBlue
-                        else -> Color(0xEE140B28)
-                    },
-                    badgeInk = if (isSpeaker && !isDanger) GameColors.GoldInk else if (isGuesser) Color(0xFF082F49) else Color.White
+                    badgeLabel = null
                 )
+
+                // Out-of-flow role pill floated ABOVE avatar (never alters circle center!)
+                if (isSpeaker || isGuesser) {
+                    val roleBg = if (isSpeaker) {
+                        if (isDanger) GameColors.Danger else GameColors.GoldBright
+                    } else {
+                        GameColors.ElectricBlue
+                    }
+                    val roleInk = if (isSpeaker && !isDanger) GameColors.GoldInk else if (isGuesser) Color(0xFF082F49) else Color.White
+                    Box(
+                        modifier = Modifier
+                            .offset(y = -(avatarSize / 2) - 16.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(roleBg)
+                            .border(1.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(50))
+                            .padding(horizontal = 7.dp, vertical = 1.5.dp)
+                    ) {
+                        Text(
+                            text = if (isSpeaker) "گوینده" else "حدس‌زننده",
+                            color = roleInk,
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                // Out-of-flow name pill floated BELOW avatar (never alters circle center!)
+                val nameBg = when {
+                    isSpeaker -> if (isDanger) GameColors.Danger else GameColors.GoldBright
+                    isGuesser -> GameColors.ElectricBlue
+                    else -> Color(0xEE1A0B33)
+                }
+                val nameInk = if (isSpeaker && !isDanger) GameColors.GoldInk else if (isGuesser) Color(0xFF082F49) else Color.White
+                Box(
+                    modifier = Modifier
+                        .offset(y = (avatarSize / 2) + 10.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(nameBg)
+                        .border(0.8.dp, if (isActive) Color.White.copy(alpha = 0.7f) else Color(0x66A78BFA), RoundedCornerShape(7.dp))
+                        .padding(horizontal = 6.dp, vertical = 1.5.dp)
+                ) {
+                    Text(
+                        text = seat.playerName.take(8),
+                        color = nameInk,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

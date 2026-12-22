@@ -20,13 +20,15 @@ export type CategoryId =
 
 export type Difficulty = 1 | 2 | 3;
 
+export type WordLengthTier = 'single' | 'double' | 'multi';
+
 export type GameMode = 'pantomime' | 'dowr' | 'combo';
 
 export type DowrSubMode = 'classic_teams' | 'dowr_plus';
 
 export type TableSkin = 'classic_wood' | 'neon_cyber' | 'royal_fantasy' | 'cozy_cafe';
 
-export type TabRoute = 'home' | 'pantomime' | 'dowr' | 'words' | 'settings';
+export type TabRoute = 'home' | 'mode' | 'pantomime' | 'dowr' | 'words' | 'settings';
 
 export interface WordCategoryMeta {
   id: CategoryId;
@@ -84,6 +86,7 @@ export interface GameConfig {
   turnDurationSec: number;
   selectedCategories: CategoryId[];
   difficulties: Difficulty[];
+  wordLengthTier?: WordLengthTier;
   speedRound: boolean;
   foulPenalty: number; // points deducted on foul
   endTimerPenalty?: number; // points deducted from team holding phone when Dowr 2:00 timer hits 0

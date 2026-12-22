@@ -45,8 +45,8 @@ import ir.blpsoft.pantomdoor.data.AdSettings
 import ir.blpsoft.pantomdoor.data.Categories
 import ir.blpsoft.pantomdoor.data.GameHistoryRecord
 import ir.blpsoft.pantomdoor.designsystem.avatars.CartoonPlayerAvatar
-import ir.blpsoft.pantomdoor.designsystem.buttons.DsGameButton
 import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
+import ir.blpsoft.pantomdoor.designsystem.components.DsIconBadgeButton
 import ir.blpsoft.pantomdoor.designsystem.components.DsStageCard
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 
@@ -57,6 +57,7 @@ fun HomeScreen(
     seenCount: Int,
     history: List<GameHistoryRecord>,
     adSettings: AdSettings,
+    onOpenModeSelect: () -> Unit,
     onOpenPantomime: () -> Unit,
     onOpenDowr: () -> Unit,
     onOpenWords: () -> Unit,
@@ -160,62 +161,62 @@ fun HomeScreen(
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    DsGameButton(
-                        onClick = onOpenDowr,
+                    DsIconBadgeButton(
+                        text = "شروع بازی",
+                        icon = Icons.Default.PlayArrow,
                         variant = GameButtonVariant.PRIMARY_GOLD,
+                        onClick = onOpenModeSelect,
                         modifier = Modifier.fillMaxWidth(),
-                        height = 56.dp
-                    ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(28.dp))
-                        Text("شروع بازی", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
-                    }
+                        height = 56.dp,
+                        fontSizeSp = 20
+                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        DsGameButton(
-                            onClick = onOpenDowr,
+                        DsIconBadgeButton(
+                            text = "دُور میز زنده",
+                            icon = Icons.Default.Repeat,
                             variant = GameButtonVariant.PURPLE,
+                            onClick = onOpenDowr,
                             modifier = Modifier.weight(1f),
-                            height = 50.dp
-                        ) {
-                            Icon(Icons.Default.Repeat, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text("دُور میز زنده", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                        }
-                        DsGameButton(
-                            onClick = onOpenPantomime,
+                            height = 50.dp,
+                            fontSizeSp = 13
+                        )
+                        DsIconBadgeButton(
+                            text = "پانتومیم",
+                            icon = Icons.Default.TheaterComedy,
                             variant = GameButtonVariant.SECONDARY_BLUE,
+                            onClick = onOpenPantomime,
                             modifier = Modifier.weight(1f),
-                            height = 50.dp
-                        ) {
-                            Icon(Icons.Default.TheaterComedy, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text("پانتومیم", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                        }
+                            height = 50.dp,
+                            fontSizeSp = 13
+                        )
                     }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        DsGameButton(
-                            onClick = onOpenSettings,
+                        DsIconBadgeButton(
+                            text = "تنظیمات",
+                            icon = Icons.Default.Settings,
                             variant = GameButtonVariant.SECONDARY_BLUE,
+                            onClick = onOpenSettings,
                             modifier = Modifier.weight(1f),
-                            height = 44.dp
-                        ) {
-                            Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(17.dp))
-                            Text("تنظیمات", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
-                        }
-                        DsGameButton(
-                            onClick = onOpenWords,
+                            height = 46.dp,
+                            fontSizeSp = 12
+                        )
+                        DsIconBadgeButton(
+                            text = "کلمه من (${Categories.toPersianDigits(customCount)})",
+                            icon = Icons.Default.AddCircle,
                             variant = GameButtonVariant.SUCCESS,
+                            onClick = onOpenWords,
                             modifier = Modifier.weight(1f),
-                            height = 44.dp
-                        ) {
-                            Icon(Icons.Default.AddCircle, contentDescription = null, modifier = Modifier.size(17.dp))
-                            Text("کلمه من (${Categories.toPersianDigits(customCount)})", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
-                        }
+                            height = 46.dp,
+                            fontSizeSp = 12
+                        )
                     }
                 }
             }

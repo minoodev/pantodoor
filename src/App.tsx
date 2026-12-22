@@ -4,6 +4,7 @@ import {ActiveGameView} from './components/ActiveGameView';
 import {DowrSetupView} from './components/DowrSetupView';
 import {BottomNav, Header} from './components/Header';
 import {HomeView} from './components/HomeView';
+import {ModeSelectView} from './components/ModeSelectView';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {PantomimeSetupView} from './components/PantomimeSetupView';
 import {SettingsView} from './components/SettingsView';
@@ -111,12 +112,19 @@ export default function App() {
         {activeTab === 'home' && (
           <HomeView onNavigate={handleNavigate} history={history} adConfig={settings.ads} />
         )}
+        {activeTab === 'mode' && (
+          <ModeSelectView
+            onSelectMode={(route) => handleNavigate(route)}
+            onBack={() => handleNavigate('home')}
+          />
+        )}
         {activeTab === 'pantomime' && (
           <PantomimeSetupView
             defaultSound={settings.soundEnabled}
             defaultVibrate={settings.vibrateEnabled}
             defaultAvoidRepeats={settings.avoidRepeats}
             onStartGame={handleStartGame}
+            onBack={() => handleNavigate('mode')}
           />
         )}
         {activeTab === 'dowr' && (
@@ -125,6 +133,7 @@ export default function App() {
             defaultVibrate={settings.vibrateEnabled}
             defaultAvoidRepeats={settings.avoidRepeats}
             onStartGame={handleStartGame}
+            onBack={() => handleNavigate('mode')}
           />
         )}
         {activeTab === 'words' && (
