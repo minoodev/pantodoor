@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Check
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.FormatQuote
-import androidx.compose.material.icons.rounded.Landmark
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MenuBook
@@ -104,7 +104,7 @@ fun categoryVisualFor(id: String): CategoryVisual = when (id) {
     "music" -> CategoryVisual(Icons.Rounded.MusicNote, Color(0xFFE879F9), Color(0xFFA21CAF), Color(0xFF4A044E), Color(0xFFF5D0FE))
     "fashion" -> CategoryVisual(Icons.Rounded.Checkroom, Color(0xFFF472B6), Color(0xFFBE185D), Color(0xFF500724), Color(0xFFFBCFE8))
     "vehicles" -> CategoryVisual(Icons.Rounded.DirectionsCar, Color(0xFF38BDF8), Color(0xFF1D4ED8), Color(0xFF172554), Color(0xFFBAE6FD))
-    "history" -> CategoryVisual(Icons.Rounded.Landmark, Color(0xFFFCD34D), Color(0xFFA16207), Color(0xFF422006), Color(0xFFFEF3C7))
+    "history" -> CategoryVisual(Icons.Rounded.AccountBalance, Color(0xFFFCD34D), Color(0xFFA16207), Color(0xFF422006), Color(0xFFFEF3C7))
     "combo" -> CategoryVisual(Icons.Rounded.AutoAwesome, Color(0xFFFFE047), Color(0xFF9333EA), Color(0xFF3B0764), Color(0xFFFFF5B8))
     else -> CategoryVisual(Icons.Rounded.MenuBook, Color(0xFF60A5FA), Color(0xFF2563EB), Color(0xFF1E3A8A), Color(0xFFBFDBFE))
 }
