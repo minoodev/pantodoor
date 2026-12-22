@@ -1,7 +1,7 @@
-import {Crown, Home, Play, Settings, Trophy, Users, Volume2, VolumeX, X} from 'lucide-react';
+import {Crown, Play, Settings, Volume2, VolumeX} from 'lucide-react';
+import {useState} from 'react';
 import type {TabRoute} from '../types';
 import {soundEngine} from '../utils/sound';
-import {useState} from 'react';
 import {PWAInstallButton} from './PWAInstallButton';
 
 interface NavigationProps {
@@ -12,7 +12,7 @@ interface NavigationProps {
 }
 
 const ROUTE_TITLES: Record<TabRoute, string> = {
-  home: 'دور و پانتومیم',
+  home: 'پانتوم دور',
   mode: 'انتخاب حالت بازی',
   dowr: 'تنظیمات بازی دُور',
   pantomime: 'تنظیمات پانتومیم',
@@ -33,26 +33,31 @@ export function Header({activeTab, onNavigate}: NavigationProps) {
   return (
     <header className="sticky top-0 z-30 h-16 crystal-header-bar px-3 sm:px-5">
       <div className="max-w-5xl mx-auto h-full flex items-center justify-between gap-2">
-        {/* Right side (RTL start): X close/back button or brand logo */}
+        {/* Right side (RTL start): Exact octagonal red X close sprite or brand logo */}
         {activeTab !== 'home' ? (
           <button
             type="button"
             onClick={() => onNavigate(activeTab === 'dowr' || activeTab === 'pantomime' ? 'mode' : 'home')}
-            className="game-btn game-btn-red w-10 h-10 rounded-xl flex items-center justify-center shrink-0 cursor-pointer"
+            className="sprite-btn w-11 h-11 shrink-0"
             aria-label="بستن و بازگشت"
           >
-            <X className="w-5 h-5" strokeWidth={3} />
+            <img
+              src="/assets/ui/buttons/ico_close.png"
+              alt="بستن"
+              className="w-full h-full object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.55)] pointer-events-none"
+              draggable={false}
+            />
           </button>
         ) : (
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="flex items-center gap-2 shrink-0 cursor-pointer whitespace-nowrap"
+            className="sprite-btn flex items-center gap-2 shrink-0 whitespace-nowrap"
           >
             <img
               src="/assets/game/app_launcher_logo.png"
               alt="پانتوم دور"
-              className="w-10 h-10 rounded-xl object-cover border-2 border-[#FDE68A] shadow-md"
+              className="w-11 h-11 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.65)] pointer-events-none"
               draggable={false}
             />
             <span className="hidden sm:inline font-display text-2xl text-[#FFE866] drop-shadow-[0_2px_0_rgba(52,18,0,0.9)]">
@@ -71,22 +76,31 @@ export function Header({activeTab, onNavigate}: NavigationProps) {
           </div>
         </div>
 
-        {/* Left side (RTL end): circular sound + settings crystal buttons */}
+        {/* Left side (RTL end): Exact octagonal jewel sound + settings buttons */}
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={toggleSound}
-            className={`game-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
-              soundOn ? 'game-btn-blue' : 'game-btn-slate opacity-80'
-            }`}
+            className={`sprite-btn w-10 h-10 relative ${soundOn ? '' : 'opacity-60 grayscale'}`}
             aria-label={soundOn ? 'قطع صدا' : 'وصل صدا'}
           >
-            {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            {soundOn ? (
+              <span className="w-full h-full rounded-full bg-gradient-to-b from-[#38BDF8] to-[#133EA3] border-2 border-[#FDE68A] flex items-center justify-center text-white shadow-md">
+                <Volume2 className="w-4 h-4" />
+              </span>
+            ) : (
+              <img
+                src="/assets/ui/buttons/ico_sound.png"
+                alt="صدا خاموش"
+                className="w-full h-full object-contain pointer-events-none"
+                draggable={false}
+              />
+            )}
           </button>
           <button
             type="button"
             onClick={() => onNavigate('settings')}
-            className="game-btn game-btn-blue w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+            className="sprite-btn w-10 h-10 rounded-full bg-gradient-to-b from-[#38BDF8] to-[#133EA3] border-2 border-[#FDE68A] flex items-center justify-center text-white shadow-md"
             aria-label="تنظیمات"
           >
             <Settings className="w-4 h-4" />
@@ -101,19 +115,24 @@ export function Header({activeTab, onNavigate}: NavigationProps) {
 }
 
 /**
- * Faceted Winged Bottom Action Bar matching image_2ca7dfb0.png:
- * خانه | امتیازات | [Elevated Gold Hex: شروع بازی] | تیم‌ها | تنظیمات
+ * Winged Crystal Bottom Action Bar using exact user octagonal jewel sprites:
+ * خانه (ico_home) | امتیازات (ico_trophy) | [Gold Play] | تیم‌ها (ico_teams) | تنظیمات
  */
 export function BottomNav({
   activeTab,
   onNavigate,
 }: Pick<NavigationProps, 'activeTab' | 'onNavigate'>) {
-  const navItems: Array<{id: TabRoute; label: string; icon: typeof Home; isCenter?: boolean}> = [
-    {id: 'home', label: 'خانه', icon: Home},
-    {id: 'scores', label: 'امتیازات', icon: Trophy},
-    {id: 'mode', label: 'شروع بازی', icon: Play, isCenter: true},
-    {id: 'dowr', label: 'تیم‌ها', icon: Users},
-    {id: 'settings', label: 'تنظیمات', icon: Settings},
+  const navItems: Array<{
+    id: TabRoute;
+    label: string;
+    sprite?: string;
+    isCenter?: boolean;
+  }> = [
+    {id: 'home', label: 'خانه', sprite: '/assets/ui/buttons/ico_home.png'},
+    {id: 'scores', label: 'امتیازات', sprite: '/assets/ui/buttons/ico_trophy.png'},
+    {id: 'mode', label: 'شروع بازی', isCenter: true},
+    {id: 'dowr', label: 'تیم‌ها', sprite: '/assets/ui/buttons/ico_teams.png'},
+    {id: 'settings', label: 'تنظیمات'},
   ];
 
   return (
@@ -121,9 +140,8 @@ export function BottomNav({
       aria-label="اکشن بار پایین"
       className="fixed bottom-0 left-0 right-0 z-40 crystal-bottom-bar pb-safe"
     >
-      <div className="max-w-lg mx-auto grid grid-cols-5 items-end h-[66px] px-2 relative">
+      <div className="max-w-lg mx-auto grid grid-cols-5 items-end h-[68px] px-2 relative">
         {navItems.map((item) => {
-          const Icon = item.icon;
           const active = activeTab === item.id;
 
           if (item.isCenter) {
@@ -132,10 +150,10 @@ export function BottomNav({
                 <button
                   type="button"
                   onClick={() => onNavigate(item.id)}
-                  className="game-btn game-btn-gold w-14 h-14 crystal-hex flex items-center justify-center cursor-pointer shadow-[0_8px_20px_rgba(0,0,0,0.65)]"
+                  className="sprite-btn w-14 h-14 crystal-hex bg-gradient-to-b from-[#FFE866] via-[#F5B818] to-[#C97704] border-[3px] border-[#FFF7B2] flex items-center justify-center shadow-[0_8px_20px_rgba(0,0,0,0.65)] text-[#240C00]"
                   aria-label="شروع بازی"
                 >
-                  <Icon className="w-7 h-7 fill-current translate-x-[-1px]" />
+                  <Play className="w-7 h-7 fill-current translate-x-[-1px]" />
                 </button>
                 <span className="text-[10px] font-extrabold text-[#FFE866] mt-0.5 mb-1 whitespace-nowrap">
                   {item.label}
@@ -149,20 +167,33 @@ export function BottomNav({
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.id)}
-              className="flex flex-col items-center justify-center gap-0.5 h-[58px] cursor-pointer transition-transform active:scale-95"
+              className={`sprite-btn flex flex-col items-center justify-center gap-0.5 h-[62px] ${
+                active ? 'scale-105' : 'opacity-85'
+              }`}
             >
-              <span
-                className={`w-9 h-8 rounded-xl flex items-center justify-center transition-all ${
-                  active
-                    ? 'bg-gradient-to-b from-[#38BDF8] to-[#1D4ED8] text-white border border-[#FDE68A] shadow-[0_0_12px_rgba(56,189,248,0.5)]'
-                    : 'text-[#C4B5FD]'
-                }`}
-              >
-                <Icon className="w-[18px] h-[18px]" strokeWidth={active ? 2.6 : 2.1} />
-              </span>
+              {item.sprite ? (
+                <img
+                  src={item.sprite}
+                  alt={item.label}
+                  className={`w-9 h-9 object-contain pointer-events-none ${
+                    active ? 'drop-shadow-[0_0_10px_rgba(253,224,71,0.75)]' : ''
+                  }`}
+                  draggable={false}
+                />
+              ) : (
+                <span
+                  className={`w-9 h-9 rounded-full flex items-center justify-center border-2 ${
+                    active
+                      ? 'bg-gradient-to-b from-[#38BDF8] to-[#133EA3] border-[#FDE68A] text-white shadow-[0_0_10px_rgba(56,189,248,0.6)]'
+                      : 'bg-gradient-to-b from-[#4C228F] to-[#261052] border-[#A78BFA]/70 text-[#E9D5FF]'
+                  }`}
+                >
+                  <Settings className="w-4 h-4" />
+                </span>
+              )}
               <span
                 className={`text-[10px] leading-none whitespace-nowrap ${
-                  active ? 'font-extrabold text-[#FFE866]' : 'font-semibold text-[#E9D5FF]/85'
+                  active ? 'font-extrabold text-[#FFE866]' : 'font-semibold text-[#E9D5FF]/90'
                 }`}
               >
                 {item.label}

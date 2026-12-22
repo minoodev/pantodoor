@@ -254,26 +254,20 @@ private fun CrystalTopHeaderBar(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         if (showClose) {
-            Box(
+            Image(
+                painter = painterResource(id = R.drawable.ui_ico_close),
+                contentDescription = "بستن",
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xFFF43F5E), Color(0xFF881337))))
-                    .border(2.dp, Color(0xFFFDE68A), RoundedCornerShape(11.dp))
-                    .clickable(onClick = onClose),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Close, contentDescription = "بستن", tint = Color.White, modifier = Modifier.size(20.dp))
-            }
+                    .size(40.dp)
+                    .clickable(onClick = onClose)
+            )
         } else {
             Image(
                 painter = painterResource(id = R.drawable.app_launcher_logo),
                 contentDescription = "پانتوم دور",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .border(2.dp, Color(0xFFFDE68A), RoundedCornerShape(10.dp))
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(40.dp)
             )
         }
 
@@ -302,23 +296,31 @@ private fun CrystalTopHeaderBar(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (soundOn) Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF133EA3)))
-                        else Brush.verticalGradient(listOf(Color(0xFF432387), Color(0xFF241052)))
+            if (soundOn) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF133EA3))))
+                        .border(1.8.dp, Color(0xFFFDE68A), CircleShape)
+                        .clickable(onClick = onToggleSound),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VolumeUp,
+                        contentDescription = "صدا",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
                     )
-                    .border(1.8.dp, Color(0xFFFDE68A), CircleShape)
-                    .clickable(onClick = onToggleSound),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (soundOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
-                    contentDescription = "صدا",
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
+                }
+            } else {
+                Image(
+                    painter = painterResource(id = R.drawable.ui_ico_sound),
+                    contentDescription = "صدا خاموش",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clickable(onClick = onToggleSound)
                 )
             }
             Box(
@@ -365,8 +367,8 @@ private fun CrystalBottomActionBar(
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BottomGemItem(Icons.Rounded.Home, "خانه", currentTab == NavTab.HOME) { onSelect(NavTab.HOME) }
-            BottomGemItem(Icons.Rounded.EmojiEvents, "امتیازات", currentTab == NavTab.SCORES) { onSelect(NavTab.SCORES) }
+            BottomGemItem(Icons.Rounded.Home, "خانه", currentTab == NavTab.HOME, spriteRes = R.drawable.ui_ico_home) { onSelect(NavTab.HOME) }
+            BottomGemItem(Icons.Rounded.EmojiEvents, "امتیازات", currentTab == NavTab.SCORES, spriteRes = R.drawable.ui_ico_trophy) { onSelect(NavTab.SCORES) }
 
             // Elevated Center Gold Crystal Start Button
             Column(
@@ -398,7 +400,7 @@ private fun CrystalBottomActionBar(
                 )
             }
 
-            BottomGemItem(Icons.Rounded.Group, "تیم‌ها", currentTab == NavTab.DOWR) { onSelect(NavTab.DOWR) }
+            BottomGemItem(Icons.Rounded.Group, "تیم‌ها", currentTab == NavTab.DOWR, spriteRes = R.drawable.ui_ico_teams) { onSelect(NavTab.DOWR) }
             BottomGemItem(Icons.Rounded.Settings, "تنظیمات", currentTab == NavTab.SETTINGS) { onSelect(NavTab.SETTINGS) }
         }
     }
@@ -409,6 +411,7 @@ private fun BottomGemItem(
     icon: ImageVector,
     label: String,
     selected: Boolean,
+    spriteRes: Int? = null,
     onClick: () -> Unit
 ) {
     Column(
@@ -417,29 +420,38 @@ private fun BottomGemItem(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(width = 34.dp, height = 28.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(
-                    if (selected) Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF133EA3)))
-                    else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
-                )
-                .border(
-                    width = if (selected) 1.5.dp else 0.dp,
-                    color = if (selected) Color(0xFFFDE68A) else Color.Transparent,
-                    shape = RoundedCornerShape(9.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
+        if (spriteRes != null) {
+            Image(
+                painter = painterResource(id = spriteRes),
                 contentDescription = label,
-                tint = if (selected) Color.White else Color(0xFFC4B5FD),
-                modifier = Modifier.size(19.dp)
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(if (selected) 36.dp else 32.dp)
             )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(width = 34.dp, height = 30.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (selected) Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF133EA3)))
+                        else Brush.verticalGradient(listOf(Color(0xFF4C228F), Color(0xFF261052)))
+                    )
+                    .border(
+                        width = if (selected) 1.8.dp else 1.2.dp,
+                        color = if (selected) Color(0xFFFDE68A) else Color(0x88A78BFA),
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = Color.White,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
         }
         Text(
             text = label,

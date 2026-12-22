@@ -90,6 +90,7 @@ export function ActiveGameView({
 
   const [selectedChoiceCategory, setSelectedChoiceCategory] = useState<CategoryId>('general');
   const [selectedChoiceDifficulty, setSelectedChoiceDifficulty] = useState<Difficulty>(1);
+  const [wordSwapsUsed, setWordSwapsUsed] = useState(0); // Max 1 swap per turn in Pantomime (-1 pt!)
   const [activeWord, setActiveWord] = useState<WordEntry | null>(null);
   const [remainingSec, setRemainingSec] = useState(config.turnDurationSec);
   const [wordElapsedSec, setWordElapsedSec] = useState(0);
@@ -271,6 +272,7 @@ export function ActiveGameView({
 
   const startTurn = () => {
     setTurnLogs([]);
+    setWordSwapsUsed(0);
     setRemainingSec(config.turnDurationSec);
     setWordElapsedSec(0);
     setBombVictim(null);
@@ -304,6 +306,10 @@ export function ActiveGameView({
   };
 
   const swapPreviewWord = () => {
+    if (wordSwapsUsed >= 1) {
+      showQuickBadge('سهمیه تعویض کلمه این نوبت تمام شده (۱/۱)', 'bad');
+      return;
+    }
     const word = drawRandomWord({
       categories: [selectedChoiceCategory],
       difficulties: [selectedChoiceDifficulty],
@@ -312,7 +318,29 @@ export function ActiveGameView({
     });
     usedThisMatchRef.current.add(word.id);
     if (config.avoidRepeats) markWordSeen(word.id);
+    setWordSwapsUsed(1);
     setActiveWord({...word, difficulty: selectedChoiceDifficulty});
+    // Deduct -1 point from the active team immediately for swapping word
+    const swapLog: RoundLog = {
+      id: `swap_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      roundNumber: currentRound,
+      teamId: activeTeam.id,
+      teamName: activeTeam.name,
+      word: activeWord?.text ?? 'تعویض کلمه',
+      category: selectedChoiceCategory,
+      difficulty: selectedChoiceDifficulty,
+      result: 'skip',
+      pointsDelta: -1,
+      timeUsedSec: 0,
+    };
+    setTurnLogs((prev) => [...prev, swapLog]);
+    setAllLogs((prev) => [...prev, swapLog]);
+    setTeams((prev) =>
+      prev.map((t, i) =>
+        i === currentTeamIdx ? {...t, score: t.score - 1, skipCount: t.skipCount + 1} : t
+      )
+    );
+    showQuickBadge('کلمه تعویض شد · -۱ امتیاز (۱/۱)', 'skip');
     soundEngine.playSkip();
   };
 
@@ -594,10 +622,15 @@ export function ActiveGameView({
           <button
             type="button"
             onClick={() => (phase === 'GAME_OVER' ? onExit() : setConfirmExit(true))}
-            className="game-btn game-btn-red w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer shrink-0"
+            className="sprite-btn w-10 h-10 shrink-0"
             aria-label="خروج"
           >
-            <X className="w-5 h-5" strokeWidth={3} />
+            <img
+              src="/assets/ui/buttons/ico_close.png"
+              alt="خروج"
+              className="w-full h-full object-contain drop-shadow pointer-events-none"
+              draggable={false}
+            />
           </button>
 
           {/* Center faceted clock / title plate with crown */}
@@ -650,10 +683,15 @@ export function ActiveGameView({
               <button
                 type="button"
                 onClick={() => setPhase((p) => (p === 'PLAYING' ? 'PAUSED' : 'PLAYING'))}
-                className="game-btn game-btn-violet w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+                className="sprite-btn w-10 h-10 shrink-0"
                 aria-label="توقف"
               >
-                {phase === 'PAUSED' ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+                <img
+                  src="/assets/ui/buttons/ico_pause.png"
+                  alt="توقف"
+                  className="w-full h-full object-contain drop-shadow pointer-events-none"
+                  draggable={false}
+                />
               </button>
             )}
           </div>
@@ -840,7 +878,7 @@ export function ActiveGameView({
                 </div>
 
                 <p className="text-xs font-bold text-[#E9D5FF]">
-                  فقط اجراکننده ببیند! اگر کلمه مناسب است تأیید کنید، وگرنه کلمه جدید بگیرید.
+                  فقط اجراکننده ببیند! حداکثر <strong>۱ تعویض کلمه</strong> با <strong className="text-rose-300">-۱ امتیاز</strong> در هر نوبت مجاز است.
                 </p>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -855,10 +893,20 @@ export function ActiveGameView({
                   <button
                     type="button"
                     onClick={swapPreviewWord}
-                    className="game-btn game-btn-blue min-h-[56px] rounded-2xl px-2 flex items-center justify-center gap-1.5 font-display text-xl cursor-pointer"
+                    disabled={wordSwapsUsed >= 1}
+                    className={`game-btn min-h-[56px] rounded-2xl px-2 flex flex-col items-center justify-center leading-tight ${
+                      wordSwapsUsed >= 1
+                        ? 'game-btn-slate opacity-55 cursor-not-allowed'
+                        : 'game-btn-blue cursor-pointer'
+                    }`}
                   >
-                    <RotateCcw className="w-5 h-5" />
-                    <span>کلمه دیگه</span>
+                    <span className="inline-flex items-center gap-1 font-display text-lg">
+                      <RotateCcw className="w-4 h-4" />
+                      <span>{wordSwapsUsed >= 1 ? 'تعویض شد' : 'کلمه دیگه'}</span>
+                    </span>
+                    <span className="text-[10px] font-extrabold opacity-90">
+                      {wordSwapsUsed >= 1 ? 'سهمیه تمام (۱/۱)' : '-۱ امتیاز (۱ بار)'}
+                    </span>
                   </button>
                 </div>
 
@@ -1154,126 +1202,100 @@ export function ActiveGameView({
           </div>
         )}
 
-        {/* === GAME OVER: EXACT MATCH TO RIGHT PANEL OF image_2ca7dfb0.png === */}
+        {/* === GAME OVER: EXACT BLANK FRAME FROM backgrounds_6b63cfb7.jpeg (RIGHT PANEL) === */}
         {phase === 'GAME_OVER' && (
-          <div className="flex-1 flex flex-col justify-between gap-4 animate-card-pop pb-4 max-w-lg mx-auto w-full">
-            <div className="gem-frame">
-              <span className="gem-pin -top-1 -right-1" aria-hidden="true" />
-              <span className="gem-pin -top-1 -left-1" aria-hidden="true" />
-              <span className="gem-pin -bottom-1 -right-1" aria-hidden="true" />
-              <span className="gem-pin -bottom-1 -left-1" aria-hidden="true" />
+          <div className="flex-1 flex flex-col items-center justify-center animate-card-pop pb-4 w-full">
+            <div className="relative w-full max-w-[420px] aspect-[708/1308] rounded-[22px] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.75)] select-none">
+              <img
+                src="/assets/game/bg_victory_frame.jpg"
+                alt="برنده و جدول امتیازات"
+                className="absolute inset-0 w-full h-full object-fill pointer-events-none"
+                draggable={false}
+              />
 
-              <div className="gem-frame-inner p-4 space-y-4">
-                {/* Golden Winged Trophy + Blue Gold-Trimmed Winner Ribbon */}
-                <div className="flex flex-col items-center text-center">
-                  <div className="w-full max-w-[300px] aspect-[524/272] relative">
-                    <img
-                      src="/assets/game/trophy_winged_crest.png"
-                      alt="جام قهرمانی"
-                      className="w-full h-full object-contain drop-shadow-[0_8px_18px_rgba(250,204,21,0.35)] select-none pointer-events-none"
-                      draggable={false}
-                    />
-                  </div>
-                  <div className="crystal-btn-clip -mt-2 px-7 py-1.5 bg-gradient-to-b from-[#38BDF8] via-[#1D68E6] to-[#133EA3] border-2 border-[#FDE68A] shadow-[0_6px_18px_rgba(0,0,0,0.6)]">
-                    <span className="font-display text-2xl text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.75)]">
-                      {rankedTeams[0]?.name} برنده شد!
-                    </span>
-                  </div>
-                </div>
-
-                {/* Pill Header: جدول نهایی تیم‌ها و نفرات */}
-                <div className="flex justify-center">
-                  <div className="crystal-btn-clip px-6 py-1 bg-[#1A0A3E] border-2 border-[#D4A12E]">
-                    <span className="text-xs font-extrabold text-[#FFF3B0] inline-flex items-center gap-1.5">
-                      <Trophy className="w-3.5 h-3.5 text-[#FFE866]" />
-                      <span>جدول نهایی تیم‌ها و نفرات</span>
-                    </span>
-                  </div>
-                </div>
-
-                {/* Faceted Ranked Team Bars (matching reference right panel) */}
-                <div className="space-y-2.5">
-                  {rankedTeams.map((t, idx) => {
-                    const isWinner = idx === 0;
-                    return (
-                      <div
-                        key={t.id}
-                        className={`rounded-2xl border-2 px-3 py-2.5 flex items-center gap-3 shadow-lg ${
-                          RANK_BAR_CLASSES[idx % RANK_BAR_CLASSES.length]
-                        }`}
-                      >
-                        {/* Rank Medal / Crown */}
-                        <div className="w-10 h-10 rounded-full bg-black/30 border-2 border-[#FDE68A]/80 flex items-center justify-center shrink-0">
-                          {isWinner ? (
-                            <Crown className="w-5 h-5 text-[#FFE866] fill-[#F5B818]" />
-                          ) : idx <= 2 ? (
-                            <Star
-                              className={`w-5 h-5 ${
-                                idx === 1
-                                  ? 'text-slate-100 fill-slate-300'
-                                  : 'text-amber-200 fill-amber-400'
-                              }`}
-                            />
-                          ) : (
-                            <span className="font-display text-xl text-white tabular-nums">
-                              {formatFaNumber(idx + 1)}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Team name + members avatars */}
-                        <div className="flex-1 min-w-0 space-y-1">
-                          <p className="font-extrabold text-sm text-white truncate drop-shadow">
-                            رتبه {formatFaNumber(idx + 1)} - {t.name}
-                          </p>
-                          <div className="flex items-center gap-1 overflow-hidden">
-                            {(t.members ?? []).slice(0, 4).map((mName, mIdx) => (
-                              <div key={`${t.id}_m_${mIdx}`} className="flex items-center gap-1 shrink-0">
-                                <PlayerAvatar
-                                  index={t.avatarIds?.[mIdx] ?? (idx * 2 + mIdx)}
-                                  ringColor={isWinner ? '#FACC15' : t.color}
-                                  size={22}
-                                />
-                                <span className="text-[9.5px] font-bold text-white/90 truncate max-w-[44px]">
-                                  {mName}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Score Badge */}
-                        <div className="text-left shrink-0 pl-1">
-                          <span className="block font-display text-2xl text-[#FFF3B0] tabular-nums leading-none drop-shadow">
-                            {formatFaNumber(t.score)}
-                          </span>
-                          <span className="block text-[9.5px] font-bold text-white/85">امتیاز</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Bottom 2 Faceted Crystal Buttons: «ادامه بازی» & «برگشت به منو» */}
-                <div className="grid grid-cols-2 gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={restartMatch}
-                    className="game-btn game-btn-gold min-h-[54px] rounded-2xl px-3 flex items-center justify-center gap-2 font-display text-xl cursor-pointer"
-                  >
-                    <RotateCcw className="w-5 h-5" strokeWidth={2.6} />
-                    <span>ادامه بازی</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onExit}
-                    className="game-btn game-btn-blue min-h-[54px] rounded-2xl px-3 flex items-center justify-center gap-2 font-display text-xl cursor-pointer"
-                  >
-                    <Play className="w-4 h-4 rotate-180" strokeWidth={2.4} />
-                    <span>برگشت به منو</span>
-                  </button>
-                </div>
+              {/* Winner blue ribbon (exact y=25.0%..30.6%) */}
+              <div className="absolute left-[14%] right-[14%] top-[24.8%] h-[5.6%] flex items-center justify-center pointer-events-none">
+                <span className="font-display text-[17px] sm:text-[21px] text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] truncate">
+                  {rankedTeams[0]?.name} برنده شد!
+                </span>
               </div>
+
+              {/* Section header pill (exact y=31.8%..36.6%) */}
+              <div className="absolute left-[19%] right-[19%] top-[32.0%] h-[4.4%] flex items-center justify-center pointer-events-none">
+                <span className="text-[11px] sm:text-[12px] font-extrabold text-[#FFF3B0] drop-shadow whitespace-nowrap">
+                  جدول نهایی تیم‌ها و نفرات
+                </span>
+              </div>
+
+              {/* Exact 5 Ranked Bar Slots aligned to image bars */}
+              {[
+                {top: '39.0%', h: '10.6%', avatarSize: 22},
+                {top: '50.8%', h: '10.4%', avatarSize: 22},
+                {top: '62.4%', h: '9.2%', avatarSize: 20},
+                {top: '73.2%', h: '6.3%', avatarSize: 16},
+                {top: '80.5%', h: '6.1%', avatarSize: 16},
+              ].map((slot, idx) => {
+                const t = rankedTeams[idx];
+                if (!t) return null;
+                return (
+                  <div
+                    key={t.id}
+                    style={{top: slot.top, height: slot.h}}
+                    className="absolute left-[18%] right-[18%] flex items-center justify-between gap-2 px-1"
+                  >
+                    {/* Team score (left in RTL end) */}
+                    <div className="text-center shrink-0 min-w-[44px]">
+                      <span className="block font-display text-[15px] sm:text-[18px] text-[#FFF3B0] leading-none tabular-nums drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]">
+                        {formatFaNumber(t.score)}
+                      </span>
+                      {idx < 3 && (
+                        <span className="block text-[8px] font-bold text-white/90 leading-none">امتیاز</span>
+                      )}
+                    </div>
+
+                    {/* Team name + avatars */}
+                    <div className="flex-1 min-w-0 flex flex-col items-end justify-center">
+                      <p className="font-extrabold text-[11px] sm:text-[12.5px] text-white truncate max-w-full drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                        رتبه {formatFaNumber(idx + 1)} - {t.name}
+                      </p>
+                      {idx < 3 && (t.members ?? []).length > 0 && (
+                        <div className="flex items-center gap-1 mt-0.5 overflow-hidden">
+                          {(t.members ?? []).slice(0, 4).map((mName, mIdx) => (
+                            <div key={`${t.id}_m_${mIdx}`} className="flex flex-col items-center shrink-0">
+                              <PlayerAvatar
+                                index={t.avatarIds?.[mIdx] ?? (idx * 2 + mIdx)}
+                                ringColor={idx === 0 ? '#FACC15' : '#FFFFFF'}
+                                size={slot.avatarSize}
+                              />
+                              <span className="text-[7px] font-bold text-white/95 max-w-[30px] truncate leading-none mt-0.5">
+                                {mName}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Bottom 2 Exact Buttons (y=89.0%..95.4%) */}
+              {/* Left Gold Button: ادامه بازی */}
+              <button
+                type="button"
+                onClick={restartMatch}
+                className="sprite-btn absolute left-[7.6%] top-[89.0%] w-[41.2%] h-[6.2%] flex items-center justify-center font-display text-[15px] sm:text-[17px] text-[#240C00] drop-shadow-[0_1px_0_rgba(255,255,255,0.4)]"
+              >
+                ادامه بازی
+              </button>
+              {/* Right Purple Button: برگشت به منو */}
+              <button
+                type="button"
+                onClick={onExit}
+                className="sprite-btn absolute right-[7.6%] top-[89.0%] w-[41.2%] h-[6.2%] flex items-center justify-center font-display text-[15px] sm:text-[17px] text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.85)]"
+              >
+                برگشت به منو
+              </button>
             </div>
           </div>
         )}

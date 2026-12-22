@@ -20,23 +20,34 @@
   body {
     overscroll-behavior-y: contain;
     min-height: 100dvh;
-    background-color: #3C1D7D;
+    background-color: #361874;
     background-image:
-      /* Subtle crystalline corner radiance */
-      radial-gradient(ellipse 75% 42% at 50% 0%, rgba(168, 85, 247, 0.34), transparent 62%),
-      radial-gradient(ellipse 60% 42% at 15% 88%, rgba(56, 189, 248, 0.14), transparent 60%),
-      radial-gradient(ellipse 65% 45% at 88% 82%, rgba(236, 72, 153, 0.14), transparent 60%),
-      /* Crisp cosmic diagonal stripes matching reference sheets */
-      repeating-linear-gradient(
-        -45deg,
-        rgba(83, 35, 152, 0.52) 0px,
-        rgba(83, 35, 152, 0.52) 22px,
-        rgba(60, 29, 125, 0.52) 22px,
-        rgba(60, 29, 125, 0.52) 44px
-      ),
-      linear-gradient(180deg, #32166E 0%, #431E88 48%, #2E1364 100%);
+      radial-gradient(ellipse 75% 42% at 50% 0%, rgba(168, 85, 247, 0.22), transparent 62%),
+      url('/assets/game/bg_cosmic_grid.jpg');
+    background-size: auto, cover;
+    background-position: center, center;
     background-attachment: fixed;
     color: #FFFFFF;
+  }
+
+  .sprite-btn {
+    transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), filter 130ms ease;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .sprite-btn:hover:not(:disabled) {
+    transform: translateY(-1px) scale(1.03);
+    filter: brightness(1.06);
+  }
+  .sprite-btn:active:not(:disabled) {
+    transform: translateY(2px) scale(0.96);
+    filter: brightness(0.96);
+  }
+  .sprite-btn:disabled {
+    opacity: 0.48;
+    filter: grayscale(0.45);
+    cursor: not-allowed;
   }
 
   button,

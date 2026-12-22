@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,9 +22,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +52,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,10 +69,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.blpsoft.pantomdoor.R
@@ -155,6 +161,7 @@ fun ActiveGameScreen(
     var remainingSec by remember { mutableIntStateOf(config.turnDurationSec) }
     var wordElapsedSec by remember { mutableIntStateOf(0) }
     var skipsUsed by remember { mutableIntStateOf(0) }
+    var wordSwapsUsed by remember { mutableIntStateOf(0) }
     var musicOn by remember { mutableStateOf(config.musicEnabled) }
     var sfxOn by remember { mutableStateOf(config.soundEnabled) }
     var selectedChoiceCategory by remember { mutableStateOf("general") }
@@ -487,19 +494,16 @@ fun ActiveGameScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
+                Image(
+                    painter = painterResource(id = R.drawable.ui_ico_close),
+                    contentDescription = "خروج",
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFFF43F5E), Color(0xFF881337))))
-                        .border(2.dp, Color(0xFFFDE68A), RoundedCornerShape(10.dp))
+                        .size(40.dp)
                         .clickable {
                             if (phase == GamePhase.GAME_OVER) onExit() else showExitDialog = true
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.Close, contentDescription = "خروج", tint = Color.White, modifier = Modifier.size(19.dp))
-                }
+                        }
+                )
 
                 Column(
                     modifier = Modifier
@@ -559,43 +563,60 @@ fun ActiveGameScreen(
                             modifier = Modifier.size(17.dp)
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (sfxOn) Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF133EA3)))
-                                else Brush.verticalGradient(listOf(Color(0xFF432387), Color(0xFF241052)))
-                            )
-                            .border(1.5.dp, Color(0xFFFDE68A), CircleShape)
-                            .clickable { sfxOn = !sfxOn },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            if (sfxOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
-                            contentDescription = "صدا",
-                            tint = Color.White,
-                            modifier = Modifier.size(17.dp)
+                    if (!sfxOn) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ui_ico_sound),
+                            contentDescription = "صدا خاموش",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clickable { sfxOn = true }
                         )
-                    }
-                    if (phase == GamePhase.PLAYING || phase == GamePhase.PAUSED) {
+                    } else {
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(CircleShape)
-                                .background(Brush.verticalGradient(listOf(Color(0xFFA855F7), Color(0xFF43138D))))
+                                .background(Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF133EA3))))
                                 .border(1.5.dp, Color(0xFFFDE68A), CircleShape)
-                                .clickable {
-                                    phase = if (phase == GamePhase.PLAYING) GamePhase.PAUSED else GamePhase.PLAYING
-                                },
+                                .clickable { sfxOn = false },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                if (phase == GamePhase.PAUSED) Icons.Default.PlayArrow else Icons.Default.Pause,
-                                contentDescription = "توقف",
+                                Icons.Rounded.VolumeUp,
+                                contentDescription = "صدا",
                                 tint = Color.White,
                                 modifier = Modifier.size(17.dp)
                             )
+                        }
+                    }
+                    if (phase == GamePhase.PLAYING || phase == GamePhase.PAUSED) {
+                        if (phase == GamePhase.PLAYING) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ui_ico_pause),
+                                contentDescription = "توقف",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clickable { phase = GamePhase.PAUSED }
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(Brush.verticalGradient(listOf(Color(0xFFA855F7), Color(0xFF43138D))))
+                                    .border(1.5.dp, Color(0xFFFDE68A), CircleShape)
+                                    .clickable { phase = GamePhase.PLAYING },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.PlayArrow,
+                                    contentDescription = "ادامه",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -664,6 +685,7 @@ fun ActiveGameScreen(
                             onClick = {
                                 turnLogs.clear()
                                 skipsUsed = 0
+                                wordSwapsUsed = 0
                                 remainingSec = config.turnDurationSec
                                 wordElapsedSec = 0
                                 if (config.threeCardChoice && !config.speedRound && config.mode == GameMode.PANTOMIME) {
@@ -869,9 +891,9 @@ fun ActiveGameScreen(
                                     }
                                 }
                                 Text(
-                                    text = "اگر آماده اجرای این کلمه هستید تأیید کنید:",
-                                    color = Color(0xFFE9D5FF),
-                                    fontSize = 12.sp,
+                                    text = if (wordSwapsUsed >= 1) "سهمیه تعویض کلمه این نوبت استفاده شده (۱ از ۱)" else "اگر آماده اجرای این کلمه هستید تأیید کنید (حداکثر ۱ تعویض با -۱ امتیاز):",
+                                    color = if (wordSwapsUsed >= 1) Color(0xFFFDE68A) else Color(0xFFE9D5FF),
+                                    fontSize = 11.sp,
                                     textAlign = TextAlign.Center
                                 )
                                 Box(
@@ -913,15 +935,42 @@ fun ActiveGameScreen(
                                 fontSizeSp = 15
                             )
                             DsIconBadgeButton(
-                                text = "کلمه دیگه",
+                                text = if (wordSwapsUsed >= 1) "تعویض شد (۱/۱)" else "کلمه دیگه (-۱)",
                                 icon = Icons.Default.Refresh,
                                 variant = GameButtonVariant.SECONDARY_BLUE,
+                                enabled = wordSwapsUsed < 1,
                                 onClick = {
-                                    activeWord = drawPantomimeWord(selectedChoiceCategory, selectedChoiceDifficulty)
+                                    if (wordSwapsUsed < 1) {
+                                        wordSwapsUsed = 1
+                                        val prevWord = activeWord
+                                        val idx = activeTeamIndexResolved.coerceIn(0, teams.lastIndex)
+                                        val curTeam = teams[idx]
+                                        teams[idx] = curTeam.copy(score = curTeam.score - 1)
+                                        if (prevWord != null) {
+                                            val log = RoundLog(
+                                                id = "swap_${System.currentTimeMillis()}",
+                                                roundNumber = currentRound,
+                                                teamId = curTeam.id,
+                                                teamName = curTeam.name,
+                                                speakerName = null,
+                                                word = prevWord.text,
+                                                category = prevWord.category,
+                                                difficulty = prevWord.difficulty,
+                                                result = RoundResult.SKIP,
+                                                pointsDelta = -1,
+                                                timeUsedSec = 0
+                                            )
+                                            turnLogs.add(log)
+                                            allLogs.add(log)
+                                        }
+                                        sound.playSkip()
+                                        floatingFeedback = "کلمه تعویض شد · -۱ امتیاز (۱/۱)" to SunnyYellow
+                                        activeWord = drawPantomimeWord(selectedChoiceCategory, selectedChoiceDifficulty)
+                                    }
                                 },
                                 modifier = Modifier.weight(1f),
                                 height = 56.dp,
-                                fontSizeSp = 15
+                                fontSizeSp = 14
                             )
                         }
 
@@ -1235,55 +1284,43 @@ fun ActiveGameScreen(
                 }
 
                 GamePhase.GAME_OVER -> {
-                    // Exact Victory Screen matching right panel of reference image_2ca7dfb0.png
                     val winnerName = rankedTeams.firstOrNull()?.name.orEmpty()
-                    Column(
+                    val rowSlots = listOf(
+                        0.390f to 0.106f,
+                        0.508f to 0.104f,
+                        0.624f to 0.092f,
+                        0.732f to 0.063f,
+                        0.805f to 0.061f
+                    )
+                    Box(
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxWidth()
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        contentAlignment = Alignment.TopCenter
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(Brush.verticalGradient(listOf(Color(0xFF431D8A), Color(0xFF210A4F), Color(0xFF150634))))
-                                .border(3.dp, GameColors.GoldBorder, RoundedCornerShape(24.dp))
-                                .padding(12.dp)
-                        ) {
-                            // Corner diamond pins
-                            Box(Modifier.size(10.dp).align(Alignment.TopStart).rotate(45f).background(Color(0xFFFFF3B0)).border(1.dp, Color(0xFF7C3C00)))
-                            Box(Modifier.size(10.dp).align(Alignment.TopEnd).rotate(45f).background(Color(0xFFFFF3B0)).border(1.dp, Color(0xFF7C3C00)))
-                            Box(Modifier.size(10.dp).align(Alignment.BottomStart).rotate(45f).background(Color(0xFFFFF3B0)).border(1.dp, Color(0xFF7C3C00)))
-                            Box(Modifier.size(10.dp).align(Alignment.BottomEnd).rotate(45f).background(Color(0xFFFFF3B0)).border(1.dp, Color(0xFF7C3C00)))
-
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            BoxWithConstraints(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(708f / 1308f)
                             ) {
-                                // Winged Golden Trophy Crest (cropped directly from reference image_2ca7dfb0.png)
+                                val frameW = maxWidth
+                                val frameH = maxHeight
+
                                 Image(
-                                    painter = painterResource(id = R.drawable.trophy_winged_crest),
-                                    contentDescription = "جام قهرمانی",
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.92f)
-                                        .aspectRatio(524f / 272f)
+                                    painter = painterResource(id = R.drawable.bg_victory_frame),
+                                    contentDescription = "جدول برنده",
+                                    contentScale = ContentScale.FillBounds,
+                                    modifier = Modifier.fillMaxSize()
                                 )
 
-                                // Blue gold-bordered Winner Ribbon
+                                // Blue winner ribbon
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth(0.88f)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(
-                                            Brush.verticalGradient(
-                                                listOf(Color(0xFF38BDF8), Color(0xFF1D4ED8), Color(0xFF1E3A8A))
-                                            )
-                                        )
-                                        .border(2.5.dp, Color(0xFFFDE68A), RoundedCornerShape(14.dp))
-                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                        .offset(x = frameW * 0.14f, y = frameH * 0.248f)
+                                        .width(frameW * 0.72f)
+                                        .height(frameH * 0.056f),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -1297,175 +1334,146 @@ fun ActiveGameScreen(
                                     )
                                 }
 
-                                // Table section header pill
+                                // Header pill
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(Color(0xFF28115B))
-                                        .border(1.5.dp, Color(0xFFFDE68A), RoundedCornerShape(999.dp))
-                                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                                        .offset(x = frameW * 0.20f, y = frameH * 0.320f)
+                                        .width(frameW * 0.60f)
+                                        .height(frameH * 0.044f),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = "جدول نهایی تیم‌ها و نفرات",
-                                        fontSize = 12.sp,
+                                        fontSize = 11.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = Color(0xFFFFF3B0)
+                                        color = Color(0xFFFFF3B0),
+                                        maxLines = 1
                                     )
                                 }
 
-                                // Faceted Ranked Team Bars with Member Avatars
-                                rankedTeams.forEachIndexed { idx, team ->
-                                    val barBrush = when (idx) {
-                                        0 -> Brush.horizontalGradient(listOf(Color(0xFF1E40AF), Color(0xFF2563EB), Color(0xFF38BDF8)))
-                                        1 -> Brush.horizontalGradient(listOf(Color(0xFF9D174D), Color(0xFFDB2777), Color(0xFFF472B6)))
-                                        2 -> Brush.horizontalGradient(listOf(Color(0xFF92400E), Color(0xFFD97706), Color(0xFFFBBF24)))
-                                        3 -> Brush.horizontalGradient(listOf(Color(0xFF5B21B6), Color(0xFF7C3AED), Color(0xFFA855F7)))
-                                        else -> Brush.horizontalGradient(listOf(Color(0xFF065F46), Color(0xFF059669), Color(0xFF34D399)))
-                                    }
+                                // Ranked bars (max 5 slots matching artwork)
+                                rankedTeams.take(5).forEachIndexed { idx, team ->
+                                    val (yFrac, hFrac) = rowSlots[idx]
                                     val borderColor = when (idx) {
                                         0 -> Color(0xFFFFE866)
                                         1 -> Color(0xFFE2E8F0)
-                                        2 -> Color(0xFFFDE68A)
-                                        else -> Color(0xFFFDE68A).copy(alpha = 0.65f)
+                                        else -> Color(0xFFFDE68A)
                                     }
-                                    val badgeBg = when (idx) {
-                                        0 -> Brush.verticalGradient(listOf(Color(0xFFFFE866), Color(0xFFC97704)))
-                                        1 -> Brush.verticalGradient(listOf(Color(0xFFF1F5F9), Color(0xFF64748B)))
-                                        2 -> Brush.verticalGradient(listOf(Color(0xFFF59E0B), Color(0xFF78350F)))
-                                        else -> Brush.verticalGradient(listOf(Color(0xFF3B1B75), Color(0xFF1C0942)))
-                                    }
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(barBrush)
-                                            .border(if (idx == 0) 2.5.dp else 1.8.dp, borderColor, RoundedCornerShape(14.dp))
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        // Rank Medal / Number Badge
-                                        Box(
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                        Row(
                                             modifier = Modifier
-                                                .size(36.dp)
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(badgeBg)
-                                                .border(1.5.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(10.dp)),
-                                            contentAlignment = Alignment.Center
+                                                .offset(x = frameW * 0.18f, y = frameH * yFrac)
+                                                .width(frameW * 0.64f)
+                                                .height(frameH * hFrac)
+                                                .padding(horizontal = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
-                                            when (idx) {
-                                                0 -> Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = GameColors.GoldInk, modifier = Modifier.size(20.dp))
-                                                1, 2 -> Icon(Icons.Rounded.Star, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                                                else -> Text(
-                                                    Categories.toPersianDigits(idx + 1),
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.Center
+                                            ) {
+                                                Text(
+                                                    text = "رتبه ${Categories.toPersianDigits(idx + 1)} · ${team.name}",
                                                     color = Color.White,
                                                     fontWeight = FontWeight.ExtraBold,
-                                                    fontSize = 15.sp
+                                                    fontSize = if (idx < 3) 12.5.sp else 11.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
-                                            }
-                                        }
-
-                                        // Team name + member avatars
-                                        Column(
-                                            modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                                        ) {
-                                            Text(
-                                                text = "رتبه ${Categories.toPersianDigits(idx + 1)} - ${team.name}",
-                                                color = Color.White,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 13.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            if (idx < 3 && team.members.isNotEmpty()) {
-                                                Row(
-                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    team.members.take(4).forEachIndexed { mIdx, memberName ->
-                                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                if (idx < 3 && team.members.isNotEmpty()) {
+                                                    Row(
+                                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        team.members.take(3).forEachIndexed { mIdx, memberName ->
                                                             CartoonPlayerAvatar(
                                                                 avatarIndex = idx * 2 + mIdx,
                                                                 ringColor = borderColor,
-                                                                size = 24.dp,
+                                                                size = 18.dp,
                                                                 isLeader = idx == 0 && mIdx == 0,
                                                                 emotion = if (idx == 0) AvatarEmotion.WINNER else AvatarEmotion.NEUTRAL
                                                             )
-                                                            Text(
-                                                                text = memberName.take(6),
-                                                                color = Color.White.copy(alpha = 0.92f),
-                                                                fontSize = 8.sp,
-                                                                maxLines = 1
-                                                            )
+                                                            if (team.members.size <= 2) {
+                                                                Text(
+                                                                    text = memberName.take(5),
+                                                                    color = Color.White.copy(alpha = 0.9f),
+                                                                    fontSize = 8.sp,
+                                                                    maxLines = 1
+                                                                )
+                                                            }
                                                         }
                                                     }
                                                 }
                                             }
-                                        }
-
-                                        // Score pill
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(Color(0x6612062B))
-                                                .border(1.dp, borderColor.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
-                                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                                        ) {
-                                            Text(
-                                                text = Categories.toPersianDigits(team.score),
-                                                color = if (team.score < 0) Color(0xFFFFCDD2) else Color.White,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 16.sp
-                                            )
-                                            Text(
-                                                text = "امتیاز",
-                                                color = Color(0xFFE9D5FF),
-                                                fontSize = 9.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(Color(0x6612062B))
+                                                    .border(1.dp, borderColor.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                                                    .padding(horizontal = 7.dp, vertical = 2.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = "${Categories.toPersianDigits(team.score)}",
+                                                    color = if (team.score < 0) Color(0xFFFFCDD2) else Color.White,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = if (idx < 3) 14.sp else 12.sp
+                                                )
+                                            }
                                         }
                                     }
                                 }
-                            }
-                        }
 
-                        // Bottom 2 Faceted Crystal Buttons matching reference image_2ca7dfb0.png
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            DsIconBadgeButton(
-                                text = "ادامه بازی",
-                                icon = Icons.Default.Refresh,
-                                variant = GameButtonVariant.PRIMARY_GOLD,
-                                onClick = {
-                                    historySaved = false
-                                    usedIds.clear()
-                                    allLogs.clear()
-                                    turnLogs.clear()
-                                    teams.clear()
-                                    teams.addAll(initialTeams)
-                                    currentRound = 1
-                                    currentTeamIdx = 0
-                                    activeSeatIdx = 0
-                                    remainingSec = config.turnDurationSec
-                                    phase = GamePhase.TURN_READY
-                                },
-                                modifier = Modifier.weight(1f),
-                                height = 54.dp,
-                                fontSizeSp = 15
-                            )
-                            DsIconBadgeButton(
-                                text = "برگشت به منو",
-                                icon = Icons.Rounded.Home,
-                                variant = GameButtonVariant.SECONDARY_BLUE,
-                                onClick = onExit,
-                                modifier = Modifier.weight(1f),
-                                height = 54.dp,
-                                fontSizeSp = 15
-                            )
+                                // Bottom left button: ادامه بازی (gold)
+                                Box(
+                                    modifier = Modifier
+                                        .offset(x = frameW * 0.076f, y = frameH * 0.890f)
+                                        .width(frameW * 0.412f)
+                                        .height(frameH * 0.062f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable {
+                                            historySaved = false
+                                            usedIds.clear()
+                                            allLogs.clear()
+                                            turnLogs.clear()
+                                            wordSwapsUsed = 0
+                                            teams.clear()
+                                            teams.addAll(initialTeams)
+                                            currentRound = 1
+                                            currentTeamIdx = 0
+                                            activeSeatIdx = 0
+                                            remainingSec = config.turnDurationSec
+                                            phase = GamePhase.TURN_READY
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "ادامه بازی",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color(0xFF451A03)
+                                    )
+                                }
+
+                                // Bottom right button: برگشت به منو (purple)
+                                Box(
+                                    modifier = Modifier
+                                        .offset(x = frameW * 0.512f, y = frameH * 0.890f)
+                                        .width(frameW * 0.412f)
+                                        .height(frameH * 0.062f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable(onClick = onExit),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "برگشت به منو",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color.White
+                                    )
+                                }
+                            }
                         }
                     }
                 }
