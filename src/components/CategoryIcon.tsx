@@ -117,7 +117,7 @@ export function GlossyCategoryBadge({id, size = 'md', active = true}: GlossyCate
     return (
       <span
         className={`relative inline-flex items-center justify-center shrink-0 transition-all ${dims} ${
-          active ? 'opacity-100 drop-shadow-[0_6px_12px_rgba(0,0,0,0.55)]' : 'opacity-55 grayscale-[40%]'
+          active ? 'opacity-100' : 'opacity-55 grayscale-[40%]'
         }`}
       >
         <img

@@ -39,6 +39,8 @@ import ir.blpsoft.pantomdoor.designsystem.avatars.CartoonPlayerAvatar
 import ir.blpsoft.pantomdoor.designsystem.buttons.DsGameButton
 import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
 import ir.blpsoft.pantomdoor.designsystem.components.DsIconBadgeButton
+import ir.blpsoft.pantomdoor.designsystem.components.DsJewelFrame
+import ir.blpsoft.pantomdoor.designsystem.components.JewelFrameTone
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 
 @Composable
@@ -54,26 +56,15 @@ fun ScoresScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFFFFF2A6), Color(0xFFEAB308), Color(0xFF9A5B06), Color(0xFFFACC15))
-                    )
-                )
-                .padding(3.dp)
+        DsJewelFrame(
+            modifier = Modifier.fillMaxWidth(),
+            tone = JewelFrameTone.GOLD
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(19.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xFF351870), Color(0xFF1A0A3E))))
-                    .padding(16.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {

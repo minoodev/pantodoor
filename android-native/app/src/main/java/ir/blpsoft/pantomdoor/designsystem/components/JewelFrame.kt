@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import ir.blpsoft.pantomdoor.R
 
 enum class JewelFrameTone {
-    BLUE, PURPLE, GREEN, GOLD
+    BLUE, PURPLE, GREEN, GOLD, RUBY
 }
 
 private data class JewelPalette(
@@ -81,6 +81,14 @@ private fun paletteFor(tone: JewelFrameTone): JewelPalette = when (tone) {
         gem = listOf(Color(0xFFFFFBEB), Color(0xFFFACC15), Color(0xFFB45309)),
         gemBorder = Color(0xFFFFF7B2),
         frameRes = R.drawable.ui_frame_gold
+    )
+    JewelFrameTone.RUBY -> JewelPalette(
+        outer = listOf(Color(0xFFFDA4AF), Color(0xFFE11D48), Color(0xFF881337)),
+        inner = listOf(Color(0xFF6D0B28), Color(0xFF48071B), Color(0xFF2B0411)),
+        rail = Color(0xD8FB7185),
+        gem = listOf(Color(0xFFFFE4E6), Color(0xFFF43F5E), Color(0xFF9F1239)),
+        gemBorder = Color(0xFFFDE68A),
+        frameRes = R.drawable.ui_frame_purple
     )
 }
 
@@ -149,10 +157,10 @@ fun DsPortraitJewelCard(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 8.dp, vertical = 10.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .padding(horizontal = 13.dp, vertical = 14.dp)
+                .clip(RoundedCornerShape(14.dp))
                 .background(Brush.verticalGradient(p.inner))
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 6.dp, vertical = 8.dp),
             content = content
         )
         Image(
@@ -174,7 +182,8 @@ fun DsSpriteButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = 56.dp,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    contentScale: ContentScale = ContentScale.Fit
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -186,7 +195,7 @@ fun DsSpriteButton(
     Image(
         painter = painterResource(id = drawableRes),
         contentDescription = contentDescription,
-        contentScale = ContentScale.Fit,
+        contentScale = contentScale,
         modifier = modifier
             .height(height)
             .graphicsLayer {

@@ -3,6 +3,9 @@ package ir.blpsoft.pantomdoor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -394,8 +397,24 @@ private fun CrystalBottomActionBar(
                     modifier = Modifier.fillMaxSize()
                 )
 
+                val activeZone = zones.firstOrNull {
+                    currentTab == it.tab || (it.tab == NavTab.DOWR && currentTab == NavTab.PANTOMIME)
+                } ?: zones.first()
+
+                val targetX = barW * (activeZone.leftFrac + activeZone.widthFrac * 0.22f)
+                val targetW = barW * (activeZone.widthFrac * 0.56f)
+                val indicatorX by animateDpAsState(
+                    targetValue = targetX,
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioLowBouncy),
+                    label = "nav_underline_x"
+                )
+                val indicatorW by animateDpAsState(
+                    targetValue = targetW,
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    label = "nav_underline_w"
+                )
+
                 zones.forEach { z ->
-                    val active = currentTab == z.tab || (z.tab == NavTab.DOWR && currentTab == NavTab.PANTOMIME)
                     val topFrac = if (z.isCenter) 0.02f else 0.20f
                     val hFrac = if (z.isCenter) 0.88f else 0.69f
                     Box(
@@ -403,19 +422,22 @@ private fun CrystalBottomActionBar(
                             .offset(x = barW * z.leftFrac, y = barH * topFrac)
                             .width(barW * z.widthFrac)
                             .height(barH * hFrac)
-                            .clip(RoundedCornerShape(14.dp))
-                            .then(
-                                if (active && !z.isCenter) {
-                                    Modifier
-                                        .background(Color(0x24FFE866))
-                                        .border(1.5.dp, Color(0xBBFFE866), RoundedCornerShape(14.dp))
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .clickable { onSelect(z.tab) }
+                            .clickable(
+                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                indication = null
+                            ) { onSelect(z.tab) }
                     )
                 }
+
+                // Single smooth sliding neon-yellow underline bar (zero halo box!)
+                Box(
+                    modifier = Modifier
+                        .offset(x = indicatorX, y = barH * 0.86f)
+                        .width(indicatorW)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xFFFFE600))
+                )
             }
         }
     }

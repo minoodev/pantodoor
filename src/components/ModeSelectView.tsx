@@ -17,7 +17,7 @@ export function ModeSelectView({onSelectMode, onBack, onOpenSettings}: ModeSelec
 
   return (
     <div className="max-w-[420px] mx-auto px-3 pt-3 pb-28 space-y-3">
-      <div className="relative w-full aspect-[708/1308] rounded-[22px] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.72)] select-none">
+      <div className="relative w-full aspect-[708/1308] rounded-[22px] overflow-hidden select-none">
         <img
           src="/assets/game/bg_mode_select_frame.jpg"
           alt="انتخاب حالت بازی"
@@ -53,7 +53,7 @@ export function ModeSelectView({onSelectMode, onBack, onOpenSettings}: ModeSelec
             <img
               src="/assets/game/badge_dor_table.png"
               alt="میز دور"
-              className="w-[64%] aspect-square object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.6)] pointer-events-none"
+              className="w-[64%] aspect-square object-contain pointer-events-none"
               draggable={false}
             />
             <h2 className="font-display text-[18px] sm:text-[21px] text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] leading-tight">
@@ -82,7 +82,7 @@ export function ModeSelectView({onSelectMode, onBack, onOpenSettings}: ModeSelec
             <img
               src="/assets/game/badge_pantomime_masks.png"
               alt="ماسک پانتومیم"
-              className="w-[62%] aspect-square object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.6)] pointer-events-none"
+              className="w-[62%] aspect-square object-contain pointer-events-none"
               draggable={false}
             />
             <h2 className="font-display text-[18px] sm:text-[21px] text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] leading-tight">

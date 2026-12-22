@@ -1,6 +1,7 @@
 import {Crown, Play, Star, Trash2, Trophy, Users} from 'lucide-react';
 import {formatFaNumber} from '../data/wordBank';
 import type {GameHistoryRecord, TabRoute} from '../types';
+import {JewelFrame} from './JewelFrame';
 import {PlayerAvatar} from './PlayerAvatar';
 
 interface ScoresViewProps {
@@ -22,16 +23,10 @@ export function ScoresView({history, onNavigate, onClearHistory}: ScoresViewProp
   const latestTeams = latest?.teams ?? [];
 
   return (
-    <div className="max-w-lg mx-auto px-4 pt-4 pb-28 space-y-4">
-      <div className="gem-frame">
-        <span className="gem-pin -top-1 -right-1" aria-hidden="true" />
-        <span className="gem-pin -top-1 -left-1" aria-hidden="true" />
-        <span className="gem-pin -bottom-1 -right-1" aria-hidden="true" />
-        <span className="gem-pin -bottom-1 -left-1" aria-hidden="true" />
-
-        <div className="gem-frame-inner p-4 space-y-4">
+    <div className="max-w-lg mx-auto px-4 pt-4 pb-32 space-y-4">
+      <JewelFrame tone="gold" innerClassName="p-4 space-y-4">
           <div className="flex flex-col items-center text-center gap-1">
-            <Trophy className="w-10 h-10 text-[#FFE866] drop-shadow-[0_4px_10px_rgba(250,204,21,0.45)]" />
+            <Trophy className="w-10 h-10 text-[#FFE866]" />
             <h1 className="font-display text-3xl text-[#FFF3B0]">جدول امتیازات</h1>
             <p className="text-xs font-bold text-[#E9D5FF] tabular-nums">
               {formatFaNumber(history.length)} مسابقه ثبت‌شده
@@ -49,7 +44,7 @@ export function ScoresView({history, onNavigate, onClearHistory}: ScoresViewProp
               {latestTeams.map((t, idx) => (
                 <div
                   key={`${t.name}_${idx}`}
-                  className={`rounded-2xl border-2 px-3 py-2.5 flex items-center gap-3 shadow-lg ${
+                  className={`rounded-2xl border-2 px-3 py-2.5 flex items-center gap-3 ${
                     RANK_BAR_CLASSES[idx % RANK_BAR_CLASSES.length]
                   }`}
                 >
@@ -117,8 +112,7 @@ export function ScoresView({history, onNavigate, onClearHistory}: ScoresViewProp
               </button>
             )}
           </div>
-        </div>
-      </div>
+      </JewelFrame>
     </div>
   );
 }

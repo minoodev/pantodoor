@@ -3,7 +3,6 @@ import {
   Lock,
   Minus,
   Music,
-  Play,
   Plus,
   Shuffle,
   Timer,
@@ -148,12 +147,12 @@ export function DowrSetupView({
   // === STEP 2 OF 3: TEAMS & OPPOSITE-SEAT PLAYERS ===
   if (step === 'teams') {
     return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-28 md:pb-14 space-y-5">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-32 md:pb-14 space-y-5">
         <JewelFrame tone="blue" innerClassName="p-4 sm:p-5 flex items-center justify-center gap-3 text-right">
           <img
             src="/assets/game/badge_dor_ribbon.png"
             alt="بازی دور"
-            className="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)] pointer-events-none"
+            className="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0 pointer-events-none"
             draggable={false}
           />
           <div className="space-y-1">
@@ -174,48 +173,56 @@ export function DowrSetupView({
           <button
             type="button"
             onClick={() => setSubMode('classic_teams')}
-            className={`p-4 text-right cursor-pointer transition-all flex items-center gap-3 ${
-              subMode === 'classic_teams' ? 'stage-panel-amber' : 'stage-panel opacity-85'
-            }`}
+            className="w-full text-right cursor-pointer bg-transparent border-0 p-0 focus:outline-none"
           >
-            <span className="w-11 h-11 rounded-2xl bg-white/20 border border-white/50 flex items-center justify-center shrink-0">
-              <Timer className="w-6 h-6 text-[#FFF7B2]" />
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="font-display text-xl text-white">دُور کلاسیک (میز زنده)</p>
-              <p className="text-[11px] font-bold text-amber-100/90">تایمر یکسره با آهنگ خطری و پاس خودکار</p>
-            </div>
-            {subMode === 'classic_teams' && (
-              <span className="w-7 h-7 rounded-full bg-[#10C469] text-white flex items-center justify-center border border-white shrink-0">
-                <Check className="w-4 h-4" strokeWidth={3} />
+            <JewelFrame
+              tone={subMode === 'classic_teams' ? 'green' : 'purple'}
+              className={subMode === 'classic_teams' ? '' : 'opacity-80'}
+              innerClassName="p-4 flex items-center gap-3"
+            >
+              <span className="crystal-round-btn w-11 h-11 rounded-full flex items-center justify-center shrink-0">
+                <Timer className="w-5 h-5 text-[#FFF7B2]" />
               </span>
-            )}
+              <div className="flex-1 min-w-0">
+                <p className="font-display text-xl text-white">دُور کلاسیک (میز زنده)</p>
+                <p className="text-[11px] font-bold text-amber-100/90">تایمر یکسره با آهنگ خطری و پاس خودکار</p>
+              </div>
+              {subMode === 'classic_teams' && (
+                <span className="w-7 h-7 rounded-full bg-[#10C469] text-white flex items-center justify-center border border-[#FFF7B2] shrink-0">
+                  <Check className="w-4 h-4" strokeWidth={3} />
+                </span>
+              )}
+            </JewelFrame>
           </button>
 
           <button
             type="button"
             onClick={() => setSubMode('dowr_plus')}
-            className={`p-4 text-right cursor-pointer transition-all flex items-center gap-3 ${
-              subMode === 'dowr_plus' ? 'stage-panel-violet' : 'stage-panel opacity-85'
-            }`}
+            className="w-full text-right cursor-pointer bg-transparent border-0 p-0 focus:outline-none"
           >
-            <span className="w-11 h-11 rounded-2xl bg-white/20 border border-white/50 flex items-center justify-center shrink-0">
-              <Zap className="w-6 h-6 text-[#FFE047]" />
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="font-display text-xl text-white">دُور پلاس (زمان اختصاصی)</p>
-              <p className="text-[11px] font-bold text-purple-100/90">کل زمان برای یک تیم تا بیشترین حدس</p>
-            </div>
-            {subMode === 'dowr_plus' && (
-              <span className="w-7 h-7 rounded-full bg-[#10C469] text-white flex items-center justify-center border border-white shrink-0">
-                <Check className="w-4 h-4" strokeWidth={3} />
+            <JewelFrame
+              tone={subMode === 'dowr_plus' ? 'gold' : 'purple'}
+              className={subMode === 'dowr_plus' ? '' : 'opacity-80'}
+              innerClassName="p-4 flex items-center gap-3"
+            >
+              <span className="crystal-round-btn w-11 h-11 rounded-full flex items-center justify-center shrink-0">
+                <Zap className="w-5 h-5 text-[#FFE047]" />
               </span>
-            )}
+              <div className="flex-1 min-w-0">
+                <p className="font-display text-xl text-white">دُور پلاس (زمان اختصاصی)</p>
+                <p className="text-[11px] font-bold text-purple-100/90">کل زمان برای یک تیم تا بیشترین حدس</p>
+              </div>
+              {subMode === 'dowr_plus' && (
+                <span className="w-7 h-7 rounded-full bg-[#10C469] text-white flex items-center justify-center border border-[#FFF7B2] shrink-0">
+                  <Check className="w-4 h-4" strokeWidth={3} />
+                </span>
+              )}
+            </JewelFrame>
           </button>
         </section>
 
         {/* Big - 6 + Player Stepper & Pair Inputs */}
-        <section className="stage-panel p-5 space-y-5">
+        <JewelFrame tone="gold" innerClassName="p-5 space-y-5">
           <div className="flex flex-col items-center gap-2.5">
             <h2 className="font-display text-2xl text-[#FFE899] inline-flex items-center gap-2">
               <Users className="w-6 h-6 text-[#38BDF8]" />
@@ -226,7 +233,7 @@ export function DowrSetupView({
                 type="button"
                 onClick={() => stepPlayerCount(-1)}
                 disabled={playerCount <= 4}
-                className="game-btn game-btn-blue w-12 h-12 rounded-full flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                className="crystal-round-btn w-12 h-12 rounded-full flex items-center justify-center cursor-pointer"
                 aria-label="کم کردن بازیکنان"
               >
                 <Minus className="w-6 h-6" strokeWidth={3} />
@@ -238,7 +245,7 @@ export function DowrSetupView({
                 type="button"
                 onClick={() => stepPlayerCount(1)}
                 disabled={playerCount >= 10}
-                className="game-btn game-btn-blue w-12 h-12 rounded-full flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                className="crystal-round-btn w-12 h-12 rounded-full flex items-center justify-center cursor-pointer"
                 aria-label="افزودن بازیکنان"
               >
                 <Plus className="w-6 h-6" strokeWidth={3} />
@@ -250,11 +257,12 @@ export function DowrSetupView({
             {previewTeams.map((team, teamIdx) => {
               const seatA = teamIdx;
               const seatB = teamIdx + pairCount;
+              const teamTones = ['blue', 'purple', 'green', 'gold', 'ruby'] as const;
               return (
-                <div
+                <JewelFrame
                   key={team.id}
-                  className="rounded-2xl p-3 space-y-2.5 bg-[#150A35]/90 border-2"
-                  style={{borderColor: `${team.color}AA`}}
+                  tone={teamTones[teamIdx % teamTones.length]}
+                  innerClassName="p-3 space-y-2.5"
                 >
                   <div className="flex items-center justify-between text-xs font-extrabold">
                     <span style={{color: team.color}}>تیم {formatFaNumber(teamIdx + 1)}</span>
@@ -269,11 +277,11 @@ export function DowrSetupView({
                         onChange={(e) => updatePlayer(seatIdx, e.target.value)}
                         maxLength={14}
                         placeholder={`بازیکن ${formatFaNumber(seatIdx + 1)}`}
-                        className="flex-1 min-w-0 min-h-[38px] rounded-xl bg-[#241252] border border-purple-400/40 px-2.5 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-[#FFE047]"
+                        className="flex-1 min-w-0 min-h-[38px] rounded-xl bg-[#241252] border border-[#FDE68A]/50 px-2.5 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-[#FFE047]"
                       />
                     </div>
                   ))}
-                </div>
+                </JewelFrame>
               );
             })}
           </div>
@@ -281,14 +289,14 @@ export function DowrSetupView({
           <button
             type="button"
             onClick={shuffleActivePlayers}
-            className="game-btn game-btn-violet w-full min-h-[48px] rounded-2xl px-3 flex items-center justify-center gap-2.5 font-extrabold text-sm cursor-pointer"
+            className="game-btn game-btn-violet w-full min-h-[50px] rounded-2xl px-3 flex items-center justify-center gap-2.5 font-extrabold text-sm cursor-pointer"
           >
-            <span className="w-8 h-8 rounded-full bg-white/25 border border-white/50 flex items-center justify-center shrink-0">
+            <span className="crystal-round-btn w-8 h-8 rounded-full flex items-center justify-center shrink-0">
               <Shuffle className="w-4 h-4" />
             </span>
             <span>قرعه‌کشی تصادفی تیم‌ها</span>
           </button>
-        </section>
+        </JewelFrame>
 
         {/* Bottom Step Nav */}
         <div className="grid grid-cols-2 gap-3 pt-1 items-center max-w-md mx-auto">
@@ -314,12 +322,12 @@ export function DowrSetupView({
 
   // === STEP 3 OF 3: 3D TABLE, WORD-COUNT DIFFICULTY, TIMER & 3-COL ICON CATEGORIES ===
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-28 md:pb-14 space-y-5">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-32 md:pb-14 space-y-5">
       <JewelFrame tone="gold" innerClassName="p-4 sm:p-5 flex items-center justify-center gap-3 text-right">
         <img
           src="/assets/game/badge_dor_ribbon.png"
           alt="میز دُور"
-          className="w-16 h-16 object-contain shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)] pointer-events-none"
+          className="w-16 h-16 object-contain shrink-0 pointer-events-none"
           draggable={false}
         />
         <div className="space-y-1">
@@ -379,7 +387,7 @@ export function DowrSetupView({
       </JewelFrame>
 
       {/* Word-Count Difficulty Selector (تک‌کلمه‌ای / دوکلمه‌ای / چندکلمه‌ای) */}
-      <section className="stage-panel p-5 space-y-3">
+      <JewelFrame tone="purple" innerClassName="p-5 space-y-3">
         <div>
           <h2 className="font-display text-2xl text-[#FFE899]">سختی کلمات بر اساس تعداد کلمه</h2>
           <p className="text-xs font-semibold text-purple-200/85">
@@ -415,10 +423,10 @@ export function DowrSetupView({
             );
           })}
         </div>
-      </section>
+      </JewelFrame>
 
       {/* Timer, End Penalty & Toggles */}
-      <section className="stage-panel p-5 space-y-4">
+      <JewelFrame tone="blue" innerClassName="p-5 space-y-4">
         <div className="grid md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <span className="text-xs font-extrabold text-[#FFE899] block">
@@ -469,49 +477,43 @@ export function DowrSetupView({
           <button
             type="button"
             onClick={() => setMusicEnabled((v) => !v)}
-            className={`game-btn p-3 rounded-2xl border-2 text-right cursor-pointer text-xs font-extrabold flex items-center justify-between ${
-              musicEnabled ? 'bg-emerald-900/50 border-[#4CF59F]' : 'bg-[#160B3A] border-purple-500/35'
+            className={`game-btn p-3 rounded-2xl text-right cursor-pointer text-xs font-extrabold flex items-center justify-between ${
+              musicEnabled ? 'game-btn-green' : 'game-btn-glass'
             }`}
           >
             <span className="inline-flex items-center gap-1.5">
               <Music className="w-4 h-4 text-[#FFE047]" />
               آهنگ هیجانی
             </span>
-            <span className={musicEnabled ? 'text-[#4CF59F]' : 'text-purple-300/60'}>
-              {musicEnabled ? 'روشن' : 'خاموش'}
-            </span>
+            <span>{musicEnabled ? 'روشن' : 'خاموش'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowForbiddenWords((v) => !v)}
-            className={`game-btn p-3 rounded-2xl border-2 text-right cursor-pointer text-xs font-extrabold flex items-center justify-between ${
-              showForbiddenWords ? 'bg-sky-900/50 border-[#5BC0FF]' : 'bg-[#160B3A] border-purple-500/35'
+            className={`game-btn p-3 rounded-2xl text-right cursor-pointer text-xs font-extrabold flex items-center justify-between ${
+              showForbiddenWords ? 'game-btn-blue' : 'game-btn-glass'
             }`}
           >
             <span>کلمات ممنوعه</span>
-            <span className={showForbiddenWords ? 'text-[#7DD3FC]' : 'text-purple-300/60'}>
-              {showForbiddenWords ? 'فعال' : 'خاموش'}
-            </span>
+            <span>{showForbiddenWords ? 'فعال' : 'خاموش'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setAvoidRepeats((v) => !v)}
-            className={`game-btn p-3 rounded-2xl border-2 text-right cursor-pointer text-xs font-extrabold flex items-center justify-between ${
-              avoidRepeats ? 'bg-purple-800/55 border-[#C084FC]' : 'bg-[#160B3A] border-purple-500/35'
+            className={`game-btn p-3 rounded-2xl text-right cursor-pointer text-xs font-extrabold flex items-center justify-between ${
+              avoidRepeats ? 'game-btn-violet' : 'game-btn-glass'
             }`}
           >
             <span>عدم تکرار</span>
-            <span className={avoidRepeats ? 'text-[#E9D5FF]' : 'text-purple-300/60'}>
-              {avoidRepeats ? 'فعال' : 'خاموش'}
-            </span>
+            <span>{avoidRepeats ? 'فعال' : 'خاموش'}</span>
           </button>
         </div>
-      </section>
+      </JewelFrame>
 
       {/* 3-Column Glossy Icon Category Grid matching reference */}
-      <section className="stage-panel p-5 space-y-4">
+      <JewelFrame tone="gold" innerClassName="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-2xl text-[#FFE899]">
@@ -526,15 +528,14 @@ export function DowrSetupView({
             <button
               type="button"
               onClick={() => setSelectedCategories(CATEGORIES.map((c) => c.id))}
-              className="text-[#FFE047] hover:underline px-2 py-1 cursor-pointer"
+              className="game-btn game-btn-green px-3 py-1.5 rounded-xl cursor-pointer"
             >
               همه
             </button>
-            <span className="text-purple-400/50">|</span>
             <button
               type="button"
               onClick={() => setSelectedCategories([])}
-              className="text-purple-200 hover:underline px-2 py-1 cursor-pointer"
+              className="game-btn game-btn-glass px-3 py-1.5 rounded-xl cursor-pointer"
             >
               پاک کردن
             </button>
@@ -549,14 +550,12 @@ export function DowrSetupView({
                 key={cat.id}
                 type="button"
                 onClick={() => toggleCategory(cat.id)}
-                className={`relative flex flex-col items-center text-center gap-1.5 p-2.5 rounded-2xl border-2 cursor-pointer transition-all ${
-                  active
-                    ? 'bg-gradient-to-b from-[#432387] to-[#1D0B44] border-[#FACC15] shadow-[0_0_16px_rgba(250,204,21,0.34)]'
-                    : 'bg-[#1D0B44]/80 border-[#A855F7]/30 opacity-70'
+                className={`relative flex flex-col items-center text-center gap-1.5 p-2.5 rounded-2xl cursor-pointer transition-all ${
+                  active ? 'crystal-cat-tile' : 'crystal-cat-tile-off'
                 }`}
               >
                 {active && (
-                  <span className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-[#10B981] text-white flex items-center justify-center border border-[#FDE68A] shadow">
+                  <span className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-[#10B981] text-white flex items-center justify-center border border-[#FDE68A]">
                     <Check className="w-3 h-3" strokeWidth={3} />
                   </span>
                 )}
@@ -570,34 +569,25 @@ export function DowrSetupView({
         </div>
 
         {errorMsg && <p className="text-sm font-extrabold text-rose-300">{errorMsg}</p>}
-      </section>
+      </JewelFrame>
 
-      {/* Bottom Sticky Action Row */}
-      <div className="sticky bottom-20 md:bottom-4 z-20 grid grid-cols-12 gap-2.5 items-center">
-        <div className="col-span-4 sm:col-span-3 flex items-center justify-center">
-          <SpriteButton
-            kind="prev"
-            alt="قبلی"
-            onClick={() => {
-              setStep('teams');
-              window.scrollTo({top: 0, behavior: 'smooth'});
-            }}
-            className="w-full h-16"
-          />
-        </div>
-
-        <button
-          type="button"
+      {/* Equal-Sized Crystal Sprite Action Row */}
+      <div className="grid grid-cols-2 gap-3 pt-1 items-center max-w-md mx-auto">
+        <SpriteButton
+          kind="prev"
+          alt="قبلی"
+          onClick={() => {
+            setStep('teams');
+            window.scrollTo({top: 0, behavior: 'smooth'});
+          }}
+          className="w-full h-16"
+        />
+        <SpriteButton
+          kind="start"
+          alt={`شروع بازی (${formatFaNumber(playerCount)} نفر)`}
           onClick={handleStart}
-          className="col-span-8 sm:col-span-9 game-btn game-btn-gold min-h-[58px] rounded-2xl px-3 flex items-center gap-2.5 cursor-pointer"
-        >
-          <span className="w-10 h-10 rounded-full bg-white/30 border-2 border-white/70 flex items-center justify-center shrink-0">
-            <Play className="w-5 h-5 fill-current" />
-          </span>
-          <span className="font-display text-2xl flex-1 text-center pl-4">
-            شروع بازی ({formatFaNumber(playerCount)} نفر)
-          </span>
-        </button>
+          className="w-full h-16"
+        />
       </div>
     </div>
   );

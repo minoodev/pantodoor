@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -46,7 +44,6 @@ import ir.blpsoft.pantomdoor.data.AppSettings
 import ir.blpsoft.pantomdoor.designsystem.buttons.DsGameButton
 import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
 import ir.blpsoft.pantomdoor.designsystem.components.DsJewelFrame
-import ir.blpsoft.pantomdoor.designsystem.components.DsStageCard
 import ir.blpsoft.pantomdoor.designsystem.components.JewelFrameTone
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 
@@ -88,7 +85,7 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         DsJewelFrame(
@@ -124,121 +121,139 @@ fun SettingsScreen(
         }
 
         // Audio & Behavior
-        DsStageCard(borderColor = GameColors.NeonPurple) {
-            Text("صدا و رفتار بازی", fontWeight = FontWeight.ExtraBold, color = GameColors.GoldBright)
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text("افکت صوتی و آهنگ هیجانی", color = Color.White, fontWeight = FontWeight.SemiBold)
-                Switch(checked = settings.soundEnabled, onCheckedChange = { onUpdate(settings.copy(soundEnabled = it)) })
-            }
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text("لرزش لمسی", color = Color.White, fontWeight = FontWeight.SemiBold)
-                Switch(checked = settings.vibrateEnabled, onCheckedChange = { onUpdate(settings.copy(vibrateEnabled = it)) })
-            }
-            DsGameButton(
-                onClick = onClearHistory,
-                variant = GameButtonVariant.DANGER,
+        DsJewelFrame(
+            modifier = Modifier.fillMaxWidth(),
+            tone = JewelFrameTone.PURPLE
+        ) {
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                height = 46.dp
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("پاک کردن تاریخچه بازی‌ها", fontWeight = FontWeight.ExtraBold)
+                Text("صدا و رفتار بازی", fontWeight = FontWeight.ExtraBold, color = GameColors.GoldBright)
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Text("افکت صوتی و آهنگ هیجانی", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Switch(checked = settings.soundEnabled, onCheckedChange = { onUpdate(settings.copy(soundEnabled = it)) })
+                }
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Text("لرزش لمسی", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Switch(checked = settings.vibrateEnabled, onCheckedChange = { onUpdate(settings.copy(vibrateEnabled = it)) })
+                }
+                DsGameButton(
+                    onClick = onClearHistory,
+                    variant = GameButtonVariant.DANGER,
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 46.dp
+                ) {
+                    Text("پاک کردن تاریخچه بازی‌ها", fontWeight = FontWeight.ExtraBold)
+                }
             }
         }
 
         // Notifications
-        DsStageCard(borderColor = GameColors.GoldBorder, lipColor = Color(0xFF140730)) {
-            Text("نوتیفیکیشن فعال (WorkManager)", fontWeight = FontWeight.ExtraBold, color = GameColors.GoldBright)
-            Text(
-                if (hasNotifPerm) "مجوز اعلان روی گوشی فعال است." else "برای دریافت کلمه روزانه و یادآور دورهمی مجوز دهید.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFFE9D5FF)
-            )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DsGameButton(
-                    onClick = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPerm) {
-                            permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            NotificationHelper.scheduleDailyReminder(context, true)
-                            onUpdate(settings.copy(notifications = settings.notifications.copy(enabled = true)))
-                        }
-                    },
-                    variant = GameButtonVariant.PRIMARY_GOLD,
-                    modifier = Modifier.weight(1f),
-                    height = 46.dp
-                ) {
-                    Text("فعال‌سازی", fontWeight = FontWeight.ExtraBold)
-                }
-                DsGameButton(
-                    onClick = {
-                        NotificationHelper.showNotification(
-                            context,
-                            "وقت دورهمی پانتوم دور است!",
-                            "امشب پانتومیم یا دُور ۱۰ نفره بازی کنید.",
-                            3001
-                        )
-                    },
-                    variant = GameButtonVariant.SECONDARY_BLUE,
-                    modifier = Modifier.weight(1f),
-                    height = 46.dp
-                ) {
-                    Text("ارسال تست", fontWeight = FontWeight.ExtraBold)
+        DsJewelFrame(
+            modifier = Modifier.fillMaxWidth(),
+            tone = JewelFrameTone.GOLD
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("نوتیفیکیشن فعال (WorkManager)", fontWeight = FontWeight.ExtraBold, color = GameColors.GoldBright)
+                Text(
+                    if (hasNotifPerm) "مجوز اعلان روی گوشی فعال است." else "برای دریافت کلمه روزانه و یادآور دورهمی مجوز دهید.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFE9D5FF)
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DsGameButton(
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPerm) {
+                                permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                NotificationHelper.scheduleDailyReminder(context, true)
+                                onUpdate(settings.copy(notifications = settings.notifications.copy(enabled = true)))
+                            }
+                        },
+                        variant = GameButtonVariant.PRIMARY_GOLD,
+                        modifier = Modifier.weight(1f),
+                        height = 46.dp
+                    ) {
+                        Text("فعال‌سازی", fontWeight = FontWeight.ExtraBold)
+                    }
+                    DsGameButton(
+                        onClick = {
+                            NotificationHelper.showNotification(
+                                context,
+                                "وقت دورهمی پانتوم دور است!",
+                                "امشب پانتومیم یا دُور ۱۰ نفره بازی کنید.",
+                                3001
+                            )
+                        },
+                        variant = GameButtonVariant.SECONDARY_BLUE,
+                        modifier = Modifier.weight(1f),
+                        height = 46.dp
+                    ) {
+                        Text("ارسال تست", fontWeight = FontWeight.ExtraBold)
+                    }
                 }
             }
         }
 
         // Banner Ads Config
-        DsStageCard(
-            topColor = Color(0xEE1D4ED8),
-            bottomColor = Color(0xF20D1F5A),
-            borderColor = GameColors.ElectricBlue,
-            lipColor = Color(0xFF071338)
+        DsJewelFrame(
+            modifier = Modifier.fillMaxWidth(),
+            tone = JewelFrameTone.BLUE
         ) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text("تبلیغات بنری رایگان", fontWeight = FontWeight.ExtraBold, color = GameColors.GoldBright)
-                Switch(
-                    checked = settings.ads.bannersEnabled,
-                    onCheckedChange = { onUpdate(settings.copy(ads = settings.ads.copy(bannersEnabled = it))) }
-                )
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AdNetworkId.entries.forEach { net ->
-                    FilterChip(
-                        selected = activeNet == net,
-                        onClick = { onUpdate(settings.copy(ads = settings.ads.copy(activeNetwork = net.name))) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = GameColors.GoldBright,
-                            selectedLabelColor = GameColors.GoldInk,
-                            labelColor = Color.White
-                        ),
-                        label = { Text(net.titleFa, fontWeight = FontWeight.Bold) }
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Text("تبلیغات بنری رایگان", fontWeight = FontWeight.ExtraBold, color = GameColors.GoldBright)
+                    Switch(
+                        checked = settings.ads.bannersEnabled,
+                        onCheckedChange = { onUpdate(settings.copy(ads = settings.ads.copy(bannersEnabled = it))) }
                     )
                 }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AdNetworkId.entries.forEach { net ->
+                        DsGameButton(
+                            onClick = { onUpdate(settings.copy(ads = settings.ads.copy(activeNetwork = net.name))) },
+                            variant = if (activeNet == net) GameButtonVariant.PRIMARY_GOLD else GameButtonVariant.GLASS,
+                            height = 38.dp,
+                            lipHeight = 3.dp,
+                            cornerRadius = 12.dp
+                        ) {
+                            Text(net.titleFa, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = settings.ads.appIds[activeNet.name].orEmpty(),
+                    onValueChange = { value ->
+                        val next = settings.ads.appIds.toMutableMap().apply { put(activeNet.name, value) }
+                        onUpdate(settings.copy(ads = settings.ads.copy(appIds = next)))
+                    },
+                    label = { Text("App ID (${activeNet.titleFa})") },
+                    singleLine = true,
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                OutlinedTextField(
+                    value = settings.ads.unitIds[activeNet.name].orEmpty(),
+                    onValueChange = { value ->
+                        val next = settings.ads.unitIds.toMutableMap().apply { put(activeNet.name, value) }
+                        onUpdate(settings.copy(ads = settings.ads.copy(unitIds = next)))
+                    },
+                    label = { Text("Banner Unit / Zone ID") },
+                    singleLine = true,
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                BannerAdSlot(settings.ads, "settings_preview")
             }
-            OutlinedTextField(
-                value = settings.ads.appIds[activeNet.name].orEmpty(),
-                onValueChange = { value ->
-                    val next = settings.ads.appIds.toMutableMap().apply { put(activeNet.name, value) }
-                    onUpdate(settings.copy(ads = settings.ads.copy(appIds = next)))
-                },
-                label = { Text("App ID (${activeNet.titleFa})") },
-                singleLine = true,
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
-            OutlinedTextField(
-                value = settings.ads.unitIds[activeNet.name].orEmpty(),
-                onValueChange = { value ->
-                    val next = settings.ads.unitIds.toMutableMap().apply { put(activeNet.name, value) }
-                    onUpdate(settings.copy(ads = settings.ads.copy(unitIds = next)))
-                },
-                label = { Text("Banner Unit / Zone ID") },
-                singleLine = true,
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
-            BannerAdSlot(settings.ads, "settings_preview")
         }
     }
 }

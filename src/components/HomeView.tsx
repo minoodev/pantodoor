@@ -17,11 +17,11 @@ export function HomeView({onNavigate, adConfig}: HomeViewProps) {
     <div className="max-w-md mx-auto px-4 pt-6 pb-28 min-h-[calc(100dvh-136px)] flex flex-col items-center justify-between gap-6">
       <div className="w-full flex flex-col items-center justify-center flex-1 gap-6">
         {/* Exact high-resolution launcher emblem from ic_lunc_1a69870d.png */}
-        <div className="relative w-64 h-64 sm:w-72 sm:h-72 animate-float-slow">
+        <div className="relative w-64 h-64 sm:w-72 sm:h-72 animate-float-slow bg-transparent">
           <img
             src="/assets/game/app_launcher_logo.png"
             alt="پانتوم دور"
-            className="w-full h-full object-contain drop-shadow-[0_18px_36px_rgba(0,0,0,0.75)] select-none pointer-events-none"
+            className="w-full h-full object-contain select-none pointer-events-none"
             draggable={false}
           />
         </div>
@@ -30,13 +30,13 @@ export function HomeView({onNavigate, adConfig}: HomeViewProps) {
         <button
           type="button"
           onClick={() => onNavigate('mode')}
-          className="sprite-btn w-full max-w-[300px] sm:max-w-[330px] focus:outline-none"
+          className="sprite-btn w-full max-w-[300px] sm:max-w-[330px] bg-transparent border-0 p-0 focus:outline-none"
           aria-label="شروع بازی"
         >
           <img
             src="/assets/ui/buttons/btn_start.png"
             alt="شروع بازی"
-            className="w-full h-auto object-contain drop-shadow-[0_12px_26px_rgba(0,0,0,0.7)] pointer-events-none"
+            className="w-full h-auto object-contain pointer-events-none"
             draggable={false}
           />
         </button>

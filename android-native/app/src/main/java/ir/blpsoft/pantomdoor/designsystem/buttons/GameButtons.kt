@@ -1,6 +1,5 @@
 package ir.blpsoft.pantomdoor.designsystem.buttons
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -126,10 +125,6 @@ fun DsGameButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val interactive = enabled && !loading
-    val topOffset by animateDpAsState(
-        targetValue = if (pressed && interactive) lipHeight - 1.dp else 0.dp,
-        label = "ds_btn_offset"
-    )
     val scale by animateFloatAsState(
         targetValue = if (pressed && interactive) 0.985f else 1f,
         label = "ds_btn_scale"
@@ -143,7 +138,7 @@ fun DsGameButton(
                 scaleX = scale
                 scaleY = scale
             }
-            .height(height + lipHeight)
+            .height(height)
             .clickable(
                 enabled = interactive,
                 interactionSource = interaction,
@@ -155,15 +150,7 @@ fun DsGameButton(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height)
-                .align(Alignment.BottomCenter)
-                .clip(shape)
-                .background(spec.lip.copy(alpha = alpha))
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height)
-                .offset(y = topOffset)
+                .offset(y = if (pressed && interactive) 2.dp else 0.dp)
                 .clip(shape)
                 .background(
                     Brush.verticalGradient(

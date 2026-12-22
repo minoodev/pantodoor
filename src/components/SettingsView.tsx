@@ -123,14 +123,14 @@ window.PantomDowrAds = {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-28 md:pb-14 space-y-6">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-32 md:pb-14 space-y-6">
       {/* Header Banner */}
       <JewelFrame tone="gold" innerClassName="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <img
             src="/assets/game/badge_dor_ribbon.png"
             alt="آیکون دور"
-            className="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)] pointer-events-none"
+            className="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0 pointer-events-none"
             draggable={false}
           />
           <div>
@@ -223,7 +223,7 @@ window.PantomDowrAds = {
       </JewelFrame>
 
       {/* Active Push / Local Notifications */}
-      <section className="stage-panel-gold p-5 sm:p-6 space-y-5">
+      <JewelFrame tone="gold" innerClassName="p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl text-white inline-flex items-center gap-2">
@@ -329,10 +329,8 @@ window.PantomDowrAds = {
                       key={day.id}
                       type="button"
                       onClick={() => toggleDay(day.id)}
-                      className={`min-h-[42px] rounded-xl text-xs font-extrabold cursor-pointer transition-all ${
-                        active
-                          ? 'bg-gradient-to-b from-[#FFE047] to-[#EA6800] text-[#361800] border border-[#FFF2A6] shadow-[0_0_10px_rgba(255,224,71,0.4)]'
-                          : 'bg-[#12072D]/80 text-purple-200/70 border border-purple-400/30'
+                      className={`game-btn min-h-[42px] rounded-xl text-xs font-extrabold cursor-pointer ${
+                        active ? 'game-btn-gold' : 'game-btn-glass'
                       }`}
                     >
                       {day.label}
@@ -385,10 +383,10 @@ window.PantomDowrAds = {
             </div>
           </div>
         )}
-      </section>
+      </JewelFrame>
 
       {/* Banner Ads & Android Store Configuration */}
-      <section className="stage-panel-blue p-5 sm:p-6 space-y-5">
+      <JewelFrame tone="blue" innerClassName="p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl text-white inline-flex items-center gap-2">
@@ -429,10 +427,8 @@ window.PantomDowrAds = {
                     ads: {...settings.ads, activeNetwork: net},
                   })
                 }
-                className={`min-h-[44px] px-3 rounded-xl border-2 text-xs font-extrabold cursor-pointer transition-all ${
-                  active
-                    ? 'border-[#FFE047] bg-[#FFE047] text-[#361800] shadow-[0_0_12px_rgba(255,224,71,0.45)]'
-                    : 'border-sky-300/30 bg-[#0D1A4F]/70 text-sky-100 hover:border-sky-200/60'
+                className={`game-btn min-h-[44px] px-3 rounded-xl text-xs font-extrabold cursor-pointer ${
+                  active ? 'game-btn-gold' : 'game-btn-glass'
                 }`}
               >
                 {AD_NETWORK_LABELS[net].name}
@@ -549,7 +545,7 @@ window.PantomDowrAds = {
             {integrationSnippet}
           </pre>
         </div>
-      </section>
+      </JewelFrame>
     </div>
   );
 }

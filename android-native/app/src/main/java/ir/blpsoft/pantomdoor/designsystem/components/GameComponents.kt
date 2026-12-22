@@ -30,35 +30,25 @@ import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 @Composable
 fun DsStageCard(
     modifier: Modifier = Modifier,
-    topColor: Color = Color(0xEE2F1757),
-    bottomColor: Color = Color(0xF2140B28),
-    borderColor: Color = GameColors.PrimaryPurple,
-    lipColor: Color = Color(0xFF090414),
-    cornerRadius: Dp = 24.dp,
+    topColor: Color = Color(0xEE3B1C79),
+    bottomColor: Color = Color(0xF21D0B44),
+    borderColor: Color = Color(0xFFD4A12E),
+    lipColor: Color = Color.Transparent,
+    cornerRadius: Dp = 20.dp,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
-    Box(modifier = modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .padding(top = 5.dp)
-                .clip(shape)
-                .background(lipColor)
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 5.dp)
-                .clip(shape)
-                .background(Brush.verticalGradient(listOf(topColor, bottomColor)))
-                .border(2.dp, borderColor, shape)
-                .padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = content
-        )
-    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(topColor, bottomColor)))
+            .border(2.dp, borderColor, shape)
+            .padding(contentPadding),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content
+    )
 }
 
 @Composable
@@ -70,8 +60,12 @@ fun DsToastBanner(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(accentColor)
-            .border(2.dp, Color.White, RoundedCornerShape(999.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(accentColor, accentColor.copy(alpha = 0.88f))
+                )
+            )
+            .border(2.dp, Color(0xFFFDE68A), RoundedCornerShape(999.dp))
             .padding(horizontal = 20.dp, vertical = 10.dp)
     ) {
         Text(

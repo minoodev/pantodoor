@@ -213,13 +213,12 @@ fun DsIconBadgeButton(
     val palette = badgePaletteFor(variant)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val lip = 5.dp
-    val pressOffset = if (pressed && enabled) 3.dp else 0.dp
+    val pressOffset = if (pressed && enabled) 2.dp else 0.dp
     val shape = RoundedCornerShape(16.dp)
 
     Box(
         modifier = modifier
-            .height(height + lip)
+            .height(height)
             .alpha(if (enabled) 1f else 0.45f)
             .clickable(
                 interactionSource = interaction,
@@ -228,14 +227,6 @@ fun DsIconBadgeButton(
                 onClick = onClick
             )
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height)
-                .align(Alignment.BottomCenter)
-                .clip(shape)
-                .background(palette.lip)
-        )
         Box(
             modifier = Modifier
                 .fillMaxWidth()

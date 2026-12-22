@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,11 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,10 +57,8 @@ import ir.blpsoft.pantomdoor.data.WordRepository
 import ir.blpsoft.pantomdoor.designsystem.buttons.DsGameButton
 import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
 import ir.blpsoft.pantomdoor.designsystem.components.DsCategoryTile
-import ir.blpsoft.pantomdoor.designsystem.components.DsIconBadgeButton
 import ir.blpsoft.pantomdoor.designsystem.components.DsJewelFrame
 import ir.blpsoft.pantomdoor.designsystem.components.DsSpriteButton
-import ir.blpsoft.pantomdoor.designsystem.components.DsStageCard
 import ir.blpsoft.pantomdoor.designsystem.components.JewelFrameTone
 import ir.blpsoft.pantomdoor.designsystem.tables.DsRoundTable
 import ir.blpsoft.pantomdoor.designsystem.tables.TableSkin
@@ -113,7 +109,7 @@ fun DowrSetupScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (step == 1) {
@@ -177,94 +173,104 @@ fun DowrSetupScreen(
                 }
             }
 
-            DsStageCard(borderColor = GameColors.NeonPurple) {
-                Row(
+            DsJewelFrame(
+                modifier = Modifier.fillMaxWidth(),
+                tone = JewelFrameTone.PURPLE
+            ) {
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        "تعداد نفرات (${Categories.toPersianDigits(pairCount)} تیم)",
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White
-                    )
-                    DsGameButton(
-                        onClick = {
-                            val shuffled = activePlayers.shuffled()
-                            shuffled.forEachIndexed { idx, s -> players[idx] = s }
-                        },
-                        variant = GameButtonVariant.PRIMARY_GOLD,
-                        height = 38.dp,
-                        lipHeight = 3.dp,
-                        cornerRadius = 12.dp
-                    ) {
-                        Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text("قرعه‌کشی", fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
-                    }
-                }
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(4, 6, 8, 10).forEach { count ->
-                        val active = playerCount == count
-                        DsGameButton(
-                            onClick = { playerCount = count },
-                            variant = if (active) GameButtonVariant.PRIMARY_GOLD else GameButtonVariant.GLASS,
-                            modifier = Modifier.weight(1f),
-                            height = 46.dp,
-                            lipHeight = 4.dp,
-                            cornerRadius = 14.dp
-                        ) {
-                            Text("${Categories.toPersianDigits(count)} نفر", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                        }
-                    }
-                }
-
-                val fieldColors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    focusedBorderColor = GameColors.GoldBorder,
-                    unfocusedBorderColor = Color(0x66C084FC),
-                    cursorColor = GameColors.GoldBright,
-                    focusedContainerColor = Color(0xFF1F0C47),
-                    unfocusedContainerColor = Color(0xFF1A093E)
-                )
-
-                for (teamIdx in 0 until pairCount) {
-                    val seatA = teamIdx
-                    val seatB = teamIdx + pairCount
-                    val teamColor = Color(Categories.TEAM_COLORS[teamIdx % Categories.TEAM_COLORS.size])
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFF140836))
-                            .border(1.5.dp, teamColor.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "تیم ${Categories.toPersianDigits(teamIdx + 1)} (روبه‌روی هم)",
-                            color = teamColor,
+                            "تعداد نفرات (${Categories.toPersianDigits(pairCount)} تیم)",
                             fontWeight = FontWeight.ExtraBold,
-                            style = MaterialTheme.typography.labelMedium
+                            color = Color.White
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = players[seatA],
-                                onValueChange = { players[seatA] = it },
-                                singleLine = true,
-                                colors = fieldColors,
+                        DsGameButton(
+                            onClick = {
+                                val shuffled = activePlayers.shuffled()
+                                shuffled.forEachIndexed { idx, s -> players[idx] = s }
+                            },
+                            variant = GameButtonVariant.PURPLE,
+                            height = 38.dp,
+                            lipHeight = 3.dp,
+                            cornerRadius = 12.dp
+                        ) {
+                            Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Text("قرعه‌کشی", fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                        }
+                    }
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(4, 6, 8, 10).forEach { count ->
+                            val active = playerCount == count
+                            DsGameButton(
+                                onClick = { playerCount = count },
+                                variant = if (active) GameButtonVariant.PRIMARY_GOLD else GameButtonVariant.GLASS,
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            OutlinedTextField(
-                                value = players[seatB],
-                                onValueChange = { players[seatB] = it },
-                                singleLine = true,
-                                colors = fieldColors,
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp)
-                            )
+                                height = 46.dp,
+                                lipHeight = 4.dp,
+                                cornerRadius = 14.dp
+                            ) {
+                                Text("${Categories.toPersianDigits(count)} نفر", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                            }
+                        }
+                    }
+
+                    val fieldColors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = GameColors.GoldBorder,
+                        unfocusedBorderColor = Color(0x66C084FC),
+                        cursorColor = GameColors.GoldBright,
+                        focusedContainerColor = Color(0xFF1F0C47),
+                        unfocusedContainerColor = Color(0xFF1A093E)
+                    )
+
+                    val pairTones = listOf(JewelFrameTone.BLUE, JewelFrameTone.GREEN, JewelFrameTone.GOLD, JewelFrameTone.PURPLE, JewelFrameTone.RUBY)
+                    for (teamIdx in 0 until pairCount) {
+                        val seatA = teamIdx
+                        val seatB = teamIdx + pairCount
+                        val teamColor = Color(Categories.TEAM_COLORS[teamIdx % Categories.TEAM_COLORS.size])
+                        DsJewelFrame(
+                            modifier = Modifier.fillMaxWidth(),
+                            tone = pairTones[teamIdx % pairTones.size],
+                            contentPadding = PaddingValues(10.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    "تیم ${Categories.toPersianDigits(teamIdx + 1)} (روبه‌روی هم)",
+                                    color = teamColor,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedTextField(
+                                        value = players[seatA],
+                                        onValueChange = { players[seatA] = it },
+                                        singleLine = true,
+                                        colors = fieldColors,
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    OutlinedTextField(
+                                        value = players[seatB],
+                                        onValueChange = { players[seatB] = it },
+                                        singleLine = true,
+                                        colors = fieldColors,
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -292,11 +298,9 @@ fun DowrSetupScreen(
             }
         } else {
             // === STEP 3 OF 3: 3D TABLE, WORD-COUNT DIFFICULTY, TIMER & 3-COL ICON CATEGORIES ===
-            DsStageCard(
-                topColor = Color(0xEE8E4400),
-                bottomColor = Color(0xF23D1B00),
-                borderColor = GameColors.GoldBright,
-                lipColor = Color(0xFF210E00)
+            DsJewelFrame(
+                modifier = Modifier.fillMaxWidth(),
+                tone = JewelFrameTone.GOLD
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -319,150 +323,181 @@ fun DowrSetupScreen(
             }
 
             // Live 3D Table Preview + 4 Skin Selector
-            DsStageCard(borderColor = GameColors.NeonPurple) {
-                DsRoundTable(
-                    teams = previewTeams,
-                    skin = selectedSkin,
-                    activeSeatIndex = 0,
-                    centerTitle = "میز دُور",
-                    centerSubtitle = "${Categories.toPersianDigits(pairCount)} تیم روبه‌رو",
-                    tableHeight = 286.dp
-                )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TableSkin.entries.forEach { skin ->
-                        val active = selectedSkin == skin
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (active) Color(0xFF3E1C8A) else Color(0xFF140B28))
-                                .border(
-                                    width = if (active) 2.dp else 1.dp,
-                                    color = if (active) GameColors.GoldBright else Color(0x44B45CFF),
-                                    shape = RoundedCornerShape(14.dp)
-                                )
-                                .clickable { selectedSkin = skin }
-                                .padding(vertical = 7.dp, horizontal = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = skin.drawableRes),
-                                contentDescription = skin.titleFa,
-                                contentScale = ContentScale.Crop,
+            DsJewelFrame(
+                modifier = Modifier.fillMaxWidth(),
+                tone = JewelFrameTone.PURPLE
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    DsRoundTable(
+                        teams = previewTeams,
+                        skin = selectedSkin,
+                        activeSeatIndex = 0,
+                        centerTitle = "میز دُور",
+                        centerSubtitle = "${Categories.toPersianDigits(pairCount)} تیم روبه‌رو",
+                        tableHeight = 286.dp
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TableSkin.entries.forEach { skin ->
+                            val active = selectedSkin == skin
+                            Column(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(40.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                            )
-                            Text(
-                                text = skin.titleFa,
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (active) GameColors.GoldBright else Color.White,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1
-                            )
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (active) Color(0xFF3E1C8A) else Color(0xFF140B28))
+                                    .border(
+                                        width = if (active) 2.dp else 1.dp,
+                                        color = if (active) GameColors.GoldBright else Color(0x44B45CFF),
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                    .clickable { selectedSkin = skin }
+                                    .padding(vertical = 7.dp, horizontal = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = skin.drawableRes),
+                                    contentDescription = skin.titleFa,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(40.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                )
+                                Text(
+                                    text = skin.titleFa,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (active) GameColors.GoldBright else Color.White,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
             }
 
             // 3-Tier Word-Count Difficulty Selector (تک‌کلمه‌ای / دوکلمه‌ای / چندکلمه‌ای)
-            DsStageCard(borderColor = GameColors.GoldBright) {
-                Text(
-                    "سختی کلمات بر اساس تعداد کلمه",
-                    fontWeight = FontWeight.ExtraBold,
-                    color = GameColors.GoldBright,
-                    fontSize = 15.sp
-                )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        Triple("single", "کم (۱ کلمه)", GameButtonVariant.SUCCESS),
-                        Triple("double", "متوسط (۲)", GameButtonVariant.PRIMARY_GOLD),
-                        Triple("multi", "زیاد (۳+)", GameButtonVariant.DANGER)
-                    ).forEach { (id, label, activeVariant) ->
-                        val active = wordLengthTier == id
-                        DsGameButton(
-                            onClick = { wordLengthTier = id },
-                            variant = if (active) activeVariant else GameButtonVariant.GLASS,
-                            modifier = Modifier.weight(1f),
-                            height = 46.dp,
-                            lipHeight = 4.dp,
-                            cornerRadius = 14.dp
-                        ) {
-                            Text(label, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp, maxLines = 1)
+            DsJewelFrame(
+                modifier = Modifier.fillMaxWidth(),
+                tone = JewelFrameTone.GOLD
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        "سختی کلمات بر اساس تعداد کلمه",
+                        fontWeight = FontWeight.ExtraBold,
+                        color = GameColors.GoldBright,
+                        fontSize = 15.sp
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            Triple("single", "کم (۱ کلمه)", GameButtonVariant.SUCCESS),
+                            Triple("double", "متوسط (۲)", GameButtonVariant.PRIMARY_GOLD),
+                            Triple("multi", "زیاد (۳+)", GameButtonVariant.DANGER)
+                        ).forEach { (id, label, activeVariant) ->
+                            val active = wordLengthTier == id
+                            DsGameButton(
+                                onClick = { wordLengthTier = id },
+                                variant = if (active) activeVariant else GameButtonVariant.GLASS,
+                                modifier = Modifier.weight(1f),
+                                height = 46.dp,
+                                lipHeight = 4.dp,
+                                cornerRadius = 14.dp
+                            ) {
+                                Text(label, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp, maxLines = 1)
+                            }
                         }
                     }
                 }
             }
 
             // Timer, End Penalty & Toggles
-            DsStageCard(borderColor = GameColors.ElectricBlue, lipColor = Color(0xFF091438)) {
-                Text(
-                    "زمان کل بازی: ${when (timerDurationSec) { 90 -> "۰۱:۳۰"; 120 -> "۰۲:۰۰"; else -> "۰۲:۳۰" }}",
-                    fontWeight = FontWeight.ExtraBold,
-                    color = GameColors.GoldBright
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf(90 to "۰۱:۳۰", 120 to "۰۲:۰۰", 150 to "۰۲:۳۰").forEach { (sec, label) ->
-                        DsGameButton(
-                            onClick = { timerDurationSec = sec },
-                            variant = if (timerDurationSec == sec) GameButtonVariant.PRIMARY_GOLD else GameButtonVariant.GLASS,
-                            modifier = Modifier.weight(1f),
-                            height = 42.dp,
-                            lipHeight = 3.dp,
-                            cornerRadius = 12.dp
-                        ) {
-                            Text(label, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+            DsJewelFrame(
+                modifier = Modifier.fillMaxWidth(),
+                tone = JewelFrameTone.BLUE
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        "زمان کل بازی: ${when (timerDurationSec) { 90 -> "۰۱:۳۰"; 120 -> "۰۲:۰۰"; else -> "۰۲:۳۰" }}",
+                        fontWeight = FontWeight.ExtraBold,
+                        color = GameColors.GoldBright
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf(90 to "۰۱:۳۰", 120 to "۰۲:۰۰", 150 to "۰۲:۳۰").forEach { (sec, label) ->
+                            DsGameButton(
+                                onClick = { timerDurationSec = sec },
+                                variant = if (timerDurationSec == sec) GameButtonVariant.PRIMARY_GOLD else GameButtonVariant.GLASS,
+                                modifier = Modifier.weight(1f),
+                                height = 42.dp,
+                                lipHeight = 3.dp,
+                                cornerRadius = 12.dp
+                            ) {
+                                Text(label, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                            }
                         }
                     }
-                }
 
-                Text(
-                    "جریمه اتمام زمان (سر ۰:۰۰): -${Categories.toPersianDigits(bombPenaltyPts)} امتیاز",
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFFFF8FA3)
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf(2, 5, 10).forEach { pen ->
-                        DsGameButton(
-                            onClick = { bombPenaltyPts = pen },
-                            variant = if (bombPenaltyPts == pen) GameButtonVariant.DANGER else GameButtonVariant.GLASS,
-                            modifier = Modifier.weight(1f),
-                            height = 42.dp,
-                            lipHeight = 3.dp,
-                            cornerRadius = 12.dp
-                        ) {
-                            Text("-${Categories.toPersianDigits(pen)}", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                    Text(
+                        "جریمه اتمام زمان (سر ۰:۰۰): -${Categories.toPersianDigits(bombPenaltyPts)} امتیاز",
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFF8FA3)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf(2, 5, 10).forEach { pen ->
+                            DsGameButton(
+                                onClick = { bombPenaltyPts = pen },
+                                variant = if (bombPenaltyPts == pen) GameButtonVariant.DANGER else GameButtonVariant.GLASS,
+                                modifier = Modifier.weight(1f),
+                                height = 42.dp,
+                                lipHeight = 3.dp,
+                                cornerRadius = 12.dp
+                            ) {
+                                Text("-${Categories.toPersianDigits(pen)}", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                            }
                         }
                     }
-                }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = GameColors.GoldBright)
-                        Text("آهنگ هیجانی پلکانی", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = GameColors.GoldBright)
+                            Text("آهنگ هیجانی پلکانی", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
+                        }
+                        Switch(checked = musicEnabled, onCheckedChange = { musicEnabled = it })
                     }
-                    Switch(checked = musicEnabled, onCheckedChange = { musicEnabled = it })
-                }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("نمایش کلمات ممنوعه", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
-                    Switch(checked = showForbidden, onCheckedChange = { showForbidden = it })
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("نمایش کلمات ممنوعه", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
+                        Switch(checked = showForbidden, onCheckedChange = { showForbidden = it })
+                    }
                 }
             }
 
             // 3-Column Glossy 3D Icon Category Grid matching reference sheet
-            DsStageCard(borderColor = GameColors.PrimaryPurple) {
+            DsJewelFrame(
+                modifier = Modifier.fillMaxWidth(),
+                tone = JewelFrameTone.PURPLE
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -530,9 +565,10 @@ fun DowrSetupScreen(
                 if (errorMsg.isNotEmpty()) {
                     Text(errorMsg, color = Color(0xFFFF8FA3), fontWeight = FontWeight.Bold)
                 }
+                }
             }
 
-            // Bottom Action Row
+            // Equal-sized crystal Bottom Action Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -542,17 +578,16 @@ fun DowrSetupScreen(
                     drawableRes = R.drawable.ui_btn_prev,
                     contentDescription = "قبلی",
                     onClick = { step = 1 },
-                    modifier = Modifier.weight(0.38f),
+                    modifier = Modifier.weight(1f),
                     height = 60.dp
                 )
-                DsIconBadgeButton(
-                    text = "شروع بازی (${Categories.toPersianDigits(playerCount)})",
-                    icon = Icons.Rounded.PlayArrow,
-                    variant = GameButtonVariant.PRIMARY_GOLD,
+                DsSpriteButton(
+                    drawableRes = R.drawable.ui_btn_start,
+                    contentDescription = "شروع بازی",
                     onClick = {
                         if (selectedCats.isEmpty()) {
                             errorMsg = "حداقل یک دسته‌بندی انتخاب کنید."
-                            return@DsIconBadgeButton
+                            return@DsSpriteButton
                         }
                         val clean = activePlayers.mapIndexed { i, n ->
                             n.trim().ifBlank { "بازیکن ${Categories.toPersianDigits(i + 1)}" }
@@ -588,9 +623,8 @@ fun DowrSetupScreen(
                         )
                         onStartGame(config, teams)
                     },
-                    modifier = Modifier.weight(0.58f),
-                    height = 56.dp,
-                    fontSizeSp = 16
+                    modifier = Modifier.weight(1f),
+                    height = 60.dp
                 )
             }
         }

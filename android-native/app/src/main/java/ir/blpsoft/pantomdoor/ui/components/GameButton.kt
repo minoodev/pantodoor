@@ -1,6 +1,5 @@
 package ir.blpsoft.pantomdoor.ui.components
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,16 +50,12 @@ fun ChunkyGameButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val topOffset by animateDpAsState(
-        targetValue = if (pressed && enabled) lipHeight - 1.dp else 0.dp,
-        label = "btn_press"
-    )
     val shape = RoundedCornerShape(cornerRadius)
     val alpha = if (enabled) 1f else 0.45f
 
     Box(
         modifier = modifier
-            .height(height + lipHeight)
+            .height(height)
             .clickable(
                 enabled = enabled,
                 interactionSource = interaction,
@@ -68,21 +63,12 @@ fun ChunkyGameButton(
                 onClick = onClick
             )
     ) {
-        // Bottom 3D lip shadow
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height)
-                .align(Alignment.BottomCenter)
-                .clip(shape)
-                .background(lipColor.copy(alpha = alpha))
-        )
         // Top button face
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height)
-                .offset(y = topOffset)
+                .offset(y = if (pressed && enabled) 2.dp else 0.dp)
                 .clip(shape)
                 .background(containerColor.copy(alpha = alpha))
                 .padding(contentPadding),
@@ -97,40 +83,29 @@ fun ChunkyGameButton(
 }
 
 /**
- * Playful rounded surface card with chunky bottom lip border.
+ * Playful rounded surface card without dark background shadow slab.
  */
 @Composable
 fun GameCard(
     modifier: Modifier = Modifier,
     backgroundColor: Color = Color(0xFF231156),
-    borderColor: Color = Color(0xFF7C5CFF),
-    lipColor: Color = Color(0xFF10062B),
-    cornerRadius: Dp = 24.dp,
+    borderColor: Color = Color(0xFFD4A12E),
+    lipColor: Color = Color.Transparent,
+    cornerRadius: Dp = 20.dp,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
-    Box(modifier = modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .padding(top = 5.dp)
-                .clip(shape)
-                .background(lipColor)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = backgroundColor,
+        border = BorderStroke(2.dp, borderColor)
+    ) {
+        Column(
+            modifier = Modifier.padding(contentPadding),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content
         )
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 5.dp),
-            shape = shape,
-            color = backgroundColor,
-            border = BorderStroke(2.dp, borderColor)
-        ) {
-            Column(
-                modifier = Modifier.padding(contentPadding),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                content = content
-            )
-        }
     }
 }

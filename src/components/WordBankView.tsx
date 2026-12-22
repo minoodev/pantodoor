@@ -24,6 +24,7 @@ import {
 import type {AdConfig, CategoryId, Difficulty} from '../types';
 import {AdBannerSlot} from './AdBannerSlot';
 import {CategoryIcon} from './CategoryIcon';
+import {JewelFrame} from './JewelFrame';
 
 interface WordBankViewProps {
   adConfig: AdConfig;
@@ -90,12 +91,12 @@ export function WordBankView({adConfig, onOpenAdSettings, onToast}: WordBankView
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-28 md:pb-14 space-y-6">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-32 md:pb-14 space-y-6">
       {/* Locked Vault Hero Banner */}
-      <section className="stage-panel-gold p-6 sm:p-8 text-white">
+      <JewelFrame tone="gold" innerClassName="p-6 sm:p-8 text-white">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-start gap-4 max-w-2xl">
-            <span className="w-16 h-16 rounded-3xl bg-gradient-to-br from-[#FFE047] to-[#EA6800] border-2 border-[#FFF2A6] shadow-[0_0_24px_rgba(251,191,36,0.45)] flex items-center justify-center shrink-0 animate-float-slow">
+            <span className="w-16 h-16 rounded-3xl bg-gradient-to-br from-[#FFE047] to-[#EA6800] border-2 border-[#FFF2A6] flex items-center justify-center shrink-0 animate-float-slow">
               <Lock className="w-8 h-8 text-[#361800]" />
             </span>
             <div className="space-y-1.5">
@@ -133,13 +134,14 @@ export function WordBankView({adConfig, onOpenAdSettings, onToast}: WordBankView
             </div>
           </div>
         </div>
-      </section>
+      </JewelFrame>
 
       {/* Creator Studio: Form + Live Game Card Preview */}
       <section className="grid lg:grid-cols-12 gap-5 items-stretch">
+        <JewelFrame tone="purple" className="lg:col-span-7" innerClassName="h-full">
         <form
           onSubmit={handleAddWord}
-          className="lg:col-span-7 stage-panel p-5 sm:p-6 space-y-5"
+          className="p-5 sm:p-6 space-y-5"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-2xl text-white inline-flex items-center gap-2">
@@ -180,12 +182,9 @@ export function WordBankView({adConfig, onOpenAdSettings, onToast}: WordBankView
                     key={cat.id}
                     type="button"
                     onClick={() => setNewCat(cat.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border-2 transition-all cursor-pointer ${
-                      active
-                        ? 'text-white border-[#FFF2A6] shadow-[0_0_12px_rgba(255,224,71,0.45)] scale-[1.04]'
-                        : 'bg-[#12072D]/80 text-purple-200 border-purple-400/30 hover:border-purple-300/60'
+                    className={`game-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+                      active ? 'game-btn-gold' : 'game-btn-glass'
                     }`}
-                    style={active ? {backgroundColor: cat.accent} : undefined}
                   >
                     <CategoryIcon id={cat.id} className="w-3.5 h-3.5" />
                     <span>{cat.shortTitle}</span>
@@ -251,16 +250,17 @@ export function WordBankView({adConfig, onOpenAdSettings, onToast}: WordBankView
             <span>اضافه کردن به صندوقچه بازی</span>
           </button>
         </form>
+        </JewelFrame>
 
         {/* Live Game Card Preview */}
         <div className="lg:col-span-5 flex flex-col gap-4">
-          <div className="stage-panel-gold flex-1 p-6 flex flex-col items-center justify-center text-center gap-4">
+          <JewelFrame tone="gold" className="flex-1" innerClassName="h-full p-6 flex flex-col items-center justify-center text-center gap-4">
             <p className="text-xs font-extrabold text-[#FFE047]">
               پیش‌نمایش زنده کارت در بازی
             </p>
 
             <span
-              className="w-20 h-20 rounded-3xl flex items-center justify-center text-white border-2 border-white/60 shadow-[0_0_24px_rgba(255,255,255,0.28)] animate-float-slow"
+              className="w-20 h-20 rounded-3xl flex items-center justify-center text-white border-2 border-[#FFF7B2] animate-float-slow"
               style={{backgroundColor: selectedCatMeta.accent}}
             >
               <CategoryIcon id={newCat} className="w-10 h-10" />
@@ -294,7 +294,7 @@ export function WordBankView({adConfig, onOpenAdSettings, onToast}: WordBankView
                 </p>
               </div>
             )}
-          </div>
+          </JewelFrame>
 
           {seenCount > 0 && (
             <button
@@ -310,7 +310,7 @@ export function WordBankView({adConfig, onOpenAdSettings, onToast}: WordBankView
       </section>
 
       {/* User's Own Custom Words (Hidden by default for privacy) */}
-      <section className="stage-panel overflow-hidden">
+      <JewelFrame tone="purple" innerClassName="overflow-hidden">
         <div className="px-5 py-4 border-b-2 border-purple-500/25 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl text-white">
@@ -399,10 +399,10 @@ export function WordBankView({adConfig, onOpenAdSettings, onToast}: WordBankView
             })}
           </div>
         )}
-      </section>
+      </JewelFrame>
 
       {/* Locked Category Vault Grid (Counts ONLY — zero built-in words exposed) */}
-      <section className="stage-panel-blue p-5 sm:p-6 space-y-4">
+      <JewelFrame tone="blue" innerClassName="p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-2xl text-white inline-flex items-center gap-2">
             <Lock className="w-5 h-5 text-[#FFE047]" />
@@ -437,7 +437,7 @@ export function WordBankView({adConfig, onOpenAdSettings, onToast}: WordBankView
             </div>
           ))}
         </div>
-      </section>
+      </JewelFrame>
 
       <AdBannerSlot
         config={adConfig}

@@ -111,7 +111,6 @@ import ir.blpsoft.pantomdoor.designsystem.tables.TableSkin
 import ir.blpsoft.pantomdoor.designsystem.tables.buildDsTableSeats
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 import ir.blpsoft.pantomdoor.ui.components.CircularTimer
-import ir.blpsoft.pantomdoor.ui.components.GameCard
 import ir.blpsoft.pantomdoor.ui.theme.CobaltLip
 import ir.blpsoft.pantomdoor.ui.theme.CobaltPrimary
 import ir.blpsoft.pantomdoor.ui.theme.CrimsonFoul
@@ -378,7 +377,7 @@ fun ActiveGameScreen(
                         score = activeTeam.score - 1,
                         skipCount = activeTeam.skipCount + 1
                     )
-                    floatingFeedback = "کلمه بعدی · -۱ امتیاز" to SunnyYellow
+                    floatingFeedback = "کلمه بعدی · -۱ امتیاز" to Color(0xFF7E22CE)
                     wordElapsedSec = 0
                     activeWord = nextWord()
                 }
@@ -401,7 +400,7 @@ fun ActiveGameScreen(
                         score = activeTeam.score - 1,
                         skipCount = activeTeam.skipCount + 1
                     )
-                    floatingFeedback = "کلمه بعدی · -۱ امتیاز" to SunnyYellow
+                    floatingFeedback = "کلمه بعدی · -۱ امتیاز" to Color(0xFF7E22CE)
                     wordElapsedSec = 0
                     activeWord = nextWord()
                     return
@@ -899,16 +898,14 @@ fun ActiveGameScreen(
                         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(Brush.verticalGradient(listOf(Color(0xFF45208A), Color(0xFF1A093E))))
-                                .border(2.5.dp, GameColors.GoldBorder, RoundedCornerShape(24.dp))
-                                .padding(vertical = 22.dp, horizontal = 18.dp)
+                        DsJewelFrame(
+                            modifier = Modifier.fillMaxWidth(),
+                            tone = JewelFrameTone.GOLD
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp, horizontal = 4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
@@ -1026,7 +1023,7 @@ fun ActiveGameScreen(
                                             allLogs.add(log)
                                         }
                                         sound.playSkip()
-                                        floatingFeedback = "کلمه تعویض شد · -۱ امتیاز (۱/۱)" to SunnyYellow
+                                        floatingFeedback = "کلمه تعویض شد · -۱ امتیاز (۱/۱)" to Color(0xFF7E22CE)
                                         activeWord = drawPantomimeWord(selectedChoiceCategory, selectedChoiceDifficulty)
                                     }
                                 },
@@ -1112,15 +1109,15 @@ fun ActiveGameScreen(
                         }
 
                         // Word Card
-                        GameCard(
-                            backgroundColor = if (isDanger) Color(0xFF4A0D2E) else Color(0xFF2B1468),
-                            borderColor = if (isDanger) CrimsonFoul else SunnyYellow,
-                            lipColor = Color(0xFF0E0526),
-                            modifier = Modifier.graphicsLayer {
-                                translationX = shakeOffset
-                                scaleX = cardScale
-                                scaleY = cardScale
-                            }
+                        DsJewelFrame(
+                            tone = if (isDanger) JewelFrameTone.RUBY else JewelFrameTone.GOLD,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .graphicsLayer {
+                                    translationX = shakeOffset
+                                    scaleX = cardScale
+                                    scaleY = cardScale
+                                }
                         ) {
                             Column(
                                 modifier = Modifier
@@ -1191,7 +1188,7 @@ fun ActiveGameScreen(
                                 DsIconBadgeButton(
                                     text = "کلمه بعدی (-۱)",
                                     icon = Icons.Default.SkipNext,
-                                    variant = GameButtonVariant.PRIMARY_GOLD,
+                                    variant = GameButtonVariant.PURPLE,
                                     onClick = { handleResult(RoundResult.SKIP) },
                                     modifier = Modifier.weight(1f),
                                     height = 60.dp,
@@ -1231,16 +1228,27 @@ fun ActiveGameScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
                     ) {
-                        Text("بازی متوقف است", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = SunnyYellow)
-                        DsIconBadgeButton(
-                            text = "ادامه بازی",
-                            icon = Icons.Default.PlayArrow,
-                            variant = GameButtonVariant.SUCCESS,
-                            onClick = { phase = GamePhase.PLAYING },
+                        DsJewelFrame(
                             modifier = Modifier.fillMaxWidth(),
-                            height = 56.dp,
-                            fontSizeSp = 17
-                        )
+                            tone = JewelFrameTone.PURPLE
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Text("بازی متوقف است", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = SunnyYellow)
+                                DsIconBadgeButton(
+                                    text = "ادامه بازی",
+                                    icon = Icons.Default.PlayArrow,
+                                    variant = GameButtonVariant.SUCCESS,
+                                    onClick = { phase = GamePhase.PLAYING },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    height = 56.dp,
+                                    fontSizeSp = 17
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -1250,17 +1258,21 @@ fun ActiveGameScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
                     ) {
-                        GameCard(
-                            backgroundColor = Color(0xFF5A0A26),
-                            borderColor = Color(0xFFFF6B7B),
-                            lipColor = Color(0xFF2B0211)
+                        DsJewelFrame(
+                            modifier = Modifier.fillMaxWidth(),
+                            tone = JewelFrameTone.RUBY
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth().padding(12.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text("💣", fontSize = 64.sp)
+                                Image(
+                                    painter = painterResource(id = R.drawable.ui_ico_hourglass_crest),
+                                    contentDescription = "زمان تمام شد",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(96.dp)
+                                )
                                 Text(
                                     "زمان تمام شد!",
                                     fontSize = 30.sp,
@@ -1302,22 +1314,27 @@ fun ActiveGameScreen(
                             fontWeight = FontWeight.ExtraBold,
                             color = Color(0xFF4CF59F)
                         )
-                        GameCard(borderColor = Color(0xFF9F7AEA), lipColor = Color(0xFF10062B)) {
-                            turnLogs.forEachIndexed { i, log ->
-                                if (i > 0) HorizontalDivider(color = Color(0x33A78BFA))
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(log.word, fontWeight = FontWeight.Bold, color = Color.White)
-                                    Text(
-                                        text = if (log.pointsDelta > 0) "+${Categories.toPersianDigits(log.pointsDelta)}"
-                                        else Categories.toPersianDigits(log.pointsDelta),
-                                        color = if (log.result == RoundResult.CORRECT) EmeraldOk else Color(0xFFFF8FA3),
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
+                        DsJewelFrame(
+                            modifier = Modifier.fillMaxWidth(),
+                            tone = JewelFrameTone.PURPLE
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                turnLogs.forEachIndexed { i, log ->
+                                    if (i > 0) HorizontalDivider(color = Color(0x33A78BFA))
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 6.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(log.word, fontWeight = FontWeight.Bold, color = Color.White)
+                                        Text(
+                                            text = if (log.pointsDelta > 0) "+${Categories.toPersianDigits(log.pointsDelta)}"
+                                            else Categories.toPersianDigits(log.pointsDelta),
+                                            color = if (log.result == RoundResult.CORRECT) EmeraldOk else Color(0xFFFF8FA3),
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
                                 }
                             }
                         }

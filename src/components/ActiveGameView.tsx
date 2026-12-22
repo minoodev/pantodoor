@@ -1,19 +1,15 @@
 import {
   AlertTriangle,
-  Bomb,
   Check,
   Crown,
   Lightbulb,
   Music,
-  Pause,
   Play,
   RotateCcw,
   SkipForward,
   Timer,
-  Trophy,
   Volume2,
   VolumeX,
-  X,
 } from 'lucide-react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {CATEGORY_MAP, DIFFICULTY_LABELS, DIFFICULTY_POINTS} from '../data/categories';
@@ -30,7 +26,6 @@ import {CircularTimer} from './CircularTimer';
 import {buildDowrTableSeats, DowrRoundTable} from './DowrRoundTable';
 import {JewelFrame, type JewelFrameTone} from './JewelFrame';
 import {PlayerAvatar} from './PlayerAvatar';
-import {Star} from 'lucide-react';
 
 type Phase = 'TURN_READY' | 'CARD_CHOICE' | 'WORD_PREVIEW' | 'PLAYING' | 'PAUSED' | 'BOMB_ALERT' | 'TURN_SUMMARY' | 'GAME_OVER';
 
@@ -629,7 +624,7 @@ export function ActiveGameView({
             <img
               src="/assets/ui/buttons/ico_close.png"
               alt="خروج"
-              className="w-full h-full object-contain drop-shadow pointer-events-none"
+              className="w-full h-full object-contain pointer-events-none"
               draggable={false}
             />
           </button>
@@ -660,41 +655,41 @@ export function ActiveGameView({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setMusicOn((m) => !m)}
-              className={`game-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
-                musicOn ? 'game-btn-blue' : 'game-btn-slate opacity-65'
-              }`}
-              aria-label="موسیقی پس‌زمینه"
-            >
-              <Music className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setSoundOn((s) => !s)}
-              className={`game-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
-                soundOn ? 'game-btn-blue' : 'game-btn-slate opacity-65'
-              }`}
-              aria-label="صدا"
-            >
-              {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-            </button>
-            {(phase === 'PLAYING' || phase === 'PAUSED') && (
               <button
                 type="button"
-                onClick={() => setPhase((p) => (p === 'PLAYING' ? 'PAUSED' : 'PLAYING'))}
-                className="sprite-btn w-10 h-10 shrink-0"
-                aria-label="توقف"
+                onClick={() => setMusicOn((m) => !m)}
+                className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
+                  musicOn ? 'crystal-round-btn' : 'game-btn game-btn-slate opacity-65'
+                }`}
+                aria-label="موسیقی پس‌زمینه"
               >
-                <img
-                  src="/assets/ui/buttons/ico_pause.png"
-                  alt="توقف"
-                  className="w-full h-full object-contain drop-shadow pointer-events-none"
-                  draggable={false}
-                />
+                <Music className="w-4 h-4" />
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => setSoundOn((s) => !s)}
+                className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
+                  soundOn ? 'crystal-round-btn' : 'game-btn game-btn-slate opacity-65'
+                }`}
+                aria-label="صدا"
+              >
+                {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              </button>
+              {(phase === 'PLAYING' || phase === 'PAUSED') && (
+                <button
+                  type="button"
+                  onClick={() => setPhase((p) => (p === 'PLAYING' ? 'PAUSED' : 'PLAYING'))}
+                  className="sprite-btn w-10 h-10 shrink-0 bg-transparent border-0 p-0"
+                  aria-label="توقف"
+                >
+                  <img
+                    src="/assets/ui/buttons/ico_pause.png"
+                    alt="توقف"
+                    className="w-full h-full object-contain pointer-events-none"
+                    draggable={false}
+                  />
+                </button>
+              )}
           </div>
         </div>
       </header>
@@ -704,12 +699,12 @@ export function ActiveGameView({
         <div className="fixed top-20 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
           <div
             key={floatingBadge.id}
-            className={`animate-toast-pop px-6 py-2.5 rounded-full font-display text-2xl border-2 shadow-2xl ${
+            className={`animate-toast-pop px-6 py-2.5 rounded-full font-display text-2xl border-2 ${
               floatingBadge.kind === 'ok'
-                ? 'bg-gradient-to-b from-[#4CF59F] to-[#0A944F] border-[#FFF7B2] text-white'
+                ? 'bg-gradient-to-b from-[#34D399] to-[#047857] border-[#FFF7B2] text-white'
                 : floatingBadge.kind === 'bad'
-                ? 'bg-gradient-to-b from-[#FF6B7B] to-[#9F1239] border-white text-white'
-                : 'bg-gradient-to-b from-[#B56BFF] to-[#5B21B6] border-purple-200 text-white'
+                ? 'bg-gradient-to-b from-[#F43F5E] to-[#9F1239] border-[#FFF7B2] text-white'
+                : 'bg-gradient-to-b from-[#A855F7] to-[#6D28D9] border-[#FDE68A] text-white'
             }`}
           >
             {floatingBadge.text}
@@ -743,12 +738,12 @@ export function ActiveGameView({
                     </div>
                   }
                 />
-                <div className="stage-panel p-4 max-w-md w-full text-xs sm:text-sm font-bold text-purple-100 leading-relaxed space-y-1">
+                <JewelFrame tone="purple" className="max-w-md w-full" innerClassName="p-4 text-xs sm:text-sm font-bold text-purple-100 leading-relaxed space-y-1">
                   <p className="text-[#FFE047]">قوانین سریع میز دُور:</p>
                   <p>• امتیازدهی سرعتی: <strong className="text-[#4CF59F]">زیر ۱۰ث = +{formatFaNumber(config.correctPoints ?? 10)}</strong>، سپس هر ۵ثانیه <strong>۲ امتیاز کم می‌شود</strong>.</p>
-                  <p>• فقط دو دکمه دارید: <strong className="text-[#4CF59F]">«صحیح»</strong> (پاس خودکار بدون توقف تایمر) و <strong className="text-amber-300">«کلمه بعدی» (-۱ امتیاز)</strong>.</p>
+                  <p>• فقط دو دکمه دارید: <strong className="text-[#4CF59F]">«صحیح»</strong> (پاس خودکار بدون توقف تایمر) و <strong className="text-[#E9D5FF]">«کلمه بعدی» (-۱ امتیاز)</strong>.</p>
                   <p>• در پایان <strong>{formatClockMMSS(config.turnDurationSec)}</strong>، هر تیمی گوشی دستش باشد <strong className="text-rose-300">-{formatFaNumber(config.endTimerPenalty ?? 5)} امتیاز</strong> جریمه می‌شود!</p>
-                </div>
+                </JewelFrame>
                 <button
                   type="button"
                   onClick={startTurn}
@@ -940,8 +935,8 @@ export function ActiveGameView({
                     key={t.id}
                     className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border-2 text-xs font-extrabold whitespace-nowrap shrink-0 transition-all ${
                       isActive
-                        ? 'bg-[#FFE047] border-white text-[#361800] scale-105 shadow-[0_0_14px_rgba(255,224,71,0.55)]'
-                        : 'bg-[#1F0F4D]/90 border-purple-400/40 text-white'
+                        ? 'bg-gradient-to-b from-[#FFE866] to-[#D97706] border-[#FFF7B2] text-[#240C00] scale-105'
+                        : 'bg-gradient-to-b from-[#3B1C79] to-[#210E4B] border-[#D4A12E]/60 text-white'
                     }`}
                   >
                     <span
@@ -1021,7 +1016,7 @@ export function ActiveGameView({
               <button
                 type="button"
                 onClick={() => recordOutcome('skip')}
-                className="game-btn game-btn-gold min-h-[72px] rounded-2xl font-display text-xl sm:text-2xl flex items-center justify-center gap-2 cursor-pointer px-2"
+                className="game-btn game-btn-violet min-h-[72px] rounded-2xl font-display text-xl sm:text-2xl flex items-center justify-center gap-2 cursor-pointer px-2"
               >
                 <SkipForward className="w-6 h-6" />
                 <span>کلمه بعدی (-۱)</span>
@@ -1045,11 +1040,11 @@ export function ActiveGameView({
               </p>
             </div>
 
-            <div
+            <JewelFrame
               key={activeWord.id}
-              className={`stage-panel-gold px-6 py-10 text-center flex flex-col items-center gap-4 ${
-                shakeWord ? 'animate-gentle-shake' : 'animate-card-pop'
-              }`}
+              tone="gold"
+              className={shakeWord ? 'animate-gentle-shake' : 'animate-card-pop'}
+              innerClassName="px-6 py-10 text-center flex flex-col items-center gap-4"
             >
               <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#FFE899]">
                 <CategoryIcon id={activeWord.category} className="w-4 h-4" />
@@ -1080,7 +1075,7 @@ export function ActiveGameView({
                   بدون حرف زدن؛ کلمه را اجرا کن!
                 </p>
               )}
-            </div>
+            </JewelFrame>
 
             {isDowrPlus ? (
               <div className="grid grid-cols-2 gap-3">
@@ -1095,7 +1090,7 @@ export function ActiveGameView({
                 <button
                   type="button"
                   onClick={() => recordOutcome('skip')}
-                  className="game-btn game-btn-gold min-h-[72px] rounded-2xl font-display text-xl sm:text-2xl flex items-center justify-center gap-2 cursor-pointer"
+                  className="game-btn game-btn-violet min-h-[72px] rounded-2xl font-display text-xl sm:text-2xl flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <SkipForward className="w-6 h-6" />
                   <span>کلمه بعدی (-۱)</span>
@@ -1124,18 +1119,23 @@ export function ActiveGameView({
           </div>
         )}
 
-        {/* === BOMB PENALTY ALERT AT 00:00 (DOWR) === */}
+        {/* === TIME UP PENALTY ALERT AT 00:00 (DOWR) === */}
         {phase === 'BOMB_ALERT' && bombVictim && (
           <div className="flex-1 flex flex-col items-center justify-center text-center gap-5 animate-card-pop">
-            <div className="stage-panel-pink p-7 sm:p-9 max-w-md w-full space-y-4 border-rose-400">
-              <Bomb className="w-20 h-20 text-[#FFE047] mx-auto animate-pulse-danger drop-shadow-[0_0_20px_rgba(244,63,94,0.8)]" />
+            <JewelFrame tone="ruby" className="max-w-md w-full" innerClassName="p-7 sm:p-9 space-y-4">
+              <img
+                src="/assets/ui/dialogs/ico_hourglass_crest.png"
+                alt="زمان تمام شد"
+                className="w-24 h-24 object-contain mx-auto animate-pulse-danger pointer-events-none"
+                draggable={false}
+              />
               <h1 className="font-display text-4xl sm:text-5xl text-white drop-shadow">
                 زمان تمام شد!
               </h1>
               <p className="text-base font-extrabold text-rose-100 leading-relaxed">
                 هنگام پایان زمان گوشی دست <strong className="text-[#FFE047]">{bombVictim.playerName}</strong> از تیم <strong className="text-[#FFE047]">{bombVictim.teamName}</strong> بود!
               </p>
-              <div className="rounded-2xl bg-rose-950/90 border-2 border-rose-400 py-3 px-4 font-display text-3xl text-rose-200 tabular-nums">
+              <div className="rounded-2xl bg-rose-950/90 border-2 border-[#FDE68A]/70 py-3 px-4 font-display text-3xl text-rose-200 tabular-nums">
                 -{formatFaNumber(bombVictim.penalty)} امتیاز جریمه
               </div>
               <button
@@ -1145,25 +1145,27 @@ export function ActiveGameView({
               >
                 مشاهده رتبه‌بندی و برنده!
               </button>
-            </div>
+            </JewelFrame>
           </div>
         )}
 
         {/* === PAUSED === */}
         {phase === 'PAUSED' && (
-          <div className="flex-1 flex flex-col items-center justify-center text-center gap-6 animate-card-pop">
-            <h2 className="font-display text-4xl text-[#FFE047]">بازی متوقف شد</h2>
-            <p className="text-base font-bold text-purple-100 tabular-nums">
-              زمان باقی‌مانده: {formatClockMMSS(remainingSec)}
-            </p>
-            <button
-              type="button"
-              onClick={() => setPhase('PLAYING')}
-              className="game-btn game-btn-gold w-full max-w-xs min-h-[56px] rounded-2xl font-display text-2xl flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Play className="w-6 h-6 fill-current" />
-              <span>ادامه بازی</span>
-            </button>
+          <div className="flex-1 flex flex-col items-center justify-center text-center animate-card-pop">
+            <JewelFrame tone="purple" className="w-full max-w-xs" innerClassName="p-7 space-y-5">
+              <h2 className="font-display text-4xl text-[#FFE047]">بازی متوقف شد</h2>
+              <p className="text-base font-bold text-purple-100 tabular-nums">
+                زمان باقی‌مانده: {formatClockMMSS(remainingSec)}
+              </p>
+              <button
+                type="button"
+                onClick={() => setPhase('PLAYING')}
+                className="game-btn game-btn-gold w-full min-h-[56px] rounded-2xl font-display text-2xl flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Play className="w-6 h-6 fill-current" />
+                <span>ادامه بازی</span>
+              </button>
+            </JewelFrame>
           </div>
         )}
 
@@ -1179,7 +1181,7 @@ export function ActiveGameView({
                 مجموع امتیاز تیم: {formatFaNumber(activeTeam.score)}
               </p>
             </div>
-            <div className="stage-panel divide-y divide-purple-500/25 overflow-hidden">
+            <JewelFrame tone="blue" innerClassName="divide-y divide-purple-500/25 overflow-hidden">
               {turnLogs.map((log) => (
                 <div key={log.id} className="px-4 py-3 flex items-center justify-between gap-3 text-sm">
                   <span className="font-extrabold text-white truncate">{log.word}</span>
@@ -1194,7 +1196,7 @@ export function ActiveGameView({
                   </span>
                 </div>
               ))}
-            </div>
+            </JewelFrame>
             <AdBannerSlot config={adConfig} placement="turn_summary" onOpenAdSettings={onOpenAdSettings} />
             <button
               type="button"
@@ -1211,7 +1213,7 @@ export function ActiveGameView({
         {/* === GAME OVER: EXACT BLANK FRAME FROM backgrounds_6b63cfb7.jpeg (RIGHT PANEL) === */}
         {phase === 'GAME_OVER' && (
           <div className="flex-1 flex flex-col items-center justify-center animate-card-pop pb-4 w-full">
-            <div className="relative w-full max-w-[420px] aspect-[708/1308] rounded-[22px] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.75)] select-none">
+            <div className="relative w-full max-w-[420px] aspect-[708/1308] rounded-[22px] overflow-hidden select-none">
               <img
                 src="/assets/game/bg_victory_frame.jpg"
                 alt="برنده و جدول امتیازات"
@@ -1307,36 +1309,35 @@ export function ActiveGameView({
         )}
       </main>
 
-      {/* Reference Exit Confirmation Modal: «بله» (Green) / «خیر» (Red) */}
+      {/* Exact Transparent Exit Confirmation Dialog Sprite (بله green left / خیر red right) */}
       {confirmExit && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
           onClick={() => setConfirmExit(false)}
         >
           <div
-            className="w-full max-w-xs rounded-[26px] bg-gradient-to-b from-[#2A1354] to-[#13072A] border-[3px] border-[#8B5CF6] p-6 space-y-4 text-center shadow-2xl animate-card-pop"
+            className="relative w-full max-w-[360px] aspect-[460/247] animate-card-pop bg-transparent select-none"
+            dir="ltr"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="font-display text-2xl text-[#FFE047]">مطمئن هستی؟</h3>
-            <p className="text-xs sm:text-sm font-bold text-purple-100 leading-relaxed">
-              امتیازهای این دور ذخیره نشده و به صفحه اصلی برمی‌گردید.
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={onExit}
-                className="game-btn game-btn-green min-h-[48px] rounded-xl font-display text-xl cursor-pointer"
-              >
-                بله
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmExit(false)}
-                className="game-btn game-btn-red min-h-[48px] rounded-xl font-display text-xl cursor-pointer"
-              >
-                خیر
-              </button>
-            </div>
+            <img
+              src="/assets/ui/dialogs/dlg_confirm.png"
+              alt="مطمئن هستی؟"
+              className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+              draggable={false}
+            />
+            <button
+              type="button"
+              onClick={onExit}
+              aria-label="بله"
+              className="absolute left-[9%] top-[50%] w-[39%] h-[36%] bg-transparent border-0 cursor-pointer rounded-xl focus:outline-none active:scale-95 transition-transform"
+            />
+            <button
+              type="button"
+              onClick={() => setConfirmExit(false)}
+              aria-label="خیر"
+              className="absolute right-[9%] top-[50%] w-[39%] h-[36%] bg-transparent border-0 cursor-pointer rounded-xl focus:outline-none active:scale-95 transition-transform"
+            />
           </div>
         </div>
       )}
