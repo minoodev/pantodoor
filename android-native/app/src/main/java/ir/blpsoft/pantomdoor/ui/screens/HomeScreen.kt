@@ -6,8 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,16 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.TheaterComedy
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,14 +32,16 @@ import androidx.compose.ui.unit.sp
 import ir.blpsoft.pantomdoor.R
 import ir.blpsoft.pantomdoor.core.BannerAdSlot
 import ir.blpsoft.pantomdoor.data.AdSettings
-import ir.blpsoft.pantomdoor.data.Categories
 import ir.blpsoft.pantomdoor.data.GameHistoryRecord
-import ir.blpsoft.pantomdoor.designsystem.avatars.CartoonPlayerAvatar
 import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
 import ir.blpsoft.pantomdoor.designsystem.components.DsIconBadgeButton
-import ir.blpsoft.pantomdoor.designsystem.components.DsStageCard
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 
+/**
+ * Clean first page per user request:
+ * ONLY the exact launcher icon artwork, crystal "شروع بازی" button,
+ * and ONE compact ad banner underneath. (NO leaderboard!)
+ */
 @Composable
 fun HomeScreen(
     totalWords: Int,
@@ -63,254 +55,87 @@ fun HomeScreen(
     onOpenWords: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
-    val latestTeams = history.firstOrNull()?.teams.orEmpty()
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Compact 3D Theatrical Entry Card matching image_cc881429.png
+        Spacer(modifier = Modifier.weight(0.5f))
+
+        // Faceted outer gold crystal frame
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(Color(0xFF14082E))
-                .border(2.5.dp, GameColors.GoldBright, RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(24.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFFFFF2A6), Color(0xFFEAB308), Color(0xFF9A5B06), Color(0xFFFACC15))
+                    )
+                )
+                .padding(3.dp)
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 10f)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.hero_logo_stage),
-                        contentDescription = "دور و پانتومیم",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(21.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF351870), Color(0xFF241052), Color(0xFF1A0A3E))
+                        )
                     )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(Color.Transparent, Color(0x5512062B), Color(0xF512062B))
-                                )
-                            )
-                    )
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 12.dp, start = 12.dp, end = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "دور",
-                            fontSize = 54.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = GameColors.GoldBright,
-                            lineHeight = 56.sp
-                        )
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(Color(0xFF5B21B6), Color(0xFF8B35FF), Color(0xFF5B21B6))
-                                    )
-                                )
-                                .border(1.5.dp, Color(0xFFE9D5FF), RoundedCornerShape(12.dp))
-                                .padding(horizontal = 20.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = "دور و پانتومیم",
-                                color = Color.White,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 16.sp
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.padding(top = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Lock,
-                                contentDescription = null,
-                                tint = GameColors.GoldBright,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Text(
-                                text = "${Categories.toPersianDigits(totalWords)} کلمه مخفی · آفلاین",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFFFE899)
-                            )
-                        }
-                    }
-                }
-
-                // Glossy 3D Button Stack matching reference UI kit
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color(0xFF1A0B3B), Color(0xFF0F0524))))
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    DsIconBadgeButton(
-                        text = "شروع بازی",
-                        icon = Icons.Default.PlayArrow,
-                        variant = GameButtonVariant.PRIMARY_GOLD,
-                        onClick = onOpenModeSelect,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 56.dp,
-                        fontSizeSp = 20
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        DsIconBadgeButton(
-                            text = "دُور میز زنده",
-                            icon = Icons.Default.Repeat,
-                            variant = GameButtonVariant.PURPLE,
-                            onClick = onOpenDowr,
-                            modifier = Modifier.weight(1f),
-                            height = 50.dp,
-                            fontSizeSp = 13
-                        )
-                        DsIconBadgeButton(
-                            text = "پانتومیم",
-                            icon = Icons.Default.TheaterComedy,
-                            variant = GameButtonVariant.SECONDARY_BLUE,
-                            onClick = onOpenPantomime,
-                            modifier = Modifier.weight(1f),
-                            height = 50.dp,
-                            fontSizeSp = 13
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        DsIconBadgeButton(
-                            text = "تنظیمات",
-                            icon = Icons.Default.Settings,
-                            variant = GameButtonVariant.SECONDARY_BLUE,
-                            onClick = onOpenSettings,
-                            modifier = Modifier.weight(1f),
-                            height = 46.dp,
-                            fontSizeSp = 12
-                        )
-                        DsIconBadgeButton(
-                            text = "کلمه من (${Categories.toPersianDigits(customCount)})",
-                            icon = Icons.Default.AddCircle,
-                            variant = GameButtonVariant.SUCCESS,
-                            onClick = onOpenWords,
-                            modifier = Modifier.weight(1f),
-                            height = 46.dp,
-                            fontSizeSp = 12
-                        )
-                    }
-                }
-            }
-        }
-
-        // Clean Reference Leaderboard (رتبه | تیم | امتیاز)
-        DsStageCard(
-            topColor = Color(0xEE2E1563),
-            bottomColor = Color(0xF2120829),
-            borderColor = GameColors.Gold.copy(alpha = 0.85f),
-            lipColor = Color(0xFF0A031A)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 20.dp, vertical = 26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = GameColors.GoldBright)
-                    Text("جدول امتیازات", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = GameColors.GoldBright)
-                }
-                Text(
-                    text = "${Categories.toPersianDigits(history.size)} مسابقه · ${Categories.toPersianDigits(seenCount)} دیده‌شده",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = GameColors.TextSecondary
-                )
-            }
-
-            if (latestTeams.isNotEmpty()) {
-                Row(
+                // Exact user-provided launcher artwork
+                Image(
+                    painter = painterResource(id = R.drawable.app_launcher_logo),
+                    contentDescription = "پانتوم دور",
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xAA160A36))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .size(210.dp)
+                        .clip(RoundedCornerShape(36.dp))
+                        .border(2.5.dp, Color(0x88FDE68A), RoundedCornerShape(36.dp))
+                )
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("رتبه", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFE899))
-                    Text("تیم", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFE899))
-                    Text("امتیاز", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFE899))
+                    Text(
+                        text = "دور و پانتومیم",
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = GameColors.GoldBright,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "بازی گروهی دورهمی · آفلاین",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = GameColors.TextSecondary,
+                        textAlign = TextAlign.Center
+                    )
                 }
-                latestTeams.forEachIndexed { idx, team ->
-                    if (idx > 0) HorizontalDivider(color = Color(0x33A78BFA))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp, horizontal = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (idx == 0) "👑" else Categories.toPersianDigits(idx + 1),
-                            fontSize = if (idx == 0) 18.sp else 14.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (idx == 0) GameColors.GoldBright else Color.White
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            CartoonPlayerAvatar(
-                                avatarIndex = idx,
-                                ringColor = Color(team.colorHex),
-                                size = 30.dp
-                            )
-                            Text(
-                                text = team.name,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                fontSize = 13.sp
-                            )
-                        }
-                        Text(
-                            text = Categories.toPersianDigits(team.score),
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 16.sp,
-                            color = if (idx == 0) GameColors.GoldBright else Color.White
-                        )
-                    }
-                }
-            } else {
-                Text(
-                    text = "اولین میز دُور یا مسابقه پانتومیم را شروع کنید تا رتبه تیم‌ها اینجا ثبت شود.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = GameColors.TextSecondary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+
+                DsIconBadgeButton(
+                    text = "شروع بازی",
+                    icon = Icons.Rounded.PlayArrow,
+                    variant = GameButtonVariant.PRIMARY_GOLD,
+                    onClick = onOpenModeSelect,
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 58.dp,
+                    fontSizeSp = 22
                 )
             }
         }
 
+        Spacer(modifier = Modifier.weight(0.5f))
+
+        // Single compact ad banner below
         BannerAdSlot(
             adSettings = adSettings,
             placement = "home_bottom",

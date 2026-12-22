@@ -7,6 +7,7 @@ import {HomeView} from './components/HomeView';
 import {ModeSelectView} from './components/ModeSelectView';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {PantomimeSetupView} from './components/PantomimeSetupView';
+import {ScoresView} from './components/ScoresView';
 import {SettingsView} from './components/SettingsView';
 import {WordBankView} from './components/WordBankView';
 import type {
@@ -20,6 +21,7 @@ import type {
 import {soundEngine} from './utils/sound';
 import {
   addGameHistory,
+  clearGameHistory,
   loadGameHistory,
   loadSettings,
   saveSettings,
@@ -116,6 +118,18 @@ export default function App() {
           <ModeSelectView
             onSelectMode={(route) => handleNavigate(route)}
             onBack={() => handleNavigate('home')}
+            onOpenSettings={() => handleNavigate('settings')}
+          />
+        )}
+        {activeTab === 'scores' && (
+          <ScoresView
+            history={history}
+            onNavigate={handleNavigate}
+            onClearHistory={() => {
+              clearGameHistory();
+              setHistory([]);
+              showToast('تاریخچه امتیازات پاک شد');
+            }}
           />
         )}
         {activeTab === 'pantomime' && (

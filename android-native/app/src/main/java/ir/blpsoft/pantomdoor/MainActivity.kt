@@ -3,33 +3,56 @@ package ir.blpsoft.pantomdoor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.TheaterComedy
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ir.blpsoft.pantomdoor.core.SoundEffects
 import ir.blpsoft.pantomdoor.data.GameConfig
 import ir.blpsoft.pantomdoor.data.GameStorage
@@ -43,17 +66,19 @@ import ir.blpsoft.pantomdoor.ui.screens.DowrSetupScreen
 import ir.blpsoft.pantomdoor.ui.screens.HomeScreen
 import ir.blpsoft.pantomdoor.ui.screens.ModeSelectScreen
 import ir.blpsoft.pantomdoor.ui.screens.PantomimeSetupScreen
+import ir.blpsoft.pantomdoor.ui.screens.ScoresScreen
 import ir.blpsoft.pantomdoor.ui.screens.SettingsScreen
 import ir.blpsoft.pantomdoor.ui.screens.WordBankScreen
 import ir.blpsoft.pantomdoor.ui.theme.PantomDoorTheme
 
-private enum class NavTab(val label: String, val accent: Color, val showInBar: Boolean = true) {
-    HOME("خانه", GameColors.GoldBright),
-    MODE_SELECT("انتخاب بازی", GameColors.PrimaryPurple, showInBar = false),
-    PANTOMIME("پانتومیم", GameColors.PrimaryPurple),
-    DOWR("دُور", GameColors.Warning),
-    WORDS("کلمه من", GameColors.Success),
-    SETTINGS("تنظیمات", GameColors.BlueFace)
+private enum class NavTab(val title: String) {
+    HOME("دور و پانتومیم"),
+    MODE_SELECT("انتخاب حالت بازی"),
+    PANTOMIME("تنظیمات پانتومیم"),
+    DOWR("تنظیمات بازی دُور"),
+    SCORES("جدول امتیازات"),
+    WORDS("کلمات من"),
+    SETTINGS("تنظیمات بازی")
 }
 
 class MainActivity : ComponentActivity() {
@@ -112,42 +137,31 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .statusBarsPadding(),
-                                bottomBar = {
-                                    NavigationBar(
-                                        containerColor = Color(0xEC140B28),
-                                        contentColor = Color.White,
-                                        modifier = Modifier.navigationBarsPadding()
-                                    ) {
-                                        NavTab.entries.filter { it.showInBar }.forEach { item ->
-                                            val icon = when (item) {
-                                                NavTab.HOME -> Icons.Default.Home
-                                                NavTab.PANTOMIME -> Icons.Default.TheaterComedy
-                                                NavTab.DOWR -> Icons.Default.Repeat
-                                                NavTab.WORDS -> Icons.Default.AddCircle
-                                                NavTab.SETTINGS -> Icons.Default.Settings
-                                                NavTab.MODE_SELECT -> Icons.Default.Repeat
+                                topBar = {
+                                    CrystalTopHeaderBar(
+                                        title = tab.title,
+                                        showClose = tab != NavTab.HOME,
+                                        soundOn = settings.soundEnabled,
+                                        onClose = {
+                                            tab = when (tab) {
+                                                NavTab.DOWR, NavTab.PANTOMIME -> NavTab.MODE_SELECT
+                                                else -> NavTab.HOME
                                             }
-                                            val isGold = item == NavTab.HOME
-                                            NavigationBarItem(
-                                                selected = tab == item,
-                                                onClick = { tab = item },
-                                                icon = { Icon(icon, contentDescription = item.label) },
-                                                label = {
-                                                    Text(
-                                                        item.label,
-                                                        fontWeight = if (tab == item) FontWeight.ExtraBold else FontWeight.Medium
-                                                    )
-                                                },
-                                                colors = NavigationBarItemDefaults.colors(
-                                                    selectedIconColor = if (isGold) GameColors.GoldInk else Color.White,
-                                                    selectedTextColor = if (isGold) GameColors.GoldBright else Color.White,
-                                                    unselectedIconColor = GameColors.TextSecondary,
-                                                    unselectedTextColor = GameColors.TextSecondary,
-                                                    indicatorColor = item.accent
-                                                )
-                                            )
-                                        }
-                                    }
+                                        },
+                                        onToggleSound = {
+                                            val next = settings.copy(soundEnabled = !settings.soundEnabled)
+                                            settings = next
+                                            sound.soundEnabled = next.soundEnabled
+                                            storage.saveSettings(next)
+                                        },
+                                        onOpenSettings = { tab = NavTab.SETTINGS }
+                                    )
+                                },
+                                bottomBar = {
+                                    CrystalBottomActionBar(
+                                        currentTab = tab,
+                                        onSelect = { tab = it }
+                                    )
                                 }
                             ) { padding ->
                                 Box(
@@ -155,55 +169,283 @@ class MainActivity : ComponentActivity() {
                                         .fillMaxSize()
                                         .padding(padding)
                                 ) {
-                                when (tab) {
-                                    NavTab.HOME -> HomeScreen(
-                                        totalWords = totalWords,
-                                        customCount = wordRepo.getCustomWords().size,
-                                        seenCount = wordRepo.getSeenIds().size,
-                                        history = history,
-                                        adSettings = settings.ads,
-                                        onOpenModeSelect = { tab = NavTab.MODE_SELECT },
-                                        onOpenPantomime = { tab = NavTab.PANTOMIME },
-                                        onOpenDowr = { tab = NavTab.DOWR },
-                                        onOpenWords = { tab = NavTab.WORDS },
-                                        onOpenSettings = { tab = NavTab.SETTINGS }
-                                    )
-                                    NavTab.MODE_SELECT -> ModeSelectScreen(
-                                        onSelectDowr = { tab = NavTab.DOWR },
-                                        onSelectPantomime = { tab = NavTab.PANTOMIME },
-                                        onBack = { tab = NavTab.HOME }
-                                    )
-                                    NavTab.PANTOMIME -> PantomimeSetupScreen(
-                                        categoryCounts = counts,
-                                        settings = settings,
-                                        onStartGame = { cfg, teams -> activeMatch = cfg to teams },
-                                        onBack = { tab = NavTab.MODE_SELECT }
-                                    )
-                                    NavTab.DOWR -> DowrSetupScreen(
-                                        wordRepo = wordRepo,
-                                        settings = settings,
-                                        onStartGame = { cfg, teams -> activeMatch = cfg to teams },
-                                        onBack = { tab = NavTab.MODE_SELECT }
-                                    )
-                                    NavTab.WORDS -> WordBankScreen(wordRepo = wordRepo)
-                                    NavTab.SETTINGS -> SettingsScreen(
-                                        settings = settings,
-                                        onUpdate = { next ->
-                                            settings = next
-                                            storage.saveSettings(next)
-                                        },
-                                        onClearHistory = {
-                                            storage.clearHistory()
-                                            history = emptyList()
-                                        }
-                                    )
+                                    when (tab) {
+                                        NavTab.HOME -> HomeScreen(
+                                            totalWords = totalWords,
+                                            customCount = wordRepo.getCustomWords().size,
+                                            seenCount = wordRepo.getSeenIds().size,
+                                            history = history,
+                                            adSettings = settings.ads,
+                                            onOpenModeSelect = { tab = NavTab.MODE_SELECT },
+                                            onOpenPantomime = { tab = NavTab.PANTOMIME },
+                                            onOpenDowr = { tab = NavTab.DOWR },
+                                            onOpenWords = { tab = NavTab.WORDS },
+                                            onOpenSettings = { tab = NavTab.SETTINGS }
+                                        )
+                                        NavTab.MODE_SELECT -> ModeSelectScreen(
+                                            onSelectDowr = { tab = NavTab.DOWR },
+                                            onSelectPantomime = { tab = NavTab.PANTOMIME },
+                                            onBack = { tab = NavTab.HOME },
+                                            onOpenSettings = { tab = NavTab.SETTINGS }
+                                        )
+                                        NavTab.PANTOMIME -> PantomimeSetupScreen(
+                                            categoryCounts = counts,
+                                            settings = settings,
+                                            onStartGame = { cfg, teams -> activeMatch = cfg to teams },
+                                            onBack = { tab = NavTab.MODE_SELECT }
+                                        )
+                                        NavTab.DOWR -> DowrSetupScreen(
+                                            wordRepo = wordRepo,
+                                            settings = settings,
+                                            onStartGame = { cfg, teams -> activeMatch = cfg to teams },
+                                            onBack = { tab = NavTab.MODE_SELECT }
+                                        )
+                                        NavTab.SCORES -> ScoresScreen(
+                                            history = history,
+                                            onStartNewGame = { tab = NavTab.MODE_SELECT },
+                                            onClearHistory = {
+                                                storage.clearHistory()
+                                                history = emptyList()
+                                            }
+                                        )
+                                        NavTab.WORDS -> WordBankScreen(wordRepo = wordRepo)
+                                        NavTab.SETTINGS -> SettingsScreen(
+                                            settings = settings,
+                                            onUpdate = { next ->
+                                                settings = next
+                                                storage.saveSettings(next)
+                                            },
+                                            onClearHistory = {
+                                                storage.clearHistory()
+                                                history = emptyList()
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                    }
                 }
             }
         }
+    }
+}
+
+/**
+ * Faceted crystal top header bar matching reference image_2ca7dfb0.png:
+ * Ruby X | Gold-beveled Title Plate w/ Crown | Circular Sapphire Sound & Settings
+ */
+@Composable
+private fun CrystalTopHeaderBar(
+    title: String,
+    showClose: Boolean,
+    soundOn: Boolean,
+    onClose: () -> Unit,
+    onToggleSound: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color(0xFF562EA0), Color(0xFF200C49))))
+            .border(width = 1.dp, color = Color(0xAA4C228F))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        if (showClose) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFFF43F5E), Color(0xFF881337))))
+                    .border(2.dp, Color(0xFFFDE68A), RoundedCornerShape(11.dp))
+                    .clickable(onClick = onClose),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Close, contentDescription = "بستن", tint = Color.White, modifier = Modifier.size(20.dp))
+            }
+        } else {
+            Image(
+                painter = painterResource(id = R.drawable.app_launcher_logo),
+                contentDescription = "پانتوم دور",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .border(2.dp, Color(0xFFFDE68A), RoundedCornerShape(10.dp))
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF4C228F), Color(0xFF261052))))
+                    .border(2.dp, GameColors.GoldBorder, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 16.dp, vertical = 5.dp)
+            ) {
+                Text(
+                    text = title,
+                    color = Color(0xFFFFF3B0),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (soundOn) Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF133EA3)))
+                        else Brush.verticalGradient(listOf(Color(0xFF432387), Color(0xFF241052)))
+                    )
+                    .border(1.8.dp, Color(0xFFFDE68A), CircleShape)
+                    .clickable(onClick = onToggleSound),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (soundOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                    contentDescription = "صدا",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF133EA3))))
+                    .border(1.8.dp, Color(0xFFFDE68A), CircleShape)
+                    .clickable(onClick = onOpenSettings),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Settings,
+                    contentDescription = "تنظیمات",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Faceted Winged Bottom Action Bar matching image_2ca7dfb0.png:
+ * خانه | امتیازات | [Elevated Gold Play] | تیم‌ها | تنظیمات
+ */
+@Composable
+private fun CrystalBottomActionBar(
+    currentTab: NavTab,
+    onSelect: (NavTab) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color(0xFF432083), Color(0xFF160736))))
+            .border(width = 2.dp, color = GameColors.GoldBorder)
+            .navigationBarsPadding()
+            .height(66.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 6.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BottomGemItem(Icons.Rounded.Home, "خانه", currentTab == NavTab.HOME) { onSelect(NavTab.HOME) }
+            BottomGemItem(Icons.Rounded.EmojiEvents, "امتیازات", currentTab == NavTab.SCORES) { onSelect(NavTab.SCORES) }
+
+            // Elevated Center Gold Crystal Start Button
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .offset(y = (-10).dp)
+                    .clickable { onSelect(NavTab.MODE_SELECT) }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFFFFE866), Color(0xFFC97704))))
+                        .border(2.5.dp, Color(0xFFFFF7B2), RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = "شروع بازی",
+                        tint = GameColors.GoldInk,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                Text(
+                    text = "شروع بازی",
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = GameColors.GoldBright
+                )
+            }
+
+            BottomGemItem(Icons.Rounded.Group, "تیم‌ها", currentTab == NavTab.DOWR) { onSelect(NavTab.DOWR) }
+            BottomGemItem(Icons.Rounded.Settings, "تنظیمات", currentTab == NavTab.SETTINGS) { onSelect(NavTab.SETTINGS) }
+        }
+    }
+}
+
+@Composable
+private fun BottomGemItem(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 34.dp, height = 28.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(
+                    if (selected) Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF133EA3)))
+                    else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+                )
+                .border(
+                    width = if (selected) 1.5.dp else 0.dp,
+                    color = if (selected) Color(0xFFFDE68A) else Color.Transparent,
+                    shape = RoundedCornerShape(9.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = if (selected) Color.White else Color(0xFFC4B5FD),
+                modifier = Modifier.size(19.dp)
+            )
+        }
+        Text(
+            text = label,
+            fontSize = 9.5.sp,
+            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+            color = if (selected) GameColors.GoldBright else Color(0xFFE9D5FF)
+        )
     }
 }

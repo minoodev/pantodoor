@@ -2,6 +2,7 @@ package ir.blpsoft.pantomdoor.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -199,6 +201,16 @@ fun PantomimeSetupScreen(
                     }
                 }
 
+                val teamFieldColors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedBorderColor = GameColors.GoldBorder,
+                    unfocusedBorderColor = Color(0x66C084FC),
+                    cursorColor = GameColors.GoldBright,
+                    focusedContainerColor = Color(0xFF1F0C47),
+                    unfocusedContainerColor = Color(0xFF1A093E)
+                )
+
                 teamsDraft.forEachIndexed { idx, draft ->
                     val tColor = Color(Categories.TEAM_COLORS[idx % Categories.TEAM_COLORS.size])
                     Column(
@@ -206,6 +218,7 @@ fun PantomimeSetupScreen(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
                             .background(Color(0xFF140836))
+                            .border(1.5.dp, tColor.copy(alpha = 0.72f), RoundedCornerShape(16.dp))
                             .padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -218,11 +231,13 @@ fun PantomimeSetupScreen(
                                     .size(16.dp)
                                     .clip(CircleShape)
                                     .background(tColor)
+                                    .border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape)
                             )
                             OutlinedTextField(
                                 value = draft.name,
                                 onValueChange = { teamsDraft[idx] = draft.copy(name = it) },
                                 singleLine = true,
+                                colors = teamFieldColors,
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp)
                             )
@@ -360,7 +375,7 @@ fun PantomimeSetupScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("انتخاب از ۳ کارت", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
+                    Text("انتخاب کارت و امتیاز (۲ / ۴ / ۶) هر نوبت", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 12.5.sp)
                     Switch(checked = threeCardChoice && !speedRound, enabled = !speedRound, onCheckedChange = { threeCardChoice = it })
                 }
 
@@ -447,7 +462,7 @@ fun PantomimeSetupScreen(
                             val active = cat.id in selectedCats
                             DsCategoryTile(
                                 cat = cat,
-                                count = categoryCounts[cat.id] ?: 0,
+                                count = 0,
                                 selected = active,
                                 onClick = {
                                     if (active) selectedCats.remove(cat.id) else selectedCats.add(cat.id)

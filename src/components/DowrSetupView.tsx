@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import {useMemo, useState} from 'react';
 import {CATEGORIES, DEFAULT_PLAYER_NAMES, TEAM_COLORS} from '../data/categories';
-import {formatFaNumber, getCategoryCountsByTier} from '../data/wordBank';
+import {formatFaNumber} from '../data/wordBank';
 import type {CategoryId, DowrSubMode, GameConfig, TableSkin, Team, WordLengthTier} from '../types';
 import {GlossyCategoryBadge} from './CategoryIcon';
 import {buildDowrTableSeats, DowrRoundTable, TABLE_SKIN_META} from './DowrRoundTable';
@@ -59,7 +59,6 @@ export function DowrSetupView({
   );
   const [errorMsg, setErrorMsg] = useState('');
 
-  const counts = useMemo(() => getCategoryCountsByTier(wordLengthTier), [wordLengthTier]);
   const activePlayers = players.slice(0, playerCount);
   const pairCount = playerCount / 2;
 
@@ -539,7 +538,6 @@ export function DowrSetupView({
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
           {CATEGORIES.map((cat) => {
             const active = selectedCategories.includes(cat.id);
-            const cnt = counts[cat.id] || 0;
             return (
               <button
                 key={cat.id}
@@ -547,25 +545,18 @@ export function DowrSetupView({
                 onClick={() => toggleCategory(cat.id)}
                 className={`relative flex flex-col items-center text-center gap-1.5 p-2.5 rounded-2xl border-2 cursor-pointer transition-all ${
                   active
-                    ? 'bg-gradient-to-b from-[#351B78]/95 to-[#1B0D45]/95 border-[#FFE047] shadow-[0_0_14px_rgba(255,224,71,0.3)]'
-                    : 'bg-[#160B3A]/75 border-purple-500/30 opacity-75'
+                    ? 'bg-gradient-to-b from-[#432387] to-[#1D0B44] border-[#FACC15] shadow-[0_0_16px_rgba(250,204,21,0.34)]'
+                    : 'bg-[#1D0B44]/80 border-[#A855F7]/30 opacity-70'
                 }`}
               >
                 {active && (
-                  <span className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-[#10C469] text-white flex items-center justify-center border border-white shadow">
+                  <span className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-[#10B981] text-white flex items-center justify-center border border-[#FDE68A] shadow">
                     <Check className="w-3 h-3" strokeWidth={3} />
                   </span>
                 )}
-                <GlossyCategoryBadge id={cat.id} size="md" active={active} />
-                <span className="text-[11px] font-extrabold text-white truncate w-full">
+                <GlossyCategoryBadge id={cat.id} size="lg" active={active} />
+                <span className="text-xs font-extrabold text-white truncate w-full drop-shadow">
                   {cat.shortTitle}
-                </span>
-                <span
-                  className={`text-[9.5px] font-bold tabular-nums ${
-                    cnt === 0 ? 'text-rose-300' : active ? 'text-[#FFE899]' : 'text-purple-300/70'
-                  }`}
-                >
-                  {formatFaNumber(cnt)} کلمه
                 </span>
               </button>
             );

@@ -19,6 +19,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,15 +38,10 @@ import ir.blpsoft.pantomdoor.core.BannerAdSlot
 import ir.blpsoft.pantomdoor.core.NotificationHelper
 import ir.blpsoft.pantomdoor.data.AdNetworkId
 import ir.blpsoft.pantomdoor.data.AppSettings
-import ir.blpsoft.pantomdoor.ui.components.ChunkyGameButton
-import ir.blpsoft.pantomdoor.ui.components.GameCard
-import ir.blpsoft.pantomdoor.ui.theme.CobaltLip
-import ir.blpsoft.pantomdoor.ui.theme.CobaltPrimary
-import ir.blpsoft.pantomdoor.ui.theme.CrimsonFoul
-import ir.blpsoft.pantomdoor.ui.theme.CrimsonLip
-import ir.blpsoft.pantomdoor.ui.theme.SunnyInk
-import ir.blpsoft.pantomdoor.ui.theme.SunnyLip
-import ir.blpsoft.pantomdoor.ui.theme.SunnyYellow
+import ir.blpsoft.pantomdoor.designsystem.buttons.DsGameButton
+import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
+import ir.blpsoft.pantomdoor.designsystem.components.DsStageCard
+import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -69,6 +65,18 @@ fun SettingsScreen(
     val activeNet = runCatching { AdNetworkId.valueOf(settings.ads.activeNetwork) }
         .getOrDefault(AdNetworkId.TAPSELL)
 
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = Color.White,
+        unfocusedTextColor = Color.White,
+        focusedLabelColor = GameColors.GoldBright,
+        unfocusedLabelColor = Color(0xFFD6C8FF),
+        focusedBorderColor = GameColors.GoldBorder,
+        unfocusedBorderColor = Color(0x66C084FC),
+        cursorColor = GameColors.GoldBright,
+        focusedContainerColor = Color(0xFF1F0C47),
+        unfocusedContainerColor = Color(0xFF1A093E)
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -76,30 +84,40 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        GameCard(
-            backgroundColor = Color(0xFF4C1D95),
-            borderColor = Color(0xFFC084FC),
-            lipColor = Color(0xFF210847)
+        DsStageCard(
+            topColor = Color(0xEE5B21B6),
+            bottomColor = Color(0xF2240A4E),
+            borderColor = GameColors.GoldBorder,
+            lipColor = Color(0xFF14052B)
         ) {
-            Text("پکیج: ir.blpsoft.pantomdoor", style = MaterialTheme.typography.labelSmall, color = SunnyYellow, fontWeight = FontWeight.Bold)
-            Text("تنظیمات و انتشار", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+            Text(
+                "پکیج: ir.blpsoft.pantomdoor",
+                style = MaterialTheme.typography.labelSmall,
+                color = GameColors.GoldBright,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "تنظیمات و انتشار",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.White
+            )
         }
 
         // Audio & Behavior
-        GameCard(borderColor = Color(0xFF9F7AEA), lipColor = Color(0xFF10062B)) {
-            Text("صدا و رفتار بازی", fontWeight = FontWeight.ExtraBold, color = SunnyYellow)
+        DsStageCard(borderColor = GameColors.NeonPurple) {
+            Text("صدا و رفتار بازی", fontWeight = FontWeight.ExtraBold, color = GameColors.GoldBright)
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text("افکت صوتی و آهنگ هیجانی", color = Color.White)
+                Text("افکت صوتی و آهنگ هیجانی", color = Color.White, fontWeight = FontWeight.SemiBold)
                 Switch(checked = settings.soundEnabled, onCheckedChange = { onUpdate(settings.copy(soundEnabled = it)) })
             }
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text("لرزش لمسی", color = Color.White)
+                Text("لرزش لمسی", color = Color.White, fontWeight = FontWeight.SemiBold)
                 Switch(checked = settings.vibrateEnabled, onCheckedChange = { onUpdate(settings.copy(vibrateEnabled = it)) })
             }
-            ChunkyGameButton(
+            DsGameButton(
                 onClick = onClearHistory,
-                containerColor = CrimsonFoul,
-                lipColor = CrimsonLip,
+                variant = GameButtonVariant.DANGER,
                 modifier = Modifier.fillMaxWidth(),
                 height = 46.dp
             ) {
@@ -108,15 +126,15 @@ fun SettingsScreen(
         }
 
         // Notifications
-        GameCard(borderColor = SunnyYellow, lipColor = Color(0xFF140730)) {
-            Text("نوتیفیکیشن فعال (WorkManager)", fontWeight = FontWeight.ExtraBold, color = SunnyYellow)
+        DsStageCard(borderColor = GameColors.GoldBorder, lipColor = Color(0xFF140730)) {
+            Text("نوتیفیکیشن فعال (WorkManager)", fontWeight = FontWeight.ExtraBold, color = GameColors.GoldBright)
             Text(
                 if (hasNotifPerm) "مجوز اعلان روی گوشی فعال است." else "برای دریافت کلمه روزانه و یادآور دورهمی مجوز دهید.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFE9D5FF)
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChunkyGameButton(
+                DsGameButton(
                     onClick = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPerm) {
                             permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -125,15 +143,13 @@ fun SettingsScreen(
                             onUpdate(settings.copy(notifications = settings.notifications.copy(enabled = true)))
                         }
                     },
-                    containerColor = SunnyYellow,
-                    lipColor = SunnyLip,
-                    contentColor = SunnyInk,
+                    variant = GameButtonVariant.PRIMARY_GOLD,
                     modifier = Modifier.weight(1f),
                     height = 46.dp
                 ) {
                     Text("فعال‌سازی", fontWeight = FontWeight.ExtraBold)
                 }
-                ChunkyGameButton(
+                DsGameButton(
                     onClick = {
                         NotificationHelper.showNotification(
                             context,
@@ -142,8 +158,7 @@ fun SettingsScreen(
                             3001
                         )
                     },
-                    containerColor = CobaltPrimary,
-                    lipColor = CobaltLip,
+                    variant = GameButtonVariant.SECONDARY_BLUE,
                     modifier = Modifier.weight(1f),
                     height = 46.dp
                 ) {
@@ -153,13 +168,14 @@ fun SettingsScreen(
         }
 
         // Banner Ads Config
-        GameCard(
-            backgroundColor = Color(0xFF172C7A),
-            borderColor = Color(0xFF5BC0FF),
-            lipColor = Color(0xFF0B194D)
+        DsStageCard(
+            topColor = Color(0xEE1D4ED8),
+            bottomColor = Color(0xF20D1F5A),
+            borderColor = GameColors.ElectricBlue,
+            lipColor = Color(0xFF071338)
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text("تبلیغات بنری رایگان", fontWeight = FontWeight.ExtraBold, color = SunnyYellow)
+                Text("تبلیغات بنری رایگان", fontWeight = FontWeight.ExtraBold, color = GameColors.GoldBright)
                 Switch(
                     checked = settings.ads.bannersEnabled,
                     onCheckedChange = { onUpdate(settings.copy(ads = settings.ads.copy(bannersEnabled = it))) }
@@ -171,10 +187,11 @@ fun SettingsScreen(
                         selected = activeNet == net,
                         onClick = { onUpdate(settings.copy(ads = settings.ads.copy(activeNetwork = net.name))) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = SunnyYellow,
-                            selectedLabelColor = SunnyInk
+                            selectedContainerColor = GameColors.GoldBright,
+                            selectedLabelColor = GameColors.GoldInk,
+                            labelColor = Color.White
                         ),
-                        label = { Text(net.titleFa) }
+                        label = { Text(net.titleFa, fontWeight = FontWeight.Bold) }
                     )
                 }
             }
@@ -186,6 +203,7 @@ fun SettingsScreen(
                 },
                 label = { Text("App ID (${activeNet.titleFa})") },
                 singleLine = true,
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             )
@@ -197,6 +215,7 @@ fun SettingsScreen(
                 },
                 label = { Text("Banner Unit / Zone ID") },
                 singleLine = true,
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             )

@@ -20,26 +20,21 @@
   body {
     overscroll-behavior-y: contain;
     min-height: 100dvh;
-    background-color: #0B0618;
+    background-color: #3C1D7D;
     background-image:
-      /* Twinkling theatrical stage stars */
-      radial-gradient(2px 2px at 14% 18%, rgba(255, 244, 180, 0.85), transparent 60%),
-      radial-gradient(2px 2px at 28% 8%, rgba(180, 92, 255, 0.8), transparent 60%),
-      radial-gradient(2.5px 2.5px at 76% 14%, rgba(34, 211, 238, 0.85), transparent 60%),
-      radial-gradient(2px 2px at 88% 24%, rgba(255, 181, 46, 0.78), transparent 60%),
-      radial-gradient(1.5px 1.5px at 52% 11%, rgba(255, 255, 255, 0.7), transparent 60%),
-      radial-gradient(2px 2px at 8% 62%, rgba(244, 114, 182, 0.55), transparent 60%),
-      radial-gradient(2px 2px at 93% 68%, rgba(139, 53, 255, 0.65), transparent 60%),
-      /* Sweeping theatrical spotlight cones */
-      conic-gradient(from 152deg at 12% -6%, transparent 0deg, rgba(180, 92, 255, 0.22) 14deg, transparent 28deg),
-      conic-gradient(from 180deg at 88% -6%, transparent 0deg, rgba(34, 211, 238, 0.18) 14deg, transparent 28deg),
-      /* Ambient neon arena glows */
-      radial-gradient(ellipse 75% 42% at 50% -8%, rgba(139, 53, 255, 0.52), transparent 68%),
-      radial-gradient(ellipse 48% 36% at 8% 24%, rgba(180, 92, 255, 0.26), transparent 65%),
-      radial-gradient(ellipse 48% 36% at 92% 24%, rgba(34, 211, 238, 0.20), transparent 65%),
-      radial-gradient(ellipse 70% 42% at 50% 106%, rgba(139, 53, 255, 0.38), transparent 65%),
-      /* Deep velvet stage gradient */
-      linear-gradient(180deg, #0B0618 0%, #140B28 46%, #201039 82%, #0B0618 100%);
+      /* Subtle crystalline corner radiance */
+      radial-gradient(ellipse 75% 42% at 50% 0%, rgba(168, 85, 247, 0.34), transparent 62%),
+      radial-gradient(ellipse 60% 42% at 15% 88%, rgba(56, 189, 248, 0.14), transparent 60%),
+      radial-gradient(ellipse 65% 45% at 88% 82%, rgba(236, 72, 153, 0.14), transparent 60%),
+      /* Crisp cosmic diagonal stripes matching reference sheets */
+      repeating-linear-gradient(
+        -45deg,
+        rgba(83, 35, 152, 0.52) 0px,
+        rgba(83, 35, 152, 0.52) 22px,
+        rgba(60, 29, 125, 0.52) 22px,
+        rgba(60, 29, 125, 0.52) 44px
+      ),
+      linear-gradient(180deg, #32166E 0%, #431E88 48%, #2E1364 100%);
     background-attachment: fixed;
     color: #FFFFFF;
   }
@@ -53,167 +48,296 @@
   }
 }
 
-/* Neon theatrical game-show stage panels (Design System Tokens) */
-.stage-panel {
-  background: linear-gradient(180deg, rgba(41, 20, 72, 0.94) 0%, rgba(20, 11, 40, 0.96) 100%);
-  border: 2px solid rgba(139, 53, 255, 0.58);
+/* ============================================================================
+ * 2.5D FACETED CRYSTAL & GEMSTONE DESIGN SYSTEM
+ * Matches reference sheets: cosmic purple #3C1D7D/#532398, gold chamfered
+ * bevels, jewel corner pins, saturated sapphire/emerald/ruby/amethyst facets.
+ * ============================================================================ */
+
+.crystal-chamfer {
+  clip-path: polygon(
+    14px 0%, calc(100% - 14px) 0%,
+    100% 14px, 100% calc(100% - 14px),
+    calc(100% - 14px) 100%, 14px 100%,
+    0% calc(100% - 14px), 0% 14px
+  );
+}
+
+.crystal-btn-clip {
+  clip-path: polygon(
+    12px 0%, calc(100% - 12px) 0%,
+    100% 50%,
+    calc(100% - 12px) 100%, 12px 100%,
+    0% 50%
+  );
+}
+
+.crystal-hex {
+  clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+}
+
+/* Outer faceted metallic gold frame wrapper */
+.gem-frame {
+  position: relative;
+  padding: 3px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #FFF2A6 0%, #EAB308 30%, #9A5B06 60%, #FACC15 100%);
   box-shadow:
-    0 12px 30px rgba(4, 1, 16, 0.62),
-    0 0 20px rgba(139, 53, 255, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  border-radius: 26px;
+    0 12px 30px rgba(10, 3, 28, 0.72),
+    0 0 22px rgba(250, 204, 21, 0.16);
+}
+
+.gem-frame-inner {
+  position: relative;
+  border-radius: 15px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, transparent 45%),
+    linear-gradient(180deg, #351870 0%, #241052 55%, #1A0A3E 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -3px 8px rgba(8, 2, 22, 0.65);
+}
+
+.gem-pin {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: linear-gradient(135deg, #E0F2FE 0%, #38BDF8 45%, #1D4ED8 100%);
+  border: 1.5px solid #FEF08A;
+  transform: rotate(45deg);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Faceted game-show panels (updated to crystal gemstone language) */
+.stage-panel {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, transparent 42%),
+    linear-gradient(180deg, #3B1C79 0%, #271058 55%, #1D0B44 100%);
+  border: 2.5px solid #D4A12E;
+  box-shadow:
+    0 10px 26px rgba(9, 2, 26, 0.68),
+    inset 0 2px 0 rgba(255, 244, 180, 0.35),
+    inset 0 -3px 0 rgba(10, 3, 28, 0.65);
+  border-radius: 18px;
 }
 
 .stage-panel-gold {
-  background: linear-gradient(180deg, rgba(58, 28, 92, 0.95) 0%, rgba(26, 12, 52, 0.97) 100%);
-  border: 2.5px solid #FFB52E;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, transparent 44%),
+    linear-gradient(180deg, #4B228F 0%, #2E1364 60%, #1F0B48 100%);
+  border: 3px solid #FACC15;
   box-shadow:
-    0 12px 32px rgba(4, 1, 16, 0.65),
-    0 0 26px rgba(255, 181, 46, 0.28),
-    inset 0 1px 0 rgba(255, 243, 176, 0.45);
-  border-radius: 26px;
+    0 12px 32px rgba(9, 2, 26, 0.74),
+    0 0 24px rgba(250, 204, 21, 0.25),
+    inset 0 2px 0 rgba(255, 249, 196, 0.55);
+  border-radius: 18px;
 }
 
 .stage-panel-blue {
-  background: linear-gradient(180deg, rgba(20, 56, 128, 0.95) 0%, rgba(14, 29, 78, 0.97) 100%);
-  border: 2px solid #22D3EE;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, transparent 46%),
+    linear-gradient(180deg, #1E5EC9 0%, #163C93 58%, #0F2764 100%);
+  border: 2.5px solid #7DD3FC;
   box-shadow:
-    0 10px 26px rgba(4, 1, 16, 0.58),
-    0 0 20px rgba(34, 211, 238, 0.25),
-    inset 0 2px 0 rgba(255, 255, 255, 0.26);
-  border-radius: 24px;
+    0 10px 24px rgba(9, 2, 26, 0.64),
+    inset 0 2px 0 rgba(224, 242, 254, 0.5),
+    inset 0 -3px 0 rgba(8, 22, 62, 0.75);
+  border-radius: 18px;
 }
 
 .stage-panel-violet {
-  background: linear-gradient(180deg, rgba(91, 33, 182, 0.95) 0%, rgba(41, 20, 72, 0.97) 100%);
-  border: 2px solid #B45CFF;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, transparent 46%),
+    linear-gradient(180deg, #7C22CE 0%, #521790 58%, #340C62 100%);
+  border: 2.5px solid #E9D5FF;
   box-shadow:
-    0 10px 26px rgba(4, 1, 16, 0.58),
-    0 0 22px rgba(180, 92, 255, 0.26),
-    inset 0 2px 0 rgba(255, 255, 255, 0.24);
-  border-radius: 24px;
+    0 10px 24px rgba(9, 2, 26, 0.64),
+    inset 0 2px 0 rgba(243, 232, 255, 0.42),
+    inset 0 -3px 0 rgba(26, 6, 50, 0.75);
+  border-radius: 18px;
 }
 
 .stage-panel-amber {
-  background: linear-gradient(180deg, #D97706 0%, #9A3412 100%);
-  border: 2.5px solid #FFB52E;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, transparent 46%),
+    linear-gradient(180deg, #1B6B5A 0%, #104940 58%, #0B2E29 100%);
+  border: 2.5px solid #6EE7B7;
   box-shadow:
-    0 10px 28px rgba(4, 1, 16, 0.58),
-    0 0 24px rgba(255, 181, 46, 0.34),
-    inset 0 2px 0 rgba(255, 255, 255, 0.35);
-  border-radius: 24px;
+    0 10px 24px rgba(9, 2, 26, 0.64),
+    inset 0 2px 0 rgba(209, 250, 229, 0.45),
+    inset 0 -3px 0 rgba(4, 30, 24, 0.75);
+  border-radius: 18px;
 }
 
 .stage-panel-pink {
-  background: linear-gradient(180deg, rgba(112, 26, 117, 0.94) 0%, rgba(56, 14, 77, 0.97) 100%);
-  border: 2px solid #F43F5E;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, transparent 46%),
+    linear-gradient(180deg, #9F1239 0%, #6D0B28 60%, #440519 100%);
+  border: 2.5px solid #FDA4AF;
   box-shadow:
-    0 10px 26px rgba(4, 1, 16, 0.6),
-    0 0 22px rgba(244, 63, 94, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  border-radius: 24px;
+    0 10px 26px rgba(9, 2, 26, 0.68),
+    inset 0 2px 0 rgba(255, 228, 230, 0.35),
+    inset 0 -3px 0 rgba(48, 3, 16, 0.75);
+  border-radius: 18px;
 }
 
-/* Tactile glossy 3D game-show buttons */
+/* ============================================================================
+ * FACETED CRYSTAL BUTTONS (High Contrast & Sharp Readability!)
+ * Zero unreadable white-on-yellow! Gold uses crisp deep #280F00 ink.
+ * ============================================================================ */
 .game-btn {
   position: relative;
-  transition: transform 100ms cubic-bezier(0.2, 0.9, 0.3, 1.25), filter 120ms ease, box-shadow 100ms ease;
+  overflow: hidden;
+  transition: transform 100ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 120ms ease, box-shadow 100ms ease;
+}
+.game-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 50% 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.04) 100%);
+  pointer-events: none;
 }
 .game-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.09);
 }
 .game-btn:active:not(:disabled) {
-  transform: translateY(4px) scale(0.985);
+  transform: translateY(3px) scale(0.985);
 }
 
+/* Gold Crystal Bar — crisp dark bronze ink (#240C00) for razor readability */
 .game-btn-gold,
 .game-btn-yellow,
 .game-btn-orange {
-  background: linear-gradient(180deg, #FFE047 0%, #FFB52E 55%, #EA6800 100%);
-  color: #361800;
-  border: 2px solid #FFF2A6;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, transparent 40%),
+    linear-gradient(180deg, #FFE866 0%, #F5B818 52%, #C97704 100%);
+  color: #240C00;
+  border: 2.5px solid #FFF7B2;
+  text-shadow: 0 1px 0 rgba(255, 250, 200, 0.55);
   box-shadow:
-    0 5px 0 #9E3E00,
-    0 10px 22px rgba(255, 181, 46, 0.38),
-    inset 0 2px 0 rgba(255, 255, 255, 0.65);
+    0 5px 0 #7C3C00,
+    0 8px 18px rgba(0, 0, 0, 0.5),
+    inset 0 2px 0 rgba(255, 255, 255, 0.72);
 }
 .game-btn-gold:active:not(:disabled),
 .game-btn-yellow:active:not(:disabled),
 .game-btn-orange:active:not(:disabled) {
-  box-shadow: 0 1px 0 #9E3E00, 0 4px 10px rgba(255, 181, 46, 0.3);
+  box-shadow: 0 1px 0 #7C3C00, 0 3px 8px rgba(0, 0, 0, 0.45);
 }
 
+/* Royal Sapphire Blue Crystal Bar */
 .game-btn-blue {
-  background: linear-gradient(180deg, #38E4FF 0%, #1D7BFF 60%, #1553C2 100%);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%),
+    linear-gradient(180deg, #38BDF8 0%, #1D68E6 52%, #133EA3 100%);
   color: #FFFFFF;
-  border: 2px solid #9BEBFF;
+  border: 2.5px solid #FDE68A;
+  text-shadow: 0 2px 2px rgba(5, 18, 56, 0.72);
   box-shadow:
-    0 5px 0 #0D3485,
-    0 10px 20px rgba(34, 211, 238, 0.32),
-    inset 0 2px 0 rgba(255, 255, 255, 0.45);
+    0 5px 0 #0B256B,
+    0 8px 18px rgba(0, 0, 0, 0.48),
+    inset 0 2px 0 rgba(224, 242, 254, 0.62);
 }
 .game-btn-blue:active:not(:disabled) {
-  box-shadow: 0 1px 0 #0D3485, 0 4px 8px rgba(34, 211, 238, 0.25);
+  box-shadow: 0 1px 0 #0B256B, 0 3px 8px rgba(0, 0, 0, 0.42);
 }
 
+/* Amethyst Violet Crystal Bar */
 .game-btn-violet {
-  background: linear-gradient(180deg, #C084FC 0%, #8B35FF 60%, #5B21B6 100%);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%),
+    linear-gradient(180deg, #A855F7 0%, #6D28D9 54%, #43138D 100%);
   color: #FFFFFF;
-  border: 2px solid #E9D5FF;
+  border: 2.5px solid #FDE68A;
+  text-shadow: 0 2px 2px rgba(24, 4, 56, 0.72);
   box-shadow:
-    0 5px 0 #3B0764,
-    0 10px 20px rgba(139, 53, 255, 0.38),
-    inset 0 2px 0 rgba(255, 255, 255, 0.38);
+    0 5px 0 #29075E,
+    0 8px 18px rgba(0, 0, 0, 0.48),
+    inset 0 2px 0 rgba(243, 232, 255, 0.55);
 }
 .game-btn-violet:active:not(:disabled) {
-  box-shadow: 0 1px 0 #3B0764, 0 4px 8px rgba(139, 53, 255, 0.28);
+  box-shadow: 0 1px 0 #29075E, 0 3px 8px rgba(0, 0, 0, 0.42);
 }
 
+/* Emerald Green Crystal Bar */
 .game-btn-green {
-  background: linear-gradient(180deg, #4ADE80 0%, #22C55E 58%, #15803D 100%);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, transparent 42%),
+    linear-gradient(180deg, #34D399 0%, #10B981 48%, #047857 100%);
   color: #FFFFFF;
-  border: 2px solid #BBF7D0;
+  border: 2.5px solid #FDE68A;
+  text-shadow: 0 2px 2px rgba(2, 44, 34, 0.78);
   box-shadow:
-    0 5px 0 #14532D,
-    0 10px 22px rgba(34, 197, 94, 0.4),
-    inset 0 2px 0 rgba(255, 255, 255, 0.48);
+    0 5px 0 #064E3B,
+    0 8px 18px rgba(0, 0, 0, 0.48),
+    inset 0 2px 0 rgba(209, 250, 229, 0.65);
 }
 .game-btn-green:active:not(:disabled) {
-  box-shadow: 0 1px 0 #14532D, 0 4px 8px rgba(34, 197, 94, 0.3);
+  box-shadow: 0 1px 0 #064E3B, 0 3px 8px rgba(0, 0, 0, 0.42);
 }
 
+/* Ruby Red Crystal Bar */
 .game-btn-red {
-  background: linear-gradient(180deg, #FB7185 0%, #F43F5E 60%, #BE123C 100%);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%),
+    linear-gradient(180deg, #F43F5E 0%, #C81E45 54%, #881337 100%);
   color: #FFFFFF;
-  border: 2px solid #FECDD3;
+  border: 2.5px solid #FDE68A;
+  text-shadow: 0 2px 2px rgba(56, 4, 20, 0.78);
   box-shadow:
-    0 5px 0 #6A0B26,
-    0 10px 20px rgba(244, 63, 94, 0.4),
-    inset 0 2px 0 rgba(255, 255, 255, 0.38);
+    0 5px 0 #55091F,
+    0 8px 18px rgba(0, 0, 0, 0.48),
+    inset 0 2px 0 rgba(255, 228, 230, 0.55);
 }
 .game-btn-red:active:not(:disabled) {
-  box-shadow: 0 1px 0 #6A0B26, 0 4px 8px rgba(244, 63, 94, 0.3);
+  box-shadow: 0 1px 0 #55091F, 0 3px 8px rgba(0, 0, 0, 0.42);
 }
 
+/* Deep Indigo Crystal Glass Button */
 .game-btn-slate,
 .game-btn-glass {
-  background: linear-gradient(180deg, rgba(67, 36, 133, 0.9) 0%, rgba(32, 16, 57, 0.95) 100%);
-  color: #F3EFFF;
-  border: 2px solid rgba(180, 92, 255, 0.46);
-  box-shadow: 0 4px 0 rgba(11, 6, 24, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, #432387 0%, #241052 100%);
+  color: #FFFFFF;
+  border: 2px solid #D4A12E;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 4px 0 #12062E, inset 0 1px 0 rgba(255, 244, 180, 0.35);
 }
 .game-btn-slate:active:not(:disabled),
 .game-btn-glass:active:not(:disabled) {
-  box-shadow: 0 1px 0 rgba(11, 6, 24, 0.92);
+  box-shadow: 0 1px 0 #12062E;
 }
 
 .game-card {
-  background: linear-gradient(180deg, rgba(41, 20, 72, 0.95) 0%, rgba(20, 11, 40, 0.97) 100%);
-  border: 2px solid rgba(139, 53, 255, 0.52);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, transparent 42%),
+    linear-gradient(180deg, #3B1C79 0%, #210E4B 100%);
+  border: 2.5px solid #D4A12E;
   box-shadow:
-    0 10px 28px rgba(4, 1, 16, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  border-radius: 26px;
+    0 10px 26px rgba(9, 2, 26, 0.62),
+    inset 0 1px 0 rgba(255, 244, 180, 0.28);
+  border-radius: 18px;
+}
+
+/* Faceted Header Ribbon Bar */
+.crystal-header-bar {
+  background:
+    linear-gradient(180deg, #562EA0 0%, #311569 65%, #200C49 100%);
+  border-bottom: 3px solid #EAB308;
+  box-shadow:
+    0 8px 24px rgba(10, 2, 30, 0.72),
+    inset 0 1px 0 rgba(255, 244, 180, 0.45);
+}
+
+/* Faceted Winged Bottom Action Bar */
+.crystal-bottom-bar {
+  background:
+    linear-gradient(180deg, #432083 0%, #261052 70%, #160736 100%);
+  border-top: 3px solid #EAB308;
+  box-shadow:
+    0 -10px 28px rgba(8, 2, 24, 0.78),
+    inset 0 2px 0 rgba(255, 244, 180, 0.42);
 }
 
 /* 4 Switchable Round Table Skins */
@@ -293,12 +417,12 @@
 
 @keyframes floatSlow {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-6px); }
+  50% { transform: translateY(-5px); }
 }
 
 @keyframes pulseDanger {
   0%, 100% { transform: scale(1); filter: brightness(1); }
-  50% { transform: scale(1.06); filter: brightness(1.22); }
+  50% { transform: scale(1.05); filter: brightness(1.18); }
 }
 
 @keyframes toastPop {

@@ -1,142 +1,140 @@
-import {ArrowLeft, ArrowRight, Check, Lightbulb, Theater, Users} from 'lucide-react';
+import {ArrowRight, HelpCircle, LogOut, Play, Settings} from 'lucide-react';
 import {useState} from 'react';
 import type {TabRoute} from '../types';
 
 interface ModeSelectViewProps {
   onSelectMode: (route: Extract<TabRoute, 'dowr' | 'pantomime'>) => void;
   onBack: () => void;
+  onOpenSettings?: () => void;
 }
 
-export function ModeSelectView({onSelectMode, onBack}: ModeSelectViewProps) {
-  const [selected, setSelected] = useState<'dowr' | 'pantomime'>('dowr');
+/**
+ * Exact left panel of reference image_2ca7dfb0.png:
+ * Faceted cosmic purple frame, side-by-side sapphire "بازی دور" card
+ * (with faceted round-table crest) & amethyst "بازی پانتومیم" card (masks crest).
+ */
+export function ModeSelectView({onSelectMode, onBack, onOpenSettings}: ModeSelectViewProps) {
+  const [showHelp, setShowHelp] = useState(false);
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-5 pb-28 md:pb-14 min-h-[calc(100dvh-130px)] flex flex-col justify-between gap-6">
-      <div className="space-y-6">
-        {/* Step Header */}
-        <section className="stage-panel-violet p-5 text-center space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/30 text-[11px] font-extrabold text-[#FFE899]">
-            <span>مرحله ۱ از ۳</span>
-            <span>·</span>
-            <span>انتخاب حالت بازی</span>
+    <div className="max-w-lg mx-auto px-4 pt-4 pb-28 space-y-4">
+      <div className="gem-frame">
+        <span className="gem-pin -top-1 -right-1" aria-hidden="true" />
+        <span className="gem-pin -top-1 -left-1" aria-hidden="true" />
+        <span className="gem-pin -bottom-1 -right-1" aria-hidden="true" />
+        <span className="gem-pin -bottom-1 -left-1" aria-hidden="true" />
+
+        <div className="gem-frame-inner p-4 sm:p-5 space-y-4">
+          {/* Ribbon Subtitle */}
+          <div className="flex justify-center">
+            <div className="crystal-btn-clip px-7 py-1.5 bg-gradient-to-b from-[#4C228F] to-[#261052] border-2 border-[#FACC15]">
+              <span className="font-display text-lg text-[#FFF3B0]">حالت بازی را انتخاب کنید</span>
+            </div>
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl text-white drop-shadow">
-            کدام بازی را شروع کنیم؟
-          </h1>
-          <p className="text-xs sm:text-sm font-semibold text-purple-100/90">
-            یکی از دو حالت را انتخاب کنید و سپس تنظیمات تیم‌ها را ادامه دهید.
-          </p>
-        </section>
 
-        {/* Two Equal-Height Glowing Mode Cards */}
-        <section className="grid sm:grid-cols-2 gap-4 items-stretch">
-          {/* DOWR Card */}
+          {/* Two side-by-side vertical faceted gemstone cards */}
+          <div className="grid grid-cols-2 gap-3 items-stretch">
+            {/* بازی دور (Royal Sapphire + Round Table Crest) */}
+            <button
+              type="button"
+              onClick={() => onSelectMode('dowr')}
+              className="stage-panel-blue p-3.5 sm:p-4 flex flex-col items-center justify-between gap-3 text-center cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98] relative"
+            >
+              <div className="w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center">
+                <img
+                  src="/assets/game/badge_dor_table.png"
+                  alt="بازی دور"
+                  className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)] select-none pointer-events-none"
+                  draggable={false}
+                />
+              </div>
+              <div className="space-y-1">
+                <h2 className="font-display text-2xl sm:text-3xl text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]">
+                  بازی دور
+                </h2>
+                <p className="text-[11px] font-bold text-sky-100 leading-snug">
+                  چالش حدس کلمه و سرعت عمل روی میز گرد
+                </p>
+              </div>
+              <span className="game-btn game-btn-gold w-full min-h-[42px] rounded-xl px-2 flex items-center justify-center gap-1 font-display text-base sm:text-lg">
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>شروع بازی دور</span>
+              </span>
+            </button>
+
+            {/* بازی پانتومیم (Amethyst Violet + Masks Crest) */}
+            <button
+              type="button"
+              onClick={() => onSelectMode('pantomime')}
+              className="stage-panel-violet p-3.5 sm:p-4 flex flex-col items-center justify-between gap-3 text-center cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98] relative"
+            >
+              <div className="w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center">
+                <img
+                  src="/assets/game/badge_pantomime_masks.png"
+                  alt="بازی پانتومیم"
+                  className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)] select-none pointer-events-none"
+                  draggable={false}
+                />
+              </div>
+              <div className="space-y-1">
+                <h2 className="font-display text-2xl sm:text-3xl text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]">
+                  بازی پانتومیم
+                </h2>
+                <p className="text-[11px] font-bold text-purple-100 leading-snug">
+                  مسابقه ایما و اشاره با انتخاب کارت
+                </p>
+              </div>
+              <span className="game-btn game-btn-green w-full min-h-[42px] rounded-xl px-2 flex items-center justify-center gap-1 font-display text-base sm:text-lg">
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>شروع پانتومیم</span>
+              </span>
+            </button>
+          </div>
+
+          {/* Bottom 3 crystal utility buttons matching reference */}
+          <div className="grid grid-cols-3 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={onBack}
+              className="game-btn game-btn-red min-h-[44px] rounded-xl px-2 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>خروج</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => (onOpenSettings ? onOpenSettings() : onBack())}
+              className="game-btn game-btn-blue min-h-[44px] rounded-xl px-2 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold cursor-pointer"
+            >
+              <Settings className="w-4 h-4" />
+              <span>تنظیمات</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowHelp((v) => !v)}
+              className="game-btn game-btn-violet min-h-[44px] rounded-xl px-2 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold cursor-pointer"
+            >
+              <HelpCircle className="w-4 h-4" />
+              <span>راهنما</span>
+            </button>
+          </div>
+
+          {showHelp && (
+            <div className="rounded-xl bg-[#1A0A3E] border-2 border-[#FACC15]/70 p-3.5 text-xs font-bold text-purple-100 leading-relaxed space-y-1.5 animate-card-pop">
+              <p>• <strong className="text-[#FFE866]">بازی دور:</strong> تیم‌های دونفره دور میز گرد سه‌بعدی با آهنگ هیجانی و امتیاز سرعتی.</p>
+              <p>• <strong className="text-[#6EE7B7]">پانتومیم:</strong> تیم‌های دلخواه با نمایش همه کارت‌های انتخابی و سه سطح ۲، ۴ و ۶ امتیازی.</p>
+            </div>
+          )}
+
           <button
             type="button"
-            onClick={() => setSelected('dowr')}
-            className={`relative rounded-[28px] p-6 text-right cursor-pointer transition-all flex flex-col justify-between gap-5 overflow-hidden ${
-              selected === 'dowr'
-                ? 'stage-panel-amber ring-4 ring-[#FFE047]/80 shadow-[0_0_28px_rgba(255,224,71,0.45)] scale-[1.01]'
-                : 'stage-panel opacity-85 hover:opacity-100'
-            }`}
+            onClick={onBack}
+            className="game-btn game-btn-slate w-full min-h-[44px] rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold cursor-pointer"
           >
-            {selected === 'dowr' && (
-              <span className="absolute top-4 left-4 w-8 h-8 rounded-full bg-[#10C469] text-white flex items-center justify-center border-2 border-white shadow-lg">
-                <Check className="w-5 h-5" strokeWidth={3} />
-              </span>
-            )}
-
-            <div className="flex flex-col items-center text-center gap-3 pt-2">
-              <span
-                className="relative w-20 h-20 rounded-3xl flex items-center justify-center border-2 border-[#FFF3A8] shadow-[0_8px_22px_rgba(0,0,0,0.45)] overflow-hidden"
-                style={{
-                  background: 'radial-gradient(circle at 30% 25%, #FFE875 0%, #F59E0B 55%, #B45309 100%)',
-                }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-0 inset-x-1 h-[45%] rounded-b-full bg-gradient-to-b from-white/55 to-transparent"
-                />
-                <Lightbulb className="relative z-10 w-10 h-10 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]" />
-              </span>
-              <h2 className="font-display text-3xl text-white drop-shadow">بازی دُور</h2>
-              <p className="text-xs sm:text-sm font-bold text-amber-100/95 leading-relaxed">
-                میز گرد سه‌بعدی با تایمر یکسره و آهنگ هیجانی! توضیح بده تا یارت حدس بزند.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-black/25 border border-white/20 p-3 flex items-center justify-center gap-2 text-xs font-extrabold text-[#FFF7B2]">
-              <Users className="w-4 h-4 shrink-0" />
-              <span>۴، ۶، ۸ یا ۱۰ نفر (تیم‌های دونفره)</span>
-            </div>
+            <ArrowRight className="w-4 h-4" />
+            <span>بازگشت به صفحه اصلی</span>
           </button>
-
-          {/* PANTOMIME Card */}
-          <button
-            type="button"
-            onClick={() => setSelected('pantomime')}
-            className={`relative rounded-[28px] p-6 text-right cursor-pointer transition-all flex flex-col justify-between gap-5 overflow-hidden ${
-              selected === 'pantomime'
-                ? 'stage-panel-violet ring-4 ring-[#C084FC]/85 shadow-[0_0_28px_rgba(192,132,252,0.5)] scale-[1.01]'
-                : 'stage-panel opacity-85 hover:opacity-100'
-            }`}
-          >
-            {selected === 'pantomime' && (
-              <span className="absolute top-4 left-4 w-8 h-8 rounded-full bg-[#10C469] text-white flex items-center justify-center border-2 border-white shadow-lg">
-                <Check className="w-5 h-5" strokeWidth={3} />
-              </span>
-            )}
-
-            <div className="flex flex-col items-center text-center gap-3 pt-2">
-              <span
-                className="relative w-20 h-20 rounded-3xl flex items-center justify-center border-2 border-[#E9D5FF] shadow-[0_8px_22px_rgba(0,0,0,0.45)] overflow-hidden"
-                style={{
-                  background: 'radial-gradient(circle at 30% 25%, #D8B4FE 0%, #8B35FF 55%, #4C1D95 100%)',
-                }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-0 inset-x-1 h-[45%] rounded-b-full bg-gradient-to-b from-white/55 to-transparent"
-                />
-                <Theater className="relative z-10 w-10 h-10 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]" />
-              </span>
-              <h2 className="font-display text-3xl text-white drop-shadow">بازی پانتومیم</h2>
-              <p className="text-xs sm:text-sm font-bold text-purple-100/95 leading-relaxed">
-                ادابازی حرفه‌ای فقط با حرکت دست و صورت؛ خطا فقط امتیاز کم می‌کند و بازی ادامه دارد.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-black/25 border border-white/20 p-3 flex items-center justify-center gap-2 text-xs font-extrabold text-[#E9D5FF]">
-              <Users className="w-4 h-4 shrink-0" />
-              <span>۲ تا ۵ تیم دلخواه (۲-۲، ۵-۵ و بیشتر)</span>
-            </div>
-          </button>
-        </section>
-      </div>
-
-      {/* Bottom Reference Glossy Navigation Buttons */}
-      <div className="grid grid-cols-2 gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="game-btn game-btn-blue min-h-[56px] rounded-2xl px-3 flex items-center gap-2.5 cursor-pointer"
-        >
-          <span className="w-10 h-10 rounded-full bg-white/25 border border-white/60 flex items-center justify-center shrink-0">
-            <ArrowRight className="w-5 h-5" strokeWidth={2.8} />
-          </span>
-          <span className="font-display text-2xl flex-1 text-center pl-4">قبلی</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onSelectMode(selected)}
-          className="game-btn game-btn-green min-h-[56px] rounded-2xl px-3 flex items-center gap-2.5 cursor-pointer"
-        >
-          <span className="w-10 h-10 rounded-full bg-white/25 border border-white/60 flex items-center justify-center shrink-0">
-            <ArrowLeft className="w-5 h-5" strokeWidth={2.8} />
-          </span>
-          <span className="font-display text-2xl flex-1 text-center pl-4">تأیید</span>
-        </button>
+        </div>
       </div>
     </div>
   );

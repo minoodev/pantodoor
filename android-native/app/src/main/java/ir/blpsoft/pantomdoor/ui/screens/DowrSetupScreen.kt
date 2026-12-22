@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,7 +88,6 @@ fun DowrSetupScreen(
     }
     var errorMsg by remember { mutableStateOf("") }
 
-    val tierCounts = remember(wordLengthTier) { wordRepo.getCategoryCountsByTier(wordLengthTier) }
     val activePlayers = players.take(playerCount)
     val pairCount = playerCount / 2
 
@@ -195,7 +195,7 @@ fun DowrSetupScreen(
                         val active = playerCount == count
                         DsGameButton(
                             onClick = { playerCount = count },
-                            variant = if (active) GameButtonVariant.WARNING else GameButtonVariant.GLASS,
+                            variant = if (active) GameButtonVariant.PRIMARY_GOLD else GameButtonVariant.GLASS,
                             modifier = Modifier.weight(1f),
                             height = 46.dp,
                             lipHeight = 4.dp,
@@ -206,6 +206,16 @@ fun DowrSetupScreen(
                     }
                 }
 
+                val fieldColors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedBorderColor = GameColors.GoldBorder,
+                    unfocusedBorderColor = Color(0x66C084FC),
+                    cursorColor = GameColors.GoldBright,
+                    focusedContainerColor = Color(0xFF1F0C47),
+                    unfocusedContainerColor = Color(0xFF1A093E)
+                )
+
                 for (teamIdx in 0 until pairCount) {
                     val seatA = teamIdx
                     val seatB = teamIdx + pairCount
@@ -215,7 +225,7 @@ fun DowrSetupScreen(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
                             .background(Color(0xFF140836))
-                            .border(1.dp, teamColor.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                            .border(1.5.dp, teamColor.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
                             .padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -230,6 +240,7 @@ fun DowrSetupScreen(
                                 value = players[seatA],
                                 onValueChange = { players[seatA] = it },
                                 singleLine = true,
+                                colors = fieldColors,
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp)
                             )
@@ -237,6 +248,7 @@ fun DowrSetupScreen(
                                 value = players[seatB],
                                 onValueChange = { players[seatB] = it },
                                 singleLine = true,
+                                colors = fieldColors,
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp)
                             )
@@ -487,7 +499,7 @@ fun DowrSetupScreen(
                             val active = cat.id in selectedCats
                             DsCategoryTile(
                                 cat = cat,
-                                count = tierCounts[cat.id] ?: 0,
+                                count = 0,
                                 selected = active,
                                 onClick = {
                                     if (active) selectedCats.remove(cat.id) else selectedCats.add(cat.id)

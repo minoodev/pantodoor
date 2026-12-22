@@ -11,49 +11,50 @@ import androidx.compose.ui.unit.sp
 import ir.blpsoft.pantomdoor.R
 
 /**
- * Central Design System Tokens for «دور و پانتومیم».
- * Single source of truth for colors, Vazirmatn typography, team colors, spacing, and radii.
+ * 2.5D Faceted Crystal & Gemstone Design System Tokens for «دور و پانتومیم».
+ * Deep cosmic purple #3C1D7D -> #532398, faceted gold bevels, jewel accents.
  */
 object GameColors {
-    // Core stage palette
-    val Background = Color(0xFF0B0618)
-    val BackgroundSecondary = Color(0xFF140B28)
-    val Surface = Color(0xFF201039)
-    val Card = Color(0xFF291448)
-    val CardElevated = Color(0xFF33195C)
+    // Core cosmic purple & indigo palette
+    val Background = Color(0xFF3C1D7D)
+    val BackgroundSecondary = Color(0xFF532398)
+    val Surface = Color(0xFF28115B)
+    val Card = Color(0xFF351870)
+    val CardElevated = Color(0xFF45208A)
 
-    // Accents
-    val PrimaryPurple = Color(0xFF8B35FF)
-    val PrimaryPurpleDark = Color(0xFF4C1D95)
-    val NeonPurple = Color(0xFFB45CFF)
-    val ElectricBlue = Color(0xFF22D3EE)
-    val BlueFace = Color(0xFF1D7BFF)
-    val BlueLip = Color(0xFF0D3485)
-    val Gold = Color(0xFFFFB52E)
-    val GoldBright = Color(0xFFFFE047)
-    val GoldLip = Color(0xFF9E3E00)
-    val GoldInk = Color(0xFF361800)
-    val Success = Color(0xFF22C55E)
-    val SuccessLip = Color(0xFF14532D)
-    val Danger = Color(0xFFF43F5E)
-    val DangerLip = Color(0xFF6A0B26)
-    val Warning = Color(0xFFF97316)
-    val WarningLip = Color(0xFF9A3412)
+    // Faceted gemstone accents
+    val PrimaryPurple = Color(0xFF7C3AED)
+    val PrimaryPurpleDark = Color(0xFF43138D)
+    val NeonPurple = Color(0xFFC084FC)
+    val ElectricBlue = Color(0xFF38BDF8)
+    val BlueFace = Color(0xFF1D68E6)
+    val BlueLip = Color(0xFF0B256B)
+    val Gold = Color(0xFFF5B818)
+    val GoldBright = Color(0xFFFFE866)
+    val GoldBorder = Color(0xFFFACC15)
+    val GoldLip = Color(0xFF7C3C00)
+    val GoldInk = Color(0xFF240C00) // Deep bronze ink for razor readability on gold!
+    val Success = Color(0xFF10B981)
+    val SuccessLip = Color(0xFF064E3B)
+    val Danger = Color(0xFFC81E45)
+    val DangerLip = Color(0xFF55091F)
+    val Warning = Color(0xFF0284C7)
+    val WarningLip = Color(0xFF0C4A6E)
 
     // Text
     val TextMain = Color(0xFFFFFFFF)
-    val TextSecondary = Color(0xFFB9A9D4)
-    val TextMuted = Color(0xFF8A76AD)
+    val TextSecondary = Color(0xFFE9D5FF)
+    val TextMuted = Color(0xFFC4B5FD)
 
-    // 5 Official Team Colors (Blue, Purple, Gold, Pink, Green)
-    val TeamBlue = Color(0xFF2563EB)
-    val TeamPurple = Color(0xFF9333EA)
-    val TeamGold = Color(0xFFF59E0B)
-    val TeamPink = Color(0xFFEC4899)
-    val TeamGreen = Color(0xFF10B981)
+    // 5 Official Team Colors (Blue, Pink, Gold, Purple, Green)
+    val TeamBlue = Color(0xFF1D68E6)
+    val TeamPink = Color(0xFFDB2777)
+    val TeamGold = Color(0xFFD97706)
+    val TeamPurple = Color(0xFF7C3AED)
+    val TeamGreen = Color(0xFF059669)
 
     val OfficialTeamPalette = listOf(
-        TeamBlue, TeamPurple, TeamGold, TeamPink, TeamGreen
+        TeamBlue, TeamPink, TeamGold, TeamPurple, TeamGreen
     )
 }
 
@@ -69,14 +70,11 @@ object GameSpacing {
 object GameRadius {
     val Sm = 12.dp
     val Md = 16.dp
-    val Lg = 22.dp
-    val Xl = 28.dp
+    val Lg = 20.dp
+    val Xl = 26.dp
     val Pill = 999.dp
 }
 
-/**
- * Genuine bundled Persian Vazirmatn font family (no system fallback distortion).
- */
 val VazirmatnFontFamily = FontFamily(
     Font(R.font.vazirmatn_regular, FontWeight.Normal),
     Font(R.font.vazirmatn_regular, FontWeight.Medium),

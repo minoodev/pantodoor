@@ -52,62 +52,63 @@ private data class ButtonStyleSpec(
     val content: Color
 )
 
+/**
+ * High-contrast 2.5D faceted crystal button palette.
+ * Gold ALWAYS uses crisp deep bronze ink (#240C00) for razor readability.
+ * Blue/Purple/Success/Danger use crisp white ink.
+ */
 private fun styleFor(variant: GameButtonVariant): ButtonStyleSpec = when (variant) {
     GameButtonVariant.PRIMARY_GOLD -> ButtonStyleSpec(
-        faceTop = Color(0xFFFFE45C),
-        faceBottom = Color(0xFFEA7A00),
-        lip = Color(0xFF9E3E00),
-        border = Color(0xFFFFF4B8),
+        faceTop = Color(0xFFFFE866),
+        faceBottom = Color(0xFFC97704),
+        lip = Color(0xFF7C3C00),
+        border = Color(0xFFFFF7B2),
         content = GameColors.GoldInk
     )
     GameButtonVariant.SECONDARY_BLUE -> ButtonStyleSpec(
-        faceTop = Color(0xFF38E4FF),
-        faceBottom = Color(0xFF1553C2),
-        lip = Color(0xFF0D3485),
-        border = Color(0xFF9BEBFF),
+        faceTop = Color(0xFF38BDF8),
+        faceBottom = Color(0xFF133EA3),
+        lip = Color(0xFF0B256B),
+        border = Color(0xFFFDE68A),
         content = Color.White
     )
     GameButtonVariant.PURPLE -> ButtonStyleSpec(
-        faceTop = Color(0xFFC084FC),
-        faceBottom = Color(0xFF5B21B6),
-        lip = Color(0xFF3B0764),
-        border = Color(0xFFE9D5FF),
+        faceTop = Color(0xFFA855F7),
+        faceBottom = Color(0xFF43138D),
+        lip = Color(0xFF29075E),
+        border = Color(0xFFFDE68A),
         content = Color.White
     )
     GameButtonVariant.SUCCESS -> ButtonStyleSpec(
-        faceTop = Color(0xFF4ADE80),
-        faceBottom = Color(0xFF15803D),
-        lip = Color(0xFF14532D),
-        border = Color(0xFFBBF7D0),
+        faceTop = Color(0xFF34D399),
+        faceBottom = Color(0xFF047857),
+        lip = Color(0xFF064E3B),
+        border = Color(0xFFFDE68A),
         content = Color.White
     )
     GameButtonVariant.DANGER -> ButtonStyleSpec(
-        faceTop = Color(0xFFFB7185),
-        faceBottom = Color(0xFFBE123C),
-        lip = Color(0xFF6A0B26),
-        border = Color(0xFFFECDD3),
+        faceTop = Color(0xFFF43F5E),
+        faceBottom = Color(0xFF881337),
+        lip = Color(0xFF55091F),
+        border = Color(0xFFFDE68A),
         content = Color.White
     )
     GameButtonVariant.WARNING -> ButtonStyleSpec(
-        faceTop = Color(0xFFFDBA74),
-        faceBottom = Color(0xFFEA580C),
-        lip = Color(0xFF9A3412),
-        border = Color(0xFFFFEDD5),
-        content = Color(0xFF3A1200)
+        faceTop = Color(0xFF38BDF8),
+        faceBottom = Color(0xFF0369A1),
+        lip = Color(0xFF0C4A6E),
+        border = Color(0xFFBAE6FD),
+        content = Color.White
     )
     GameButtonVariant.GLASS -> ButtonStyleSpec(
-        faceTop = Color(0xFF3F237C),
-        faceBottom = Color(0xFF201039),
-        lip = Color(0xFF0B0618),
-        border = Color(0x99B45CFF),
-        content = Color(0xFFF5EEFF)
+        faceTop = Color(0xFF432387),
+        faceBottom = Color(0xFF241052),
+        lip = Color(0xFF12062E),
+        border = Color(0xFFD4A12E),
+        content = Color.White
     )
 }
 
-/**
- * Glossy 3D game-show button with Normal, Pressed, Disabled, and Loading states.
- * Guarantees minimum 48dp touch height.
- */
 @Composable
 fun DsGameButton(
     onClick: () -> Unit,
@@ -115,10 +116,10 @@ fun DsGameButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     loading: Boolean = false,
-    cornerRadius: Dp = 18.dp,
-    height: Dp = 54.dp,
-    lipHeight: Dp = 5.dp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
+    cornerRadius: Dp = 16.dp,
+    height: Dp = 52.dp,
+    lipHeight: Dp = 4.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp),
     content: @Composable RowScope.() -> Unit
 ) {
     val spec = styleFor(variant)
@@ -150,7 +151,6 @@ fun DsGameButton(
                 onClick = onClick
             )
     ) {
-        // 3D solid lower lip
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -159,8 +159,7 @@ fun DsGameButton(
                 .clip(shape)
                 .background(spec.lip.copy(alpha = alpha))
         )
-        // Glossy gradient face with rim highlight
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height)
@@ -171,20 +170,36 @@ fun DsGameButton(
                         listOf(spec.faceTop.copy(alpha = alpha), spec.faceBottom.copy(alpha = alpha))
                     )
                 )
-                .border(1.8.dp, spec.border.copy(alpha = alpha), shape)
-                .padding(contentPadding),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
+                .border(2.dp, spec.border.copy(alpha = alpha), shape)
         ) {
-            CompositionLocalProvider(LocalContentColor provides spec.content) {
-                if (loading) {
-                    CircularProgressIndicator(
-                        color = spec.content,
-                        strokeWidth = 2.5.dp,
-                        modifier = Modifier.size(20.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(height * 0.42f)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.25f * alpha), Color.Transparent)
+                        )
                     )
-                } else {
-                    content()
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(height)
+                    .padding(contentPadding),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CompositionLocalProvider(LocalContentColor provides spec.content) {
+                    if (loading) {
+                        CircularProgressIndicator(
+                            color = spec.content,
+                            strokeWidth = 2.5.dp,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    } else {
+                        content()
+                    }
                 }
             }
         }

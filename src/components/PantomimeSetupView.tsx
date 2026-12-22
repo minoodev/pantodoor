@@ -11,9 +11,9 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import {useMemo, useState} from 'react';
+import {useState} from 'react';
 import {CATEGORIES, DEFAULT_TEAM_NAMES, DIFFICULTY_LABELS, TEAM_COLORS} from '../data/categories';
-import {formatFaNumber, getCategoryCounts} from '../data/wordBank';
+import {formatFaNumber} from '../data/wordBank';
 import type {CategoryId, Difficulty, GameConfig, Team} from '../types';
 import {GlossyCategoryBadge} from './CategoryIcon';
 
@@ -48,8 +48,6 @@ export function PantomimeSetupView({
   onStartGame,
   onBack,
 }: PantomimeSetupViewProps) {
-  const counts = useMemo(() => getCategoryCounts(), []);
-
   const [step, setStep] = useState<'teams' | 'config'>('teams');
   const [teams, setTeams] = useState<DraftTeam[]>([
     {id: 't1', name: DEFAULT_TEAM_NAMES[0], color: TEAM_COLORS[0], size: 2},
@@ -483,21 +481,18 @@ export function PantomimeSetupView({
                 onClick={() => toggleCategory(cat.id)}
                 className={`relative flex flex-col items-center text-center gap-1.5 p-2.5 rounded-2xl border-2 cursor-pointer transition-all ${
                   active
-                    ? 'bg-gradient-to-b from-[#351B78]/95 to-[#1B0D45]/95 border-[#C084FC] shadow-[0_0_12px_rgba(192,132,252,0.32)]'
-                    : 'bg-[#160B3A]/75 border-purple-500/30 opacity-75'
+                    ? 'bg-gradient-to-b from-[#432387] to-[#1D0B44] border-[#FACC15] shadow-[0_0_16px_rgba(250,204,21,0.34)]'
+                    : 'bg-[#1D0B44]/80 border-[#A855F7]/30 opacity-70'
                 }`}
               >
                 {active && (
-                  <span className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-[#10C469] text-white flex items-center justify-center border border-white shadow">
+                  <span className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-[#10B981] text-white flex items-center justify-center border border-[#FDE68A] shadow">
                     <Check className="w-3 h-3" strokeWidth={3} />
                   </span>
                 )}
-                <GlossyCategoryBadge id={cat.id} size="md" active={active} />
-                <span className="text-[11px] font-extrabold text-white truncate w-full">
+                <GlossyCategoryBadge id={cat.id} size="lg" active={active} />
+                <span className="text-xs font-extrabold text-white truncate w-full drop-shadow">
                   {cat.shortTitle}
-                </span>
-                <span className="text-[9.5px] font-bold text-purple-200/80 tabular-nums">
-                  {formatFaNumber(counts[cat.id] || 0)} کلمه
                 </span>
               </button>
             );

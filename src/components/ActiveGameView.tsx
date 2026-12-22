@@ -19,19 +19,27 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {CATEGORY_MAP, DIFFICULTY_LABELS, DIFFICULTY_POINTS} from '../data/categories';
 import {
   drawRandomWord,
-  drawThreeDifficultyCards,
   formatFaNumber,
   markWordSeen,
 } from '../data/wordBank';
-import type {AdConfig, GameConfig, GameHistoryRecord, RoundLog, Team, WordEntry} from '../types';
+import type {AdConfig, CategoryId, Difficulty, GameConfig, GameHistoryRecord, RoundLog, Team, WordEntry} from '../types';
 import {soundEngine, triggerHaptic} from '../utils/sound';
 import {AdBannerSlot} from './AdBannerSlot';
-import {CategoryIcon} from './CategoryIcon';
+import {CategoryIcon, GlossyCategoryBadge} from './CategoryIcon';
 import {CircularTimer} from './CircularTimer';
 import {buildDowrTableSeats, DowrRoundTable} from './DowrRoundTable';
 import {PlayerAvatar} from './PlayerAvatar';
+import {Star} from 'lucide-react';
 
-type Phase = 'TURN_READY' | 'CARD_CHOICE' | 'PLAYING' | 'PAUSED' | 'BOMB_ALERT' | 'TURN_SUMMARY' | 'GAME_OVER';
+type Phase = 'TURN_READY' | 'CARD_CHOICE' | 'WORD_PREVIEW' | 'PLAYING' | 'PAUSED' | 'BOMB_ALERT' | 'TURN_SUMMARY' | 'GAME_OVER';
+
+const RANK_BAR_CLASSES = [
+  'bg-gradient-to-l from-[#1D68E6] via-[#1D4ED8] to-[#0F2764] border-[#FACC15]',
+  'bg-gradient-to-l from-[#DB2777] via-[#BE185D] to-[#700B38] border-[#FBCFE8]',
+  'bg-gradient-to-l from-[#D97706] via-[#B45309] to-[#652B06] border-[#FDE68A]',
+  'bg-gradient-to-l from-[#7C3AED] via-[#5B21B6] to-[#340C62] border-[#DDD6FE]',
+  'bg-gradient-to-l from-[#059669] via-[#047857] to-[#042F2E] border-[#A7F3D0]',
+];
 
 interface ActiveGameViewProps {
   config: GameConfig;
@@ -80,11 +88,11 @@ export function ActiveGameView({
   const [soundOn, setSoundOn] = useState(config.soundEnabled);
   const [musicOn, setMusicOn] = useState(musicEnabledDefault);
 
-  const [choiceCards, setChoiceCards] = useState<WordEntry[]>([]);
+  const [selectedChoiceCategory, setSelectedChoiceCategory] = useState<CategoryId>('general');
+  const [selectedChoiceDifficulty, setSelectedChoiceDifficulty] = useState<Difficulty>(1);
   const [activeWord, setActiveWord] = useState<WordEntry | null>(null);
   const [remainingSec, setRemainingSec] = useState(config.turnDurationSec);
   const [wordElapsedSec, setWordElapsedSec] = useState(0);
-  const [skipsUsedInTurn, setSkipsUsedInTurn] = useState(0);
   const [turnLogs, setTurnLogs] = useState<RoundLog[]>([]);
   const [allLogs, setAllLogs] = useState<RoundLog[]>([]);
   const [shakeWord, setShakeWord] = useState(false);
@@ -263,18 +271,12 @@ export function ActiveGameView({
 
   const startTurn = () => {
     setTurnLogs([]);
-    setSkipsUsedInTurn(0);
     setRemainingSec(config.turnDurationSec);
     setWordElapsedSec(0);
     setBombVictim(null);
 
-    if (config.threeCardChoice && !config.speedRound && config.mode === 'pantomime') {
-      const cards = drawThreeDifficultyCards({
-        categories: config.selectedCategories,
-        avoidRepeats: config.avoidRepeats,
-        excludeIds: usedThisMatchRef.current,
-      });
-      setChoiceCards(cards);
+    // In Pantomime, ALWAYS show ALL selected category cards every turn with 2/4/6 pt choices!
+    if (config.mode === 'pantomime') {
       setPhase('CARD_CHOICE');
       return;
     }
@@ -285,10 +287,36 @@ export function ActiveGameView({
     setPhase('PLAYING');
   };
 
-  const selectChoiceCard = (card: WordEntry) => {
-    usedThisMatchRef.current.add(card.id);
-    if (config.avoidRepeats) markWordSeen(card.id);
-    setActiveWord(card);
+  const pickCategoryAndDifficulty = (category: CategoryId, difficulty: Difficulty) => {
+    const word = drawRandomWord({
+      categories: [category],
+      difficulties: [difficulty],
+      avoidRepeats: config.avoidRepeats,
+      excludeIds: usedThisMatchRef.current,
+    });
+    usedThisMatchRef.current.add(word.id);
+    if (config.avoidRepeats) markWordSeen(word.id);
+    setSelectedChoiceCategory(category);
+    setSelectedChoiceDifficulty(difficulty);
+    setActiveWord({...word, difficulty});
+    soundEngine.playClick();
+    setPhase('WORD_PREVIEW');
+  };
+
+  const swapPreviewWord = () => {
+    const word = drawRandomWord({
+      categories: [selectedChoiceCategory],
+      difficulties: [selectedChoiceDifficulty],
+      avoidRepeats: config.avoidRepeats,
+      excludeIds: usedThisMatchRef.current,
+    });
+    usedThisMatchRef.current.add(word.id);
+    if (config.avoidRepeats) markWordSeen(word.id);
+    setActiveWord({...word, difficulty: selectedChoiceDifficulty});
+    soundEngine.playSkip();
+  };
+
+  const confirmPreviewWordAndStart = () => {
     setRemainingSec(config.turnDurationSec);
     setWordElapsedSec(0);
     soundEngine.playStart();
@@ -409,7 +437,6 @@ export function ActiveGameView({
     // === DOWR PLUS & PANTOMIME ===
     if (result === 'skip') {
       if (isDowrPlus) {
-        // In Dowr Plus: "کلمه بعدی" always available and deducts -1 point!
         soundEngine.playSkip();
         showQuickBadge('کلمه بعدی · -۱ امتیاز', 'skip');
         const log: RoundLog = {
@@ -435,12 +462,6 @@ export function ActiveGameView({
         setActiveWord(drawNextWord());
         return;
       }
-      if (skipsUsedInTurn >= config.maxSkipsPerTurn) return;
-      soundEngine.playSkip();
-      setSkipsUsedInTurn((s) => s + 1);
-      showQuickBadge('تعویض کلمه', 'skip');
-      setWordElapsedSec(0);
-      setActiveWord(drawNextWord());
       return;
     }
 
@@ -563,59 +584,64 @@ export function ActiveGameView({
     setPhase('TURN_READY');
   };
 
-  const remainingSkips = Math.max(0, config.maxSkipsPerTurn - skipsUsedInTurn);
   const liveDowrSpeedPts = calcDowrSpeedPoints(wordElapsedSec, config.correctPoints ?? 10);
 
   return (
     <div className="min-h-[100dvh] flex flex-col text-white">
-      {/* Compact Game-Show Top HUD */}
-      <header className="sticky top-0 z-30 h-16 bg-[#170A3D]/95 backdrop-blur-md border-b-2 border-purple-500/45 px-3 sm:px-5 shadow-lg">
+      {/* Faceted Crystal Header matching reference image_2ca7dfb0.png */}
+      <header className="sticky top-0 z-30 h-16 crystal-header-bar px-3 sm:px-5">
         <div className="max-w-5xl mx-auto h-full flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => (phase === 'GAME_OVER' ? onExit() : setConfirmExit(true))}
-            className="game-btn game-btn-glass w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer shrink-0"
+            className="game-btn game-btn-red w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer shrink-0"
             aria-label="خروج"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" strokeWidth={3} />
           </button>
 
-          {/* Glowing Countdown Clock Pill matching screenshot #6 */}
-          {phase === 'PLAYING' || phase === 'PAUSED' ? (
-            <div
-              className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border-2 font-display text-2xl tabular-nums transition-all ${
-                isDanger
-                  ? 'bg-red-600 border-red-200 text-white animate-pulse-danger shadow-[0_0_24px_rgba(239,68,68,0.85)]'
-                  : isUrgent
-                  ? 'bg-orange-600 border-amber-200 text-white shadow-[0_0_18px_rgba(249,115,22,0.7)]'
-                  : 'bg-[#241059] border-[#FFE047] text-[#FFE047] shadow-[0_0_14px_rgba(255,224,71,0.35)]'
-              }`}
-            >
-              <Timer className="w-5 h-5" />
-              <span>{formatClockMMSS(remainingSec)}</span>
-            </div>
-          ) : (
-            <p className="font-display text-xl text-[#FFE047] truncate">
-              {isDowrTable ? 'میز دُور زنده' : isDowrPlus ? 'دُور پلاس' : 'صحنه پانتومیم'}
-            </p>
-          )}
+          {/* Center faceted clock / title plate with crown */}
+          <div className="flex flex-col items-center">
+            <Crown className="w-4 h-4 text-[#FFE866] fill-[#F5B818] -mb-1 drop-shadow" />
+            {phase === 'PLAYING' || phase === 'PAUSED' ? (
+              <div
+                className={`crystal-btn-clip inline-flex items-center gap-2 px-6 py-1 border-2 font-display text-2xl tabular-nums transition-all ${
+                  isDanger
+                    ? 'bg-red-700 border-red-200 text-white animate-pulse-danger'
+                    : isUrgent
+                    ? 'bg-amber-700 border-[#FFE866] text-white'
+                    : 'bg-gradient-to-b from-[#4C228F] to-[#261052] border-[#FACC15] text-[#FFF3B0]'
+                }`}
+              >
+                <Timer className="w-5 h-5" />
+                <span>{formatClockMMSS(remainingSec)}</span>
+              </div>
+            ) : (
+              <div className="crystal-btn-clip px-6 py-1 bg-gradient-to-b from-[#4C228F] to-[#261052] border-2 border-[#FACC15]">
+                <p className="font-display text-lg sm:text-xl text-[#FFF3B0] truncate whitespace-nowrap">
+                  {isDowrTable ? 'میز دُور زنده' : isDowrPlus ? 'دُور پلاس' : 'بازی پانتومیم'}
+                </p>
+              </div>
+            )}
+          </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setMusicOn((m) => !m)}
-              className={`game-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer ${
-                musicOn ? 'game-btn-blue' : 'game-btn-glass opacity-60'
+              className={`game-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
+                musicOn ? 'game-btn-blue' : 'game-btn-slate opacity-65'
               }`}
               aria-label="موسیقی پس‌زمینه"
-              title={musicOn ? 'قطع آهنگ هیجانی' : 'پخش آهنگ هیجانی'}
             >
               <Music className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setSoundOn((s) => !s)}
-              className="game-btn game-btn-glass w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
+              className={`game-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
+                soundOn ? 'game-btn-blue' : 'game-btn-slate opacity-65'
+              }`}
               aria-label="صدا"
             >
               {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
@@ -624,7 +650,7 @@ export function ActiveGameView({
               <button
                 type="button"
                 onClick={() => setPhase((p) => (p === 'PLAYING' ? 'PAUSED' : 'PLAYING'))}
-                className="game-btn game-btn-glass w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
+                className="game-btn game-btn-violet w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
                 aria-label="توقف"
               >
                 {phase === 'PAUSED' ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
@@ -721,9 +747,7 @@ export function ActiveGameView({
                 >
                   <Play className="w-7 h-7 fill-current" />
                   <span>
-                    {config.threeCardChoice && !config.speedRound && config.mode === 'pantomime'
-                      ? 'انتخاب از ۳ کارت'
-                      : 'شروع زمان!'}
+                    {config.mode === 'pantomime' ? 'انتخاب کارت بازی' : 'شروع زمان!'}
                   </span>
                 </button>
               </>
@@ -731,46 +755,121 @@ export function ActiveGameView({
           </div>
         )}
 
-        {/* === 3-CARD CHOICE (Pantomime) === */}
+        {/* === PANTOMIME: ALL SELECTED CATEGORY CARDS WITH 2 / 4 / 6 PT DIFFICULTY BUTTONS === */}
         {phase === 'CARD_CHOICE' && (
-          <div className="flex-1 flex flex-col justify-center gap-5 animate-card-pop">
-            <h2 className="font-display text-3xl sm:text-4xl text-center text-[#FFE047]">
-              یک کارت انتخاب کنید!
-            </h2>
-            <div className="grid sm:grid-cols-3 gap-4">
-              {choiceCards.map((card) => {
-                const cat = CATEGORY_MAP[card.category];
+          <div className="flex-1 flex flex-col gap-4 animate-card-pop pb-6">
+            <div className="text-center space-y-1">
+              <div className="inline-flex crystal-btn-clip px-6 py-1 bg-gradient-to-b from-[#4C228F] to-[#261052] border-2 border-[#FACC15]">
+                <span className="font-display text-lg text-[#FFF3B0]">
+                  نوبت {activeTeam.name} · کارت و امتیاز را انتخاب کنید
+                </span>
+              </div>
+              <p className="text-xs font-bold text-[#E9D5FF]">
+                هر دست همه کارت‌های انتخابی نمایش داده می‌شود (ساده ۲ · متوسط ۴ · سخت ۶ امتیاز)
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {config.selectedCategories.map((catId) => {
+                const cat = CATEGORY_MAP[catId];
                 return (
-                  <button
-                    key={card.id}
-                    type="button"
-                    onClick={() => selectChoiceCard(card)}
-                    className={`p-6 text-center flex flex-col items-center justify-between gap-4 min-h-[210px] cursor-pointer active:scale-[0.97] transition-transform ${
-                      card.difficulty === 1
-                        ? 'stage-panel-blue'
-                        : card.difficulty === 2
-                        ? 'stage-panel-violet'
-                        : 'stage-panel-amber'
-                    }`}
+                  <div
+                    key={catId}
+                    className="gem-frame"
                   >
-                    <span
-                      className="w-14 h-14 rounded-2xl flex items-center justify-center text-white border-2 border-white/60"
-                      style={{backgroundColor: cat.accent}}
-                    >
-                      <CategoryIcon id={card.category} className="w-7 h-7" />
-                    </span>
-                    <div>
-                      <p className="text-xs font-bold text-white/80">{cat.title}</p>
-                      <p className="font-display text-3xl text-white mt-1">
-                        {DIFFICULTY_LABELS[card.difficulty]}
-                      </p>
+                    <div className="gem-frame-inner p-3 flex flex-col items-center text-center gap-2.5 h-full justify-between">
+                      <GlossyCategoryBadge id={catId} size="lg" active />
+                      <h3 className="font-display text-lg text-white leading-tight truncate w-full">
+                        {cat.shortTitle}
+                      </h3>
+                      <div className="w-full space-y-1.5">
+                        <button
+                          type="button"
+                          onClick={() => pickCategoryAndDifficulty(catId, 1)}
+                          className="game-btn game-btn-green w-full min-h-[34px] rounded-xl text-xs font-extrabold flex items-center justify-between px-2.5 cursor-pointer"
+                        >
+                          <span>ساده</span>
+                          <span className="tabular-nums">۲ امتیاز</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => pickCategoryAndDifficulty(catId, 2)}
+                          className="game-btn game-btn-blue w-full min-h-[34px] rounded-xl text-xs font-extrabold flex items-center justify-between px-2.5 cursor-pointer"
+                        >
+                          <span>متوسط</span>
+                          <span className="tabular-nums">۴ امتیاز</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => pickCategoryAndDifficulty(catId, 3)}
+                          className="game-btn game-btn-red w-full min-h-[34px] rounded-xl text-xs font-extrabold flex items-center justify-between px-2.5 cursor-pointer"
+                        >
+                          <span>سخت</span>
+                          <span className="tabular-nums">۶ امتیاز</span>
+                        </button>
+                      </div>
                     </div>
-                    <span className="text-sm font-extrabold text-[#FFE047] tabular-nums">
-                      +{formatFaNumber(DIFFICULTY_POINTS[card.difficulty])} امتیاز
-                    </span>
-                  </button>
+                  </div>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {/* === PANTOMIME: WORD PREVIEW (Confirm to start OR get another word!) === */}
+        {phase === 'WORD_PREVIEW' && activeWord && (
+          <div className="flex-1 flex flex-col items-center justify-center gap-5 animate-card-pop">
+            <div className="w-full max-w-md gem-frame">
+              <span className="gem-pin -top-1 -right-1" aria-hidden="true" />
+              <span className="gem-pin -top-1 -left-1" aria-hidden="true" />
+              <span className="gem-pin -bottom-1 -right-1" aria-hidden="true" />
+              <span className="gem-pin -bottom-1 -left-1" aria-hidden="true" />
+
+              <div className="gem-frame-inner p-6 text-center space-y-5">
+                <div className="flex flex-col items-center gap-2">
+                  <GlossyCategoryBadge id={activeWord.category} size="xl" active />
+                  <p className="text-xs font-extrabold text-[#FFE866]">
+                    {CATEGORY_MAP[activeWord.category].title} · {DIFFICULTY_LABELS[activeWord.difficulty]} · +{formatFaNumber(DIFFICULTY_POINTS[activeWord.difficulty])} امتیاز
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-[#160834] border-2 border-[#FACC15]/80 py-6 px-4 shadow-inner">
+                  <h2 className="font-display text-4xl sm:text-5xl text-white drop-shadow leading-snug">
+                    {activeWord.text}
+                  </h2>
+                </div>
+
+                <p className="text-xs font-bold text-[#E9D5FF]">
+                  فقط اجراکننده ببیند! اگر کلمه مناسب است تأیید کنید، وگرنه کلمه جدید بگیرید.
+                </p>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={confirmPreviewWordAndStart}
+                    className="game-btn game-btn-green min-h-[56px] rounded-2xl px-2 flex items-center justify-center gap-1.5 font-display text-xl cursor-pointer"
+                  >
+                    <Check className="w-5 h-5" strokeWidth={3} />
+                    <span>تأیید و شروع</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={swapPreviewWord}
+                    className="game-btn game-btn-blue min-h-[56px] rounded-2xl px-2 flex items-center justify-center gap-1.5 font-display text-xl cursor-pointer"
+                  >
+                    <RotateCcw className="w-5 h-5" />
+                    <span>کلمه دیگه</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPhase('CARD_CHOICE')}
+                  className="game-btn game-btn-slate w-full min-h-[42px] rounded-xl text-xs font-extrabold cursor-pointer"
+                >
+                  بازگشت به انتخاب کارت‌ها
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -949,28 +1048,19 @@ export function ActiveGameView({
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => recordOutcome('correct')}
-                  className="game-btn game-btn-green min-h-[70px] rounded-2xl font-display text-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                  className="game-btn game-btn-green min-h-[72px] rounded-2xl font-display text-xl sm:text-2xl flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Check className="w-7 h-7" strokeWidth={3} />
-                  <span>صحیح!</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={remainingSkips <= 0}
-                  onClick={() => recordOutcome('skip')}
-                  className="game-btn game-btn-violet min-h-[70px] rounded-2xl font-display text-lg flex flex-col items-center justify-center gap-0.5 disabled:opacity-40 cursor-pointer"
-                >
-                  <SkipForward className="w-6 h-6" />
-                  <span>رد ({config.maxSkipsPerTurn >= 99 ? '∞' : formatFaNumber(remainingSkips)})</span>
+                  <span>درست گفت (+{formatFaNumber(DIFFICULTY_POINTS[activeWord.difficulty])})</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => recordOutcome('foul')}
-                  className="game-btn game-btn-red min-h-[70px] rounded-2xl font-display text-lg flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                  className="game-btn game-btn-red min-h-[72px] rounded-2xl font-display text-xl sm:text-2xl flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <AlertTriangle className="w-6 h-6" />
                   <span>خطا (-{formatFaNumber(config.foulPenalty)})</span>
@@ -1064,178 +1154,126 @@ export function ActiveGameView({
           </div>
         )}
 
-        {/* === GAME OVER: CLEAN TROPHY + PODIUM + ONLY LEADERBOARD + 2 BOTTOM BUTTONS === */}
+        {/* === GAME OVER: EXACT MATCH TO RIGHT PANEL OF image_2ca7dfb0.png === */}
         {phase === 'GAME_OVER' && (
-          <div className="flex-1 flex flex-col justify-between gap-4 animate-card-pop pb-2">
-            {/* Trophy + Winner Ribbon + Compact 1-2-3 Podium */}
-            <div className="relative overflow-hidden rounded-[30px] border-[3px] border-[#FFD447] shadow-[0_14px_40px_rgba(0,0,0,0.65)] bg-[#14082E]">
-              <div className="relative w-full aspect-[16/9] max-h-[210px] overflow-hidden">
-                <img
-                  src="/assets/game/victory_trophy_3d.jpg"
-                  alt="جام قهرمانی"
-                  className="w-full h-full object-cover select-none pointer-events-none"
-                  draggable={false}
-                />
-                <div
-                  className="absolute inset-0 bg-gradient-to-t from-[#12062B] via-[#12062B]/25 to-transparent"
-                  aria-hidden="true"
-                />
-              </div>
-              <div className="px-4 pb-5 -mt-8 relative z-10 text-center space-y-3">
-                <div>
-                  <span className="inline-block px-5 py-1.5 rounded-2xl bg-gradient-to-r from-[#2563EB] via-[#38BDF8] to-[#2563EB] border-2 border-white/85 font-display text-xl sm:text-2xl text-white shadow-lg">
-                    {rankedTeams[0]?.name} برنده شد!
-                  </span>
+          <div className="flex-1 flex flex-col justify-between gap-4 animate-card-pop pb-4 max-w-lg mx-auto w-full">
+            <div className="gem-frame">
+              <span className="gem-pin -top-1 -right-1" aria-hidden="true" />
+              <span className="gem-pin -top-1 -left-1" aria-hidden="true" />
+              <span className="gem-pin -bottom-1 -right-1" aria-hidden="true" />
+              <span className="gem-pin -bottom-1 -left-1" aria-hidden="true" />
+
+              <div className="gem-frame-inner p-4 space-y-4">
+                {/* Golden Winged Trophy + Blue Gold-Trimmed Winner Ribbon */}
+                <div className="flex flex-col items-center text-center">
+                  <div className="w-full max-w-[300px] aspect-[524/272] relative">
+                    <img
+                      src="/assets/game/trophy_winged_crest.png"
+                      alt="جام قهرمانی"
+                      className="w-full h-full object-contain drop-shadow-[0_8px_18px_rgba(250,204,21,0.35)] select-none pointer-events-none"
+                      draggable={false}
+                    />
+                  </div>
+                  <div className="crystal-btn-clip -mt-2 px-7 py-1.5 bg-gradient-to-b from-[#38BDF8] via-[#1D68E6] to-[#133EA3] border-2 border-[#FDE68A] shadow-[0_6px_18px_rgba(0,0,0,0.6)]">
+                    <span className="font-display text-2xl text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.75)]">
+                      {rankedTeams[0]?.name} برنده شد!
+                    </span>
+                  </div>
                 </div>
 
-                {/* Compact 1-2-3 Podium */}
-                {rankedTeams.length >= 2 && (
-                  <div className="flex items-end justify-center gap-2 pt-1 max-w-sm mx-auto">
-                    {/* 2nd Place */}
-                    <div className="flex-1 flex flex-col items-center gap-1">
-                      <PlayerAvatar
-                        index={rankedTeams[1].avatarIds?.[0] ?? 1}
-                        ringColor={rankedTeams[1].color}
-                        size={36}
-                      />
-                      <span className="text-[10px] font-extrabold text-sky-100 truncate max-w-[82px]">
-                        {rankedTeams[1].name}
-                      </span>
-                      <div className="w-full h-11 rounded-t-xl bg-gradient-to-b from-slate-300/80 to-slate-600/80 border border-white/50 flex flex-col items-center justify-center">
-                        <span className="font-display text-sm text-white leading-none">۲</span>
-                        <span className="text-[9.5px] font-extrabold text-slate-100 tabular-nums">
-                          {formatFaNumber(rankedTeams[1].score)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* 1st Place */}
-                    <div className="flex-1 flex flex-col items-center gap-1">
-                      <PlayerAvatar
-                        index={rankedTeams[0].avatarIds?.[0] ?? 0}
-                        ringColor="#FFE047"
-                        size={46}
-                        highlighted
-                        isLeader
-                        emotion="winner"
-                      />
-                      <span className="text-[11px] font-extrabold text-[#FFE047] truncate max-w-[92px]">
-                        {rankedTeams[0].name}
-                      </span>
-                      <div className="w-full h-16 rounded-t-xl bg-gradient-to-b from-[#FFE047] to-[#D97706] border-2 border-[#FFF7B2] flex flex-col items-center justify-center shadow-[0_0_16px_rgba(255,224,71,0.45)]">
-                        <span className="font-display text-lg text-[#361800] leading-none">۱</span>
-                        <span className="text-[11px] font-black text-[#361800] tabular-nums">
-                          {formatFaNumber(rankedTeams[0].score)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* 3rd Place (if exists) */}
-                    {rankedTeams[2] ? (
-                      <div className="flex-1 flex flex-col items-center gap-1">
-                        <PlayerAvatar
-                          index={rankedTeams[2].avatarIds?.[0] ?? 2}
-                          ringColor={rankedTeams[2].color}
-                          size={34}
-                        />
-                        <span className="text-[10px] font-extrabold text-amber-100 truncate max-w-[82px]">
-                          {rankedTeams[2].name}
-                        </span>
-                        <div className="w-full h-9 rounded-t-xl bg-gradient-to-b from-amber-600/85 to-amber-900/85 border border-amber-200/50 flex flex-col items-center justify-center">
-                          <span className="font-display text-sm text-white leading-none">۳</span>
-                          <span className="text-[9.5px] font-extrabold text-amber-100 tabular-nums">
-                            {formatFaNumber(rankedTeams[2].score)}
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex-1" />
-                    )}
+                {/* Pill Header: جدول نهایی تیم‌ها و نفرات */}
+                <div className="flex justify-center">
+                  <div className="crystal-btn-clip px-6 py-1 bg-[#1A0A3E] border-2 border-[#D4A12E]">
+                    <span className="text-xs font-extrabold text-[#FFF3B0] inline-flex items-center gap-1.5">
+                      <Trophy className="w-3.5 h-3.5 text-[#FFE866]" />
+                      <span>جدول نهایی تیم‌ها و نفرات</span>
+                    </span>
                   </div>
-                )}
-              </div>
-            </div>
+                </div>
 
-            {/* Clean Standalone Leaderboard Table (رتبه | تیم | امتیاز) */}
-            <div className="stage-panel overflow-hidden">
-              <div className="px-4 py-3 border-b border-purple-500/35 flex items-center justify-between text-sm font-extrabold text-[#FFE899] bg-[#24104F]/85">
-                <span className="inline-flex items-center gap-2">
-                  <Trophy className="w-5 h-5 text-[#FFE047]" />
-                  <span>جدول امتیازات</span>
-                </span>
-              </div>
-              <div className="grid grid-cols-12 px-4 py-2 text-[11px] font-extrabold text-purple-200 bg-[#160A36]/80 border-b border-purple-500/20">
-                <span className="col-span-2 text-center">رتبه</span>
-                <span className="col-span-7 text-right">تیم</span>
-                <span className="col-span-3 text-left">امتیاز</span>
-              </div>
-              <div className="divide-y divide-purple-500/25">
-                {rankedTeams.map((t, idx) => {
-                  const isWinner = idx === 0;
-                  return (
-                    <div
-                      key={t.id}
-                      className={`grid grid-cols-12 items-center px-4 py-3 ${
-                        isWinner ? 'bg-[#FFE047]/12' : ''
-                      }`}
-                    >
-                      <div className="col-span-2 flex justify-center">
-                        {isWinner ? (
-                          <Crown className="w-6 h-6 text-[#FFE047] fill-[#FFB703]" />
-                        ) : (
-                          <span className="font-display text-lg text-purple-200 tabular-nums">
-                            {formatFaNumber(idx + 1)}
-                          </span>
-                        )}
-                      </div>
-                      <div className="col-span-7 flex items-center gap-2.5 min-w-0">
-                        <PlayerAvatar
-                          index={t.avatarIds?.[0] ?? idx}
-                          ringColor={t.color}
-                          size={38}
-                          isLeader={isWinner}
-                        />
-                        <p className="font-extrabold text-white truncate text-sm">{t.name}</p>
-                      </div>
-                      <span
-                        className={`col-span-3 text-left font-display text-2xl tabular-nums ${
-                          t.score < 0 ? 'text-rose-300' : isWinner ? 'text-[#FFE047]' : 'text-white'
+                {/* Faceted Ranked Team Bars (matching reference right panel) */}
+                <div className="space-y-2.5">
+                  {rankedTeams.map((t, idx) => {
+                    const isWinner = idx === 0;
+                    return (
+                      <div
+                        key={t.id}
+                        className={`rounded-2xl border-2 px-3 py-2.5 flex items-center gap-3 shadow-lg ${
+                          RANK_BAR_CLASSES[idx % RANK_BAR_CLASSES.length]
                         }`}
                       >
-                        {formatFaNumber(t.score)}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                        {/* Rank Medal / Crown */}
+                        <div className="w-10 h-10 rounded-full bg-black/30 border-2 border-[#FDE68A]/80 flex items-center justify-center shrink-0">
+                          {isWinner ? (
+                            <Crown className="w-5 h-5 text-[#FFE866] fill-[#F5B818]" />
+                          ) : idx <= 2 ? (
+                            <Star
+                              className={`w-5 h-5 ${
+                                idx === 1
+                                  ? 'text-slate-100 fill-slate-300'
+                                  : 'text-amber-200 fill-amber-400'
+                              }`}
+                            />
+                          ) : (
+                            <span className="font-display text-xl text-white tabular-nums">
+                              {formatFaNumber(idx + 1)}
+                            </span>
+                          )}
+                        </div>
 
-            {/* Bottom 2 Glossy Icon Buttons ONLY: «ادامه بازی» & «صفحه اصلی» */}
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <button
-                type="button"
-                onClick={restartMatch}
-                className="game-btn game-btn-gold min-h-[58px] rounded-2xl px-3 flex items-center gap-2 cursor-pointer"
-              >
-                <span className="w-10 h-10 rounded-full bg-white/30 border-2 border-white/70 flex items-center justify-center shrink-0">
-                  <RotateCcw className="w-5 h-5" strokeWidth={2.6} />
-                </span>
-                <span className="font-display text-xl sm:text-2xl flex-1 text-center pl-2">
-                  ادامه بازی
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={onExit}
-                className="game-btn game-btn-blue min-h-[58px] rounded-2xl px-3 flex items-center gap-2 cursor-pointer"
-              >
-                <span className="w-10 h-10 rounded-full bg-white/25 border-2 border-white/60 flex items-center justify-center shrink-0">
-                  <Play className="w-5 h-5 rotate-180" strokeWidth={2.4} />
-                </span>
-                <span className="font-display text-xl sm:text-2xl flex-1 text-center pl-2">
-                  صفحه اصلی
-                </span>
-              </button>
+                        {/* Team name + members avatars */}
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <p className="font-extrabold text-sm text-white truncate drop-shadow">
+                            رتبه {formatFaNumber(idx + 1)} - {t.name}
+                          </p>
+                          <div className="flex items-center gap-1 overflow-hidden">
+                            {(t.members ?? []).slice(0, 4).map((mName, mIdx) => (
+                              <div key={`${t.id}_m_${mIdx}`} className="flex items-center gap-1 shrink-0">
+                                <PlayerAvatar
+                                  index={t.avatarIds?.[mIdx] ?? (idx * 2 + mIdx)}
+                                  ringColor={isWinner ? '#FACC15' : t.color}
+                                  size={22}
+                                />
+                                <span className="text-[9.5px] font-bold text-white/90 truncate max-w-[44px]">
+                                  {mName}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Score Badge */}
+                        <div className="text-left shrink-0 pl-1">
+                          <span className="block font-display text-2xl text-[#FFF3B0] tabular-nums leading-none drop-shadow">
+                            {formatFaNumber(t.score)}
+                          </span>
+                          <span className="block text-[9.5px] font-bold text-white/85">امتیاز</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Bottom 2 Faceted Crystal Buttons: «ادامه بازی» & «برگشت به منو» */}
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={restartMatch}
+                    className="game-btn game-btn-gold min-h-[54px] rounded-2xl px-3 flex items-center justify-center gap-2 font-display text-xl cursor-pointer"
+                  >
+                    <RotateCcw className="w-5 h-5" strokeWidth={2.6} />
+                    <span>ادامه بازی</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onExit}
+                    className="game-btn game-btn-blue min-h-[54px] rounded-2xl px-3 flex items-center justify-center gap-2 font-display text-xl cursor-pointer"
+                  >
+                    <Play className="w-4 h-4 rotate-180" strokeWidth={2.4} />
+                    <span>برگشت به منو</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}

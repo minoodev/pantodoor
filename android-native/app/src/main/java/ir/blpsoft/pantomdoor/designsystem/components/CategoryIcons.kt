@@ -1,5 +1,6 @@
 package ir.blpsoft.pantomdoor.designsystem.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,13 +50,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ir.blpsoft.pantomdoor.data.Categories
+import ir.blpsoft.pantomdoor.R
 import ir.blpsoft.pantomdoor.data.CategoryMeta
 import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
@@ -66,20 +69,21 @@ private data class DsBadgePalette(
     val lip: Color,
     val border: Color,
     val ink: Color,
-    val gloss: Color = Color.White.copy(alpha = 0.35f)
+    val gloss: Color = Color.White.copy(alpha = 0.28f)
 )
 
 private fun badgePaletteFor(variant: GameButtonVariant): DsBadgePalette = when (variant) {
-    GameButtonVariant.PRIMARY_GOLD -> DsBadgePalette(Color(0xFFFFE45C), Color(0xFFEA7A00), Color(0xFF9E3E00), Color(0xFFFFF4B8), GameColors.GoldInk)
-    GameButtonVariant.SECONDARY_BLUE -> DsBadgePalette(Color(0xFF38E4FF), Color(0xFF1553C2), Color(0xFF0D3485), Color(0xFF9BEBFF), Color.White)
-    GameButtonVariant.PURPLE -> DsBadgePalette(Color(0xFFC084FC), Color(0xFF5B21B6), Color(0xFF3B0764), Color(0xFFE9D5FF), Color.White)
-    GameButtonVariant.SUCCESS -> DsBadgePalette(Color(0xFF4ADE80), Color(0xFF15803D), Color(0xFF14532D), Color(0xFFBBF7D0), Color.White)
-    GameButtonVariant.DANGER -> DsBadgePalette(Color(0xFFFB7185), Color(0xFFBE123C), Color(0xFF6A0B26), Color(0xFFFECDD3), Color.White)
-    GameButtonVariant.WARNING -> DsBadgePalette(Color(0xFFFDBA74), Color(0xFFEA580C), Color(0xFF9A3412), Color(0xFFFFEDD5), Color(0xFF3A1200))
-    GameButtonVariant.GLASS -> DsBadgePalette(Color(0xFF3F237C), Color(0xFF201039), Color(0xFF0B0618), Color(0x99B45CFF), Color(0xFFF5EEFF), Color.White.copy(alpha = 0.16f))
+    GameButtonVariant.PRIMARY_GOLD -> DsBadgePalette(Color(0xFFFFE866), Color(0xFFC97704), Color(0xFF7C3C00), Color(0xFFFFF7B2), GameColors.GoldInk)
+    GameButtonVariant.SECONDARY_BLUE -> DsBadgePalette(Color(0xFF38BDF8), Color(0xFF133EA3), Color(0xFF0B256B), Color(0xFFFDE68A), Color.White)
+    GameButtonVariant.PURPLE -> DsBadgePalette(Color(0xFFA855F7), Color(0xFF43138D), Color(0xFF29075E), Color(0xFFFDE68A), Color.White)
+    GameButtonVariant.SUCCESS -> DsBadgePalette(Color(0xFF34D399), Color(0xFF047857), Color(0xFF064E3B), Color(0xFFFDE68A), Color.White)
+    GameButtonVariant.DANGER -> DsBadgePalette(Color(0xFFF43F5E), Color(0xFF881337), Color(0xFF55091F), Color(0xFFFDE68A), Color.White)
+    GameButtonVariant.WARNING -> DsBadgePalette(Color(0xFF38BDF8), Color(0xFF0369A1), Color(0xFF0C4A6E), Color(0xFFBAE6FD), Color.White)
+    GameButtonVariant.GLASS -> DsBadgePalette(Color(0xFF432387), Color(0xFF241052), Color(0xFF12062E), Color(0xFFD4A12E), Color.White, Color.White.copy(alpha = 0.14f))
 }
 
 data class CategoryVisual(
+    val drawableRes: Int,
     val icon: ImageVector,
     val from: Color,
     val mid: Color,
@@ -88,97 +92,75 @@ data class CategoryVisual(
 )
 
 fun categoryVisualFor(id: String): CategoryVisual = when (id) {
-    "general" -> CategoryVisual(Icons.Rounded.MenuBook, Color(0xFF60A5FA), Color(0xFF2563EB), Color(0xFF1E3A8A), Color(0xFFBFDBFE))
-    "objects" -> CategoryVisual(Icons.Rounded.Build, Color(0xFFFBBF24), Color(0xFFD97706), Color(0xFF78350F), Color(0xFFFDE68A))
-    "foods" -> CategoryVisual(Icons.Rounded.Restaurant, Color(0xFFFB7185), Color(0xFFE11D48), Color(0xFF881337), Color(0xFFFECDD3))
-    "animals" -> CategoryVisual(Icons.Rounded.Pets, Color(0xFFA3E635), Color(0xFF65A30D), Color(0xFF365314), Color(0xFFECFCCB))
-    "jobs" -> CategoryVisual(Icons.Rounded.Work, Color(0xFF38BDF8), Color(0xFF0284C7), Color(0xFF0C4A6E), Color(0xFFBAE6FD))
-    "places" -> CategoryVisual(Icons.Rounded.Place, Color(0xFFF472B6), Color(0xFFDB2777), Color(0xFF831843), Color(0xFFFBCFE8))
-    "movies" -> CategoryVisual(Icons.Rounded.Movie, Color(0xFFC084FC), Color(0xFF7C3AED), Color(0xFF3B0764), Color(0xFFE9D5FF))
-    "celebrities" -> CategoryVisual(Icons.Rounded.Person, Color(0xFFFDE047), Color(0xFFEA580C), Color(0xFF7C2D12), Color(0xFFFEF08A))
-    "sports" -> CategoryVisual(Icons.Rounded.SportsSoccer, Color(0xFF4ADE80), Color(0xFF16A34A), Color(0xFF14532D), Color(0xFFBBF7D0))
-    "proverbs" -> CategoryVisual(Icons.Rounded.FormatQuote, Color(0xFFFBBF24), Color(0xFFB45309), Color(0xFF451A03), Color(0xFFFDE68A))
-    "nature" -> CategoryVisual(Icons.Rounded.Eco, Color(0xFF34D399), Color(0xFF059669), Color(0xFF064E3B), Color(0xFFA7F3D0))
-    "tech" -> CategoryVisual(Icons.Rounded.Memory, Color(0xFF22D3EE), Color(0xFF0891B2), Color(0xFF164E63), Color(0xFFA5F3FC))
-    "verbs" -> CategoryVisual(Icons.Rounded.LocalFireDepartment, Color(0xFFFB923C), Color(0xFFEA580C), Color(0xFF7C2D12), Color(0xFFFED7AA))
-    "music" -> CategoryVisual(Icons.Rounded.MusicNote, Color(0xFFE879F9), Color(0xFFA21CAF), Color(0xFF4A044E), Color(0xFFF5D0FE))
-    "fashion" -> CategoryVisual(Icons.Rounded.Checkroom, Color(0xFFF472B6), Color(0xFFBE185D), Color(0xFF500724), Color(0xFFFBCFE8))
-    "vehicles" -> CategoryVisual(Icons.Rounded.DirectionsCar, Color(0xFF38BDF8), Color(0xFF1D4ED8), Color(0xFF172554), Color(0xFFBAE6FD))
-    "history" -> CategoryVisual(Icons.Rounded.AccountBalance, Color(0xFFFCD34D), Color(0xFFA16207), Color(0xFF422006), Color(0xFFFEF3C7))
-    "combo" -> CategoryVisual(Icons.Rounded.AutoAwesome, Color(0xFFFFE047), Color(0xFF9333EA), Color(0xFF3B0764), Color(0xFFFFF5B8))
-    else -> CategoryVisual(Icons.Rounded.MenuBook, Color(0xFF60A5FA), Color(0xFF2563EB), Color(0xFF1E3A8A), Color(0xFFBFDBFE))
+    "general" -> CategoryVisual(R.drawable.cat_general, Icons.Rounded.MenuBook, Color(0xFF60A5FA), Color(0xFF2563EB), Color(0xFF1E3A8A), Color(0xFFBFDBFE))
+    "objects" -> CategoryVisual(R.drawable.cat_objects, Icons.Rounded.Build, Color(0xFFFBBF24), Color(0xFFD97706), Color(0xFF78350F), Color(0xFFFDE68A))
+    "foods" -> CategoryVisual(R.drawable.cat_foods, Icons.Rounded.Restaurant, Color(0xFFFB7185), Color(0xFFE11D48), Color(0xFF881337), Color(0xFFFECDD3))
+    "animals" -> CategoryVisual(R.drawable.cat_animals, Icons.Rounded.Pets, Color(0xFF4ADE80), Color(0xFF16A34A), Color(0xFF14532D), Color(0xFFBBF7D0))
+    "jobs" -> CategoryVisual(R.drawable.cat_jobs, Icons.Rounded.Work, Color(0xFF38BDF8), Color(0xFF0284C7), Color(0xFF0C4A6E), Color(0xFFBAE6FD))
+    "places" -> CategoryVisual(R.drawable.cat_places, Icons.Rounded.Place, Color(0xFFC084FC), Color(0xFF7C3AED), Color(0xFF3B0764), Color(0xFFE9D5FF))
+    "movies" -> CategoryVisual(R.drawable.cat_movies, Icons.Rounded.Movie, Color(0xFFA855F7), Color(0xFF6D28D9), Color(0xFF2E1065), Color(0xFFE9D5FF))
+    "celebrities" -> CategoryVisual(R.drawable.cat_celebrities, Icons.Rounded.Person, Color(0xFFF43F5E), Color(0xFFBE123C), Color(0xFF4C0519), Color(0xFFFECDD3))
+    "sports" -> CategoryVisual(R.drawable.cat_sports, Icons.Rounded.SportsSoccer, Color(0xFF3B82F6), Color(0xFF1D4ED8), Color(0xFF172554), Color(0xFFBFDBFE))
+    "proverbs" -> CategoryVisual(R.drawable.cat_proverbs, Icons.Rounded.FormatQuote, Color(0xFFF59E0B), Color(0xFFB45309), Color(0xFF451A03), Color(0xFFFDE68A))
+    "nature" -> CategoryVisual(R.drawable.cat_nature, Icons.Rounded.Eco, Color(0xFF4ADE80), Color(0xFF15803D), Color(0xFF052E16), Color(0xFFBBF7D0))
+    "tech" -> CategoryVisual(R.drawable.cat_tech, Icons.Rounded.Memory, Color(0xFF22D3EE), Color(0xFF0891B2), Color(0xFF164E63), Color(0xFFA5F3FC))
+    "verbs" -> CategoryVisual(R.drawable.cat_verbs, Icons.Rounded.LocalFireDepartment, Color(0xFFFB923C), Color(0xFFC2410C), Color(0xFF431407), Color(0xFFFED7AA))
+    "music" -> CategoryVisual(R.drawable.cat_music, Icons.Rounded.MusicNote, Color(0xFFE879F9), Color(0xFFA21CAF), Color(0xFF4A044E), Color(0xFFF5D0FE))
+    "fashion" -> CategoryVisual(R.drawable.cat_fashion, Icons.Rounded.Checkroom, Color(0xFF5EEAD4), Color(0xFF0F766E), Color(0xFF042F2E), Color(0xFF99F6E4))
+    "vehicles" -> CategoryVisual(R.drawable.cat_vehicles, Icons.Rounded.DirectionsCar, Color(0xFFFACC15), Color(0xFFCA8A04), Color(0xFF422006), Color(0xFFFEF08A))
+    "history" -> CategoryVisual(R.drawable.cat_history, Icons.Rounded.AccountBalance, Color(0xFFD97706), Color(0xFF92400E), Color(0xFF451A03), Color(0xFFFDE68A))
+    "combo" -> CategoryVisual(R.drawable.cat_combo, Icons.Rounded.AutoAwesome, Color(0xFFF472B6), Color(0xFF9333EA), Color(0xFF3B0764), Color(0xFFFDE68A))
+    else -> CategoryVisual(R.drawable.cat_general, Icons.Rounded.MenuBook, Color(0xFF60A5FA), Color(0xFF2563EB), Color(0xFF1E3A8A), Color(0xFFBFDBFE))
 }
 
+/**
+ * Exact cropped 2.5D winged gemstone category shield from reference image_a6536b20.png
+ */
 @Composable
 fun DsGlossyCategoryBadge(
     categoryId: String,
-    size: Dp = 46.dp,
+    size: Dp = 56.dp,
     active: Boolean = true
 ) {
     val visual = remember(categoryId) { categoryVisualFor(categoryId) }
-    Box(
+    Image(
+        painter = painterResource(id = visual.drawableRes),
+        contentDescription = categoryId,
+        contentScale = ContentScale.Fit,
         modifier = Modifier
             .size(size)
-            .alpha(if (active) 1f else 0.5f)
-            .clip(RoundedCornerShape(14.dp))
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(visual.from, visual.mid, visual.to)
-                )
-            )
-            .border(
-                width = 1.8.dp,
-                color = if (active) visual.ring else Color(0x6694A3B8),
-                shape = RoundedCornerShape(14.dp)
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        // Glossy top specular glass sheen
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(size * 0.45f)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.5f), Color.Transparent)
-                    )
-                )
-        )
-        Icon(
-            imageVector = visual.icon,
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(size * 0.54f)
-        )
-    }
+            .alpha(if (active) 1f else 0.55f)
+    )
 }
 
+/**
+ * Clean faceted gemstone category tile — NO word count underneath per user request!
+ */
 @Composable
 fun DsCategoryTile(
     cat: CategoryMeta,
-    count: Int,
+    count: Int = 0, // kept optional for caller compatibility, intentionally not rendered
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
     val bgBrush = if (selected) {
-        Brush.verticalGradient(listOf(Color(0xEE351B78), Color(0xEE1B0D45)))
+        Brush.verticalGradient(listOf(Color(0xFF432387), Color(0xFF1D0B44)))
     } else {
-        Brush.verticalGradient(listOf(Color(0xCC1E1042), Color(0xCC120829)))
+        Brush.verticalGradient(listOf(Color(0xCC241052), Color(0xCC160834)))
     }
     Box(
         modifier = modifier
             .clip(shape)
             .background(bgBrush)
             .border(
-                width = if (selected) 2.dp else 1.2.dp,
-                color = if (selected) GameColors.GoldBright else Color(0x44A78BFA),
+                width = if (selected) 2.2.dp else 1.2.dp,
+                color = if (selected) GameColors.GoldBorder else Color(0x44C084FC),
                 shape = shape
             )
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp, horizontal = 6.dp)
+            .padding(vertical = 8.dp, horizontal = 4.dp)
     ) {
         if (selected) {
             Box(
@@ -187,7 +169,7 @@ fun DsCategoryTile(
                     .size(18.dp)
                     .clip(CircleShape)
                     .background(GameColors.Success)
-                    .border(1.dp, Color.White, CircleShape),
+                    .border(1.2.dp, Color(0xFFFDE68A), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -201,9 +183,9 @@ fun DsCategoryTile(
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            DsGlossyCategoryBadge(categoryId = cat.id, size = 44.dp, active = selected)
+            DsGlossyCategoryBadge(categoryId = cat.id, size = 56.dp, active = selected)
             Text(
                 text = cat.shortTitle,
                 color = Color.White,
@@ -213,20 +195,10 @@ fun DsCategoryTile(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
             )
-            Text(
-                text = "${Categories.toPersianDigits(count)} کلمه",
-                color = if (selected) GameColors.GoldBright else GameColors.TextSecondary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 9.5.sp,
-                maxLines = 1
-            )
         }
     }
 }
 
-/**
- * Glossy 3D reference button with a translucent circular icon badge on the leading side.
- */
 @Composable
 fun DsIconBadgeButton(
     text: String,
@@ -243,7 +215,7 @@ fun DsIconBadgeButton(
     val pressed by interaction.collectIsPressedAsState()
     val lip = 5.dp
     val pressOffset = if (pressed && enabled) 3.dp else 0.dp
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
 
     Box(
         modifier = modifier
@@ -271,7 +243,7 @@ fun DsIconBadgeButton(
                 .offset(y = pressOffset)
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(palette.top, palette.bottom)))
-                .border(1.8.dp, palette.border, shape)
+                .border(2.dp, palette.border, shape)
         ) {
             Box(
                 modifier = Modifier
@@ -288,10 +260,10 @@ fun DsIconBadgeButton(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(height * 0.64f)
+                        .size(height * 0.62f)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.28f))
-                        .border(1.2.dp, Color.White.copy(alpha = 0.65f), CircleShape),
+                        .background(palette.ink.copy(alpha = 0.14f))
+                        .border(1.4.dp, palette.ink.copy(alpha = 0.4f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
