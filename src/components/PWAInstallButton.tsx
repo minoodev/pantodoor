@@ -18,8 +18,8 @@ export function PWAInstallButton({compact = false, className = ''}: PWAInstallBu
       <button
         type="button"
         onClick={() => void install()}
-        className={`inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E3085] dark:bg-[#3B5BDB] text-white font-semibold transition-colors hover:bg-[#18266B] dark:hover:bg-[#4C6EF5] whitespace-nowrap shrink-0 cursor-pointer ${
-          compact ? 'px-3 py-2 text-xs min-h-[40px]' : 'px-4 py-2.5 text-sm min-h-[44px]'
+        className={`game-btn game-btn-blue inline-flex items-center justify-center gap-2 rounded-2xl font-extrabold whitespace-nowrap shrink-0 cursor-pointer ${
+          compact ? 'px-3 py-2 text-xs min-h-[40px]' : 'px-4 py-2.5 text-sm min-h-[48px]'
         } ${className}`}
       >
         <Download className="w-4 h-4 shrink-0" />
@@ -33,8 +33,8 @@ export function PWAInstallButton({compact = false, className = ''}: PWAInstallBu
       <button
         type="button"
         onClick={() => setShowGuide(true)}
-        className={`inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1B2233] text-slate-800 dark:text-slate-100 font-medium transition-colors hover:bg-slate-50 dark:hover:bg-[#232C42] whitespace-nowrap shrink-0 cursor-pointer ${
-          compact ? 'px-3 py-2 text-xs min-h-[40px]' : 'px-4 py-2.5 text-sm min-h-[44px]'
+        className={`game-btn game-btn-blue inline-flex items-center justify-center gap-2 rounded-2xl font-extrabold whitespace-nowrap shrink-0 cursor-pointer ${
+          compact ? 'px-3 py-2 text-xs min-h-[40px]' : 'px-4 py-2.5 text-sm min-h-[48px]'
         } ${className}`}
       >
         <Download className="w-4 h-4 shrink-0" />
@@ -43,24 +43,24 @@ export function PWAInstallButton({compact = false, className = ''}: PWAInstallBu
 
       {showGuide && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
           role="dialog"
           aria-modal="true"
           aria-label="راهنمای نصب اپلیکیشن پانتوم دور"
           onClick={() => setShowGuide(false)}
         >
           <div
-            className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#161B28] p-6 shadow-xl border border-slate-200 dark:border-slate-800 animate-card-pop"
+            className="w-full max-w-sm stage-panel-gold p-6 animate-card-pop"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-4 mb-4">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+              <h3 className="font-display text-2xl text-[#FFE047]">
                 نصب پانتوم دور روی گوشی
               </h3>
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="w-9 h-9 rounded-xl flex items-center justify-center text-purple-200 hover:bg-white/10 cursor-pointer"
                 aria-label="بستن"
               >
                 <X className="w-5 h-5" />
@@ -68,13 +68,13 @@ export function PWAInstallButton({compact = false, className = ''}: PWAInstallBu
             </div>
 
             {isIOS ? (
-              <ol className="space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300 list-decimal pr-5">
+              <ol className="space-y-3 text-sm leading-relaxed text-purple-100 list-decimal pr-5">
                 <li>در مرورگر Safari دکمه اشتراک‌گذاری (Share) را لمس کنید.</li>
                 <li>گزینه «Add to Home Screen» را انتخاب کنید.</li>
                 <li>در پایان دکمه Add را بزنید تا اپ روی صفحه اصلی قرار گیرد.</li>
               </ol>
             ) : (
-              <ol className="space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300 list-decimal pr-5">
+              <ol className="space-y-3 text-sm leading-relaxed text-purple-100 list-decimal pr-5">
                 <li>در مرورگر Chrome اندروید، منوی سه‌نقطه بالا را باز کنید.</li>
                 <li>گزینه «نصب برنامه» یا «Add to Home screen» را بزنید.</li>
                 <li>پانتوم دور به‌صورت تمام‌صفحه و آفلاین روی گوشی اجرا می‌شود.</li>
@@ -84,7 +84,7 @@ export function PWAInstallButton({compact = false, className = ''}: PWAInstallBu
             <button
               type="button"
               onClick={() => setShowGuide(false)}
-              className="mt-6 w-full min-h-[44px] rounded-xl bg-[#1E3085] dark:bg-[#3B5BDB] text-white text-sm font-semibold hover:bg-[#18266B] transition-colors cursor-pointer"
+              className="game-btn game-btn-gold mt-6 w-full min-h-[48px] rounded-2xl text-sm font-extrabold cursor-pointer"
             >
               متوجه شدم
             </button>

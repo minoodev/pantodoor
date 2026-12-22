@@ -75,20 +75,20 @@ export function AdBannerSlot({config, placement, onOpenAdSettings, className = '
       {hasLiveUnit ? (
         <div
           id={`pantom-ad-slot-${placement}`}
-          className="min-h-[54px] w-full flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161B28] px-4 py-2 text-xs text-slate-500 dark:text-slate-400"
+          className="min-h-[54px] w-full flex items-center justify-center rounded-2xl border border-purple-400/35 bg-[#1B0D45]/80 px-4 py-2 text-xs text-purple-200/80"
         >
           در انتظار پاسخ تبلیغ از {networkMeta.name}...
         </div>
       ) : config.houseAdFallback ? (
-        <div className="min-h-[52px] w-full flex items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-[#161B28]/80 px-4 py-2">
+        <div className="min-h-[52px] w-full flex items-center justify-between gap-3 rounded-2xl border border-dashed border-purple-400/45 bg-[#1B0D45]/70 px-4 py-2">
           <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-2">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
+            <span className="text-[11px] font-bold text-[#FFE047] shrink-0">
               جایگاه تبلیغ بنری · {networkMeta.name}
             </span>
-            <span className="hidden sm:inline text-slate-300 dark:text-slate-700" aria-hidden="true">
+            <span className="hidden sm:inline text-purple-400/50" aria-hidden="true">
               |
             </span>
-            <span className="text-xs text-slate-700 dark:text-slate-300 truncate">
+            <span className="text-xs text-purple-100/85 truncate">
               {unitId
                 ? `حالت آزمایشی فعال است (شناسه: ${unitId.slice(0, 14)})`
                 : 'آماده اتصال شناسه بنر (تپسل، ادوری، یکتانت یا AdMob)'}
@@ -98,7 +98,7 @@ export function AdBannerSlot({config, placement, onOpenAdSettings, className = '
             <button
               type="button"
               onClick={onOpenAdSettings}
-              className="text-xs font-semibold text-[#3B5BDB] dark:text-[#748FFC] hover:underline whitespace-nowrap shrink-0 py-1 px-2"
+              className="text-xs font-extrabold text-[#7DD3FC] hover:text-[#FFE047] hover:underline whitespace-nowrap shrink-0 py-1 px-2 cursor-pointer"
             >
               تنظیم تبلیغ
             </button>

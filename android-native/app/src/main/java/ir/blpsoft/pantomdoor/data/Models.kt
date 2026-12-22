@@ -4,12 +4,19 @@ import kotlinx.serialization.Serializable
 
 enum class GameMode {
     PANTOMIME,
-    DOWR
+    DOWR,
+    COMBO
 }
 
 enum class DowrSubMode(val titleFa: String, val subtitleFa: String) {
-    CLASSIC_TEAMS("دُور کلاسیک", "تیم‌های دونفره؛ کرنومتر از صفر می‌شمارد و کمترین زمان کل برنده است"),
-    DOWR_PLUS("دُور پلاس", "یک زمان ۶۰ تا ۱۲۰ ثانیه‌ای برای یک تیم؛ بیشترین کلمه برنده است")
+    CLASSIC_TEAMS(
+        "دُور کلاسیک (میز زنده)",
+        "تایمر ۲ دقیقه‌ای یکسره با آهنگ هیجانی، پاس خودکار با هر پاسخ صحیح و جریمه بمب سر ۰:۰۰!"
+    ),
+    DOWR_PLUS(
+        "دُور پلاس (سرعت تیمی)",
+        "یک زمان ۶۰ تا ۱۲۰ ثانیه‌ای برای یک تیم؛ هرچه کلمه بیشتری برسانید امتیاز بالاتر است"
+    )
 }
 
 enum class AdNetworkId(val titleFa: String, val descFa: String) {
@@ -20,7 +27,7 @@ enum class AdNetworkId(val titleFa: String, val descFa: String) {
 }
 
 enum class RoundResult {
-    CORRECT, SKIP, FOUL, TIMEOUT
+    CORRECT, SKIP, FOUL, TIMEOUT, BOMB_PENALTY
 }
 
 @Serializable
@@ -49,6 +56,7 @@ data class Team(
     val correctCount: Int = 0,
     val skipCount: Int = 0,
     val foulCount: Int = 0,
+    val bombPenaltyCount: Int = 0,
     val totalTimeUsedSec: Int = 0,
     val roundsPlayed: Int = 0
 )
@@ -71,16 +79,19 @@ data class GameConfig(
     val mode: GameMode,
     val dowrSubMode: DowrSubMode = DowrSubMode.CLASSIC_TEAMS,
     val rounds: Int = 3,
-    val turnDurationSec: Int = 60,
+    val turnDurationSec: Int = 120,
     val selectedCategories: Set<String> = emptySet(),
     val difficulties: Set<Int> = setOf(1, 2, 3),
     val speedRound: Boolean = false,
-    val foulPenalty: Int = 1, // In CLASSIC_TEAMS Dowr, seconds penalty (5, 10, 15). Otherwise points penalty.
+    val foulPenalty: Int = 10, // Negative points deducted on foul
+    val endTimerPenalty: Int = 20, // Negative bomb penalty deducted when 00:00 hits
+    val correctPoints: Int = 10, // Points awarded per correct guess in Dowr
     val maxSkipsPerTurn: Int = 3,
     val threeCardChoice: Boolean = true,
     val showForbiddenWords: Boolean = true,
     val avoidRepeats: Boolean = true,
     val soundEnabled: Boolean = true,
+    val musicEnabled: Boolean = true,
     val vibrateEnabled: Boolean = true
 )
 
@@ -123,7 +134,7 @@ data class AdSettings(
 
 @Serializable
 data class AppSettings(
-    val darkMode: Boolean = false,
+    val darkMode: Boolean = true,
     val soundEnabled: Boolean = true,
     val vibrateEnabled: Boolean = true,
     val avoidRepeats: Boolean = true,

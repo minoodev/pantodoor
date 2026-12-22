@@ -1,8 +1,10 @@
 import {
   AlertTriangle,
-  ArrowLeftRight,
+  Bomb,
   Check,
-  Clock,
+  Crown,
+  Lightbulb,
+  Music,
   Pause,
   Play,
   RotateCcw,
@@ -12,7 +14,6 @@ import {
   Volume2,
   VolumeX,
   X,
-  Zap,
 } from 'lucide-react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {CATEGORY_MAP, DIFFICULTY_LABELS, DIFFICULTY_POINTS} from '../data/categories';
@@ -27,8 +28,10 @@ import {soundEngine, triggerHaptic} from '../utils/sound';
 import {AdBannerSlot} from './AdBannerSlot';
 import {CategoryIcon} from './CategoryIcon';
 import {CircularTimer} from './CircularTimer';
+import {buildDowrTableSeats, DowrRoundTable} from './DowrRoundTable';
+import {PlayerAvatar} from './PlayerAvatar';
 
-type Phase = 'TURN_READY' | 'CARD_CHOICE' | 'PLAYING' | 'PAUSED' | 'TURN_SUMMARY' | 'GAME_OVER';
+type Phase = 'TURN_READY' | 'CARD_CHOICE' | 'PLAYING' | 'PAUSED' | 'BOMB_ALERT' | 'TURN_SUMMARY' | 'GAME_OVER';
 
 interface ActiveGameViewProps {
   config: GameConfig;
@@ -39,11 +42,11 @@ interface ActiveGameViewProps {
   onOpenAdSettings: () => void;
 }
 
-function formatSecondsCompact(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  if (m === 0) return `${formatFaNumber(s)} ثانیه`;
-  return `${formatFaNumber(m)}:${s.toString().padStart(2, '0').replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])}`;
+function formatClockMMSS(sec: number): string {
+  const s = Math.max(0, sec);
+  const mm = Math.floor(s / 60).toString().padStart(2, '0');
+  const ss = (s % 60).toString().padStart(2, '0');
+  return `${mm}:${ss}`.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 }
 
 export function ActiveGameView({
@@ -54,53 +57,75 @@ export function ActiveGameView({
   onFinishSave,
   onOpenAdSettings,
 }: ActiveGameViewProps) {
-  const isDowrClassic = config.mode === 'dowr' && config.dowrSubMode === 'classic_teams';
+  const isDowrTable = config.mode === 'dowr' && config.dowrSubMode === 'classic_teams';
   const isDowrPlus = config.mode === 'dowr' && config.dowrSubMode === 'dowr_plus';
+  const musicEnabledDefault = config.musicEnabled !== false;
 
   const [teams, setTeams] = useState<Team[]>(initialTeams);
-  const [phase, setPhase] = useState<Phase>('TURN_READY');
+  const [phase, setPhase] = useState<Phase>(isDowrTable ? 'TURN_READY' : 'TURN_READY');
   const [currentRound, setCurrentRound] = useState(1);
   const [currentTeamIdx, setCurrentTeamIdx] = useState(0);
+  const [activeSeatIdx, setActiveSeatIdx] = useState(0); // Tracks exact player holding phone around Dowr table!
   const [soundOn, setSoundOn] = useState(config.soundEnabled);
+  const [musicOn, setMusicOn] = useState(musicEnabledDefault);
 
   const [choiceCards, setChoiceCards] = useState<WordEntry[]>([]);
   const [activeWord, setActiveWord] = useState<WordEntry | null>(null);
   const [remainingSec, setRemainingSec] = useState(config.turnDurationSec);
-  const [elapsedSec, setElapsedSec] = useState(0);
   const [skipsUsedInTurn, setSkipsUsedInTurn] = useState(0);
   const [turnLogs, setTurnLogs] = useState<RoundLog[]>([]);
   const [allLogs, setAllLogs] = useState<RoundLog[]>([]);
   const [shakeWord, setShakeWord] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
+  const [floatingBadge, setFloatingBadge] = useState<{id: number; text: string; kind: 'ok' | 'bad' | 'skip'} | null>(null);
+  const [bombVictim, setBombVictim] = useState<{playerName: string; teamName: string; penalty: number} | null>(null);
 
   const usedThisMatchRef = useRef<Set<string>>(new Set());
   const savedHistoryRef = useRef(false);
-  const wordStartRemainingRef = useRef<number>(config.turnDurationSec);
+  const remainingRef = useRef(config.turnDurationSec);
+  remainingRef.current = remainingSec;
 
-  const activeTeam = teams[currentTeamIdx];
-  const accentColor = isDowrClassic ? '#F25F16' : isDowrPlus ? '#6D4EF2' : '#6D4EF2';
+  const dowrSeats = useMemo(() => buildDowrTableSeats(teams), [teams]);
+  const pairCount = Math.max(1, teams.length);
+
+  // Active speaker & opposite guesser on the live Dowr table
+  const currentSpeakerSeat = isDowrTable ? dowrSeats[activeSeatIdx % Math.max(1, dowrSeats.length)] : null;
+  const guesserSeatIdx = isDowrTable
+    ? (activeSeatIdx + pairCount) % Math.max(1, dowrSeats.length)
+    : 0;
+  const currentGuesserSeat = isDowrTable ? dowrSeats[guesserSeatIdx] : null;
+
+  const activeTeam = isDowrTable && currentSpeakerSeat
+    ? teams[currentSpeakerSeat.teamIdx] ?? teams[0]
+    : teams[currentTeamIdx];
+
+  const isUrgent = remainingSec <= 25 && remainingSec > 0;
+  const isDanger = remainingSec <= 10 && remainingSec > 0;
 
   useEffect(() => {
     soundEngine.setEnabled(soundOn);
   }, [soundOn]);
 
-  // Speaker & Guesser for Dowr modes (teammates swap roles each round!)
-  const speakerInfo = useMemo(() => {
-    if (!activeTeam || activeTeam.members.length === 0) return null;
-    if (activeTeam.members.length === 1) {
-      const nextIdx = (currentTeamIdx + 1) % teams.length;
-      return {
-        speaker: activeTeam.members[0],
-        guesser: teams[nextIdx]?.name ?? 'هم‌تیمی',
-      };
+  // Manage escalating tension background music synced to the countdown!
+  useEffect(() => {
+    if (phase === 'PLAYING' && soundOn && musicOn) {
+      soundEngine.startTensionMusic(() => ({
+        remaining: remainingRef.current,
+        total: config.turnDurationSec,
+      }));
+    } else {
+      soundEngine.stopTensionMusic();
     }
-    const idx = (currentRound - 1) % activeTeam.members.length;
-    const guesserIdx = (idx + 1) % activeTeam.members.length;
-    return {
-      speaker: activeTeam.members[idx],
-      guesser: activeTeam.members[guesserIdx],
-    };
-  }, [activeTeam, currentRound, currentTeamIdx, teams]);
+    return () => soundEngine.stopTensionMusic();
+  }, [phase, soundOn, musicOn, config.turnDurationSec]);
+
+  const showQuickBadge = (text: string, kind: 'ok' | 'bad' | 'skip') => {
+    const id = Date.now();
+    setFloatingBadge({id, text, kind});
+    window.setTimeout(() => {
+      setFloatingBadge((curr) => (curr?.id === id ? null : curr));
+    }, 850);
+  };
 
   const drawNextWord = useCallback((): WordEntry => {
     const word = drawRandomWord({
@@ -115,52 +140,66 @@ export function ActiveGameView({
   }, [config.selectedCategories, config.difficulties, config.avoidRepeats]);
 
   const handleTimeUp = useCallback(() => {
-    soundEngine.playTimeUp();
-    triggerHaptic([120, 60, 180], config.vibrateEnabled);
+    soundEngine.stopTensionMusic();
+    soundEngine.playBombPenalty();
+    triggerHaptic([160, 70, 220, 70, 260], config.vibrateEnabled);
 
-    const timeUsed = config.turnDurationSec;
+    if (isDowrTable && currentSpeakerSeat) {
+      const penalty = config.endTimerPenalty ?? 20;
+      const victimTeamId = currentSpeakerSeat.teamId;
+      const victimPlayerName = currentSpeakerSeat.name;
+      const victimTeamName = currentSpeakerSeat.teamName;
+
+      setTeams((prev) =>
+        prev.map((t) =>
+          t.id === victimTeamId
+            ? {
+                ...t,
+                score: t.score - penalty,
+                bombPenaltyCount: (t.bombPenaltyCount ?? 0) + 1,
+                totalTimeUsedSec: t.totalTimeUsedSec + config.turnDurationSec,
+              }
+            : t
+        )
+      );
+      setAllLogs((prev) => [
+        ...prev,
+        {
+          id: `bomb_${Date.now()}`,
+          roundNumber: currentRound,
+          teamId: victimTeamId,
+          teamName: victimTeamName,
+          speakerName: victimPlayerName,
+          word: 'اتمام زمان ۲ دقیقه (جریمه)',
+          category: 'general',
+          difficulty: 1,
+          result: 'bomb_penalty',
+          pointsDelta: -penalty,
+          timeUsedSec: config.turnDurationSec,
+        },
+      ]);
+      setBombVictim({playerName: victimPlayerName, teamName: victimTeamName, penalty});
+      setPhase('BOMB_ALERT');
+      return;
+    }
+
     setTeams((prev) =>
       prev.map((t, i) =>
         i === currentTeamIdx
           ? {
               ...t,
-              totalTimeUsedSec: t.totalTimeUsedSec + timeUsed,
+              totalTimeUsedSec: t.totalTimeUsedSec + config.turnDurationSec,
               roundsPlayed: t.roundsPlayed + 1,
             }
           : t
       )
     );
-
-    if (activeWord && !config.speedRound) {
-      const log: RoundLog = {
-        id: `log_${Date.now()}`,
-        roundNumber: currentRound,
-        teamId: activeTeam.id,
-        teamName: activeTeam.name,
-        speakerName: speakerInfo?.speaker,
-        word: activeWord.text,
-        category: activeWord.category,
-        difficulty: activeWord.difficulty,
-        result: 'timeout',
-        pointsDelta: 0,
-        timeUsedSec: timeUsed,
-      };
-      setTurnLogs((prev) => [...prev, log]);
-      setAllLogs((prev) => [...prev, log]);
-    }
     setPhase('TURN_SUMMARY');
-  }, [activeTeam, activeWord, config, currentRound, currentTeamIdx, speakerInfo]);
+  }, [isDowrTable, currentSpeakerSeat, config, currentRound, currentTeamIdx]);
 
-  // Timer interval: count-UP stopwatch for Dowr Classic; count-DOWN for Dowr Plus & Pantomime
+  // Continuous countdown timer
   useEffect(() => {
     if (phase !== 'PLAYING') return;
-
-    if (isDowrClassic) {
-      const timer = window.setInterval(() => {
-        setElapsedSec((prev) => prev + 1);
-      }, 1000);
-      return () => window.clearInterval(timer);
-    }
 
     const timer = window.setInterval(() => {
       setRemainingSec((prev) => {
@@ -169,38 +208,26 @@ export function ActiveGameView({
           setTimeout(() => handleTimeUp(), 0);
           return 0;
         }
-        if (prev <= 11) {
-          soundEngine.playTick(prev <= 6);
-        }
         return prev - 1;
       });
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [phase, isDowrClassic, handleTimeUp]);
+  }, [phase, handleTimeUp]);
 
-  // Authentic ranking:
-  // - Dowr Classic: LEAST total time wins!
-  // - Dowr Plus & Pantomime: HIGHEST score / correct count wins (tie-breaker: least total time).
+  // Rank all teams from 1st (winner) to last!
   const rankedTeams = useMemo(() => {
-    if (isDowrClassic) {
-      return [...teams].sort((a, b) => {
-        if (a.totalTimeUsedSec !== b.totalTimeUsedSec) {
-          return a.totalTimeUsedSec - b.totalTimeUsedSec;
-        }
-        return b.correctCount - a.correctCount;
-      });
-    }
     return [...teams].sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
       if (b.correctCount !== a.correctCount) return b.correctCount - a.correctCount;
-      return a.totalTimeUsedSec - b.totalTimeUsedSec;
+      return a.foulCount - b.foulCount;
     });
-  }, [teams, isDowrClassic]);
+  }, [teams]);
 
   useEffect(() => {
     if (phase !== 'GAME_OVER' || savedHistoryRef.current) return;
     savedHistoryRef.current = true;
+    soundEngine.stopTensionMusic();
     soundEngine.playVictory();
     const record: GameHistoryRecord = {
       id: `match_${Date.now()}`,
@@ -223,9 +250,8 @@ export function ActiveGameView({
   const startTurn = () => {
     setTurnLogs([]);
     setSkipsUsedInTurn(0);
-    setElapsedSec(0);
     setRemainingSec(config.turnDurationSec);
-    wordStartRemainingRef.current = config.turnDurationSec;
+    setBombVictim(null);
 
     if (config.threeCardChoice && !config.speedRound && config.mode === 'pantomime') {
       const cards = drawThreeDifficultyCards({
@@ -238,10 +264,9 @@ export function ActiveGameView({
       return;
     }
 
-    const w = drawNextWord();
-    setActiveWord(w);
+    setActiveWord(drawNextWord());
     soundEngine.playStart();
-    triggerHaptic(40, config.vibrateEnabled);
+    triggerHaptic(45, config.vibrateEnabled);
     setPhase('PLAYING');
   };
 
@@ -250,13 +275,175 @@ export function ActiveGameView({
     if (config.avoidRepeats) markWordSeen(card.id);
     setActiveWord(card);
     setRemainingSec(config.turnDurationSec);
-    wordStartRemainingRef.current = config.turnDurationSec;
     soundEngine.playStart();
-    triggerHaptic(40, config.vibrateEnabled);
+    triggerHaptic(45, config.vibrateEnabled);
     setPhase('PLAYING');
   };
 
-  const advanceNextTurn = useCallback(() => {
+  const recordOutcome = (result: 'correct' | 'skip' | 'foul') => {
+    if (!activeWord || phase !== 'PLAYING') return;
+
+    // === LIVE DOWR ROUND TABLE: NONSTOP 2-MINUTE TIMER + AUTO-PASS ===
+    if (isDowrTable && currentSpeakerSeat) {
+      const seatTeamId = currentSpeakerSeat.teamId;
+      const seatTeamName = currentSpeakerSeat.teamName;
+      const ptsCorrect = config.correctPoints ?? 10;
+      const ptsFoul = config.foulPenalty || 10;
+
+      if (result === 'skip') {
+        soundEngine.playSkip();
+        showQuickBadge('رد شد ↻', 'skip');
+        setTeams((prev) =>
+          prev.map((t) => (t.id === seatTeamId ? {...t, skipCount: t.skipCount + 1} : t))
+        );
+        setActiveWord(drawNextWord());
+        return;
+      }
+
+      if (result === 'foul') {
+        soundEngine.playFoul();
+        triggerHaptic([80, 40, 80], config.vibrateEnabled);
+        setShakeWord(true);
+        window.setTimeout(() => setShakeWord(false), 300);
+        showQuickBadge(`خطا! -${formatFaNumber(ptsFoul)}`, 'bad');
+
+        const log: RoundLog = {
+          id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          roundNumber: currentRound,
+          teamId: seatTeamId,
+          teamName: seatTeamName,
+          speakerName: currentSpeakerSeat.name,
+          word: activeWord.text,
+          category: activeWord.category,
+          difficulty: activeWord.difficulty,
+          result: 'foul',
+          pointsDelta: -ptsFoul,
+          timeUsedSec: 0,
+        };
+        setAllLogs((prev) => [...prev, log]);
+        setTeams((prev) =>
+          prev.map((t) =>
+            t.id === seatTeamId
+              ? {...t, score: t.score - ptsFoul, foulCount: t.foulCount + 1}
+              : t
+          )
+        );
+        // Move to next word smoothly without stopping the clock!
+        setActiveWord(drawNextWord());
+        return;
+      }
+
+      // CORRECT! Auto-award points, rotate spotlight to next seat around the table, load next word immediately!
+      soundEngine.playCorrect();
+      triggerHaptic(50, config.vibrateEnabled);
+      showQuickBadge(`حدس صحیح است! +${formatFaNumber(ptsCorrect)}`, 'ok');
+
+      const log: RoundLog = {
+        id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        roundNumber: currentRound,
+        teamId: seatTeamId,
+        teamName: seatTeamName,
+        speakerName: currentSpeakerSeat.name,
+        word: activeWord.text,
+        category: activeWord.category,
+        difficulty: activeWord.difficulty,
+        result: 'correct',
+        pointsDelta: ptsCorrect,
+        timeUsedSec: 0,
+      };
+      setAllLogs((prev) => [...prev, log]);
+      setTeams((prev) =>
+        prev.map((t) =>
+          t.id === seatTeamId
+            ? {...t, score: t.score + ptsCorrect, correctCount: t.correctCount + 1}
+            : t
+        )
+      );
+      // Auto-advance around the wooden round table WITHOUT pausing the timer!
+      setActiveSeatIdx((prev) => (prev + 1) % Math.max(1, dowrSeats.length));
+      setActiveWord(drawNextWord());
+      return;
+    }
+
+    // === DOWR PLUS & PANTOMIME ===
+    if (result === 'skip') {
+      if (skipsUsedInTurn >= config.maxSkipsPerTurn) return;
+      soundEngine.playSkip();
+      setSkipsUsedInTurn((s) => s + 1);
+      showQuickBadge('تعویض کلمه', 'skip');
+      setActiveWord(drawNextWord());
+      return;
+    }
+
+    if (result === 'foul') {
+      soundEngine.playFoul();
+      triggerHaptic([80, 40, 80], config.vibrateEnabled);
+      setShakeWord(true);
+      window.setTimeout(() => setShakeWord(false), 300);
+
+      const penalty = config.foulPenalty;
+      showQuickBadge(`خطا! -${formatFaNumber(penalty)}`, 'bad');
+      const log: RoundLog = {
+        id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        roundNumber: currentRound,
+        teamId: activeTeam.id,
+        teamName: activeTeam.name,
+        word: activeWord.text,
+        category: activeWord.category,
+        difficulty: activeWord.difficulty,
+        result: 'foul',
+        pointsDelta: -penalty,
+        timeUsedSec: 0,
+      };
+      setTurnLogs((prev) => [...prev, log]);
+      setAllLogs((prev) => [...prev, log]);
+      setTeams((prev) =>
+        prev.map((t, i) =>
+          i === currentTeamIdx ? {...t, score: t.score - penalty, foulCount: t.foulCount + 1} : t
+        )
+      );
+
+      if (config.speedRound) {
+        setActiveWord(drawNextWord());
+      } else {
+        setPhase('TURN_SUMMARY');
+      }
+      return;
+    }
+
+    // Correct!
+    soundEngine.playCorrect();
+    triggerHaptic(55, config.vibrateEnabled);
+    const pts = isDowrPlus ? 10 : DIFFICULTY_POINTS[activeWord.difficulty];
+    showQuickBadge(`حدس صحیح است! +${formatFaNumber(pts)}`, 'ok');
+    const log: RoundLog = {
+      id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      roundNumber: currentRound,
+      teamId: activeTeam.id,
+      teamName: activeTeam.name,
+      word: activeWord.text,
+      category: activeWord.category,
+      difficulty: activeWord.difficulty,
+      result: 'correct',
+      pointsDelta: pts,
+      timeUsedSec: 0,
+    };
+    setTurnLogs((prev) => [...prev, log]);
+    setAllLogs((prev) => [...prev, log]);
+    setTeams((prev) =>
+      prev.map((t, i) =>
+        i === currentTeamIdx ? {...t, score: t.score + pts, correctCount: t.correctCount + 1} : t
+      )
+    );
+
+    if (config.speedRound) {
+      setActiveWord(drawNextWord());
+    } else {
+      setPhase('TURN_SUMMARY');
+    }
+  };
+
+  const advanceNextTurn = () => {
     const nextTeamIdx = currentTeamIdx + 1;
     if (nextTeamIdx < teams.length) {
       setCurrentTeamIdx(nextTeamIdx);
@@ -270,262 +457,6 @@ export function ActiveGameView({
       return;
     }
     setPhase('GAME_OVER');
-  }, [currentRound, currentTeamIdx, teams.length, config.rounds]);
-
-  const recordOutcome = (result: 'correct' | 'skip' | 'foul') => {
-    if (!activeWord || phase !== 'PLAYING') return;
-
-    // --- DOWR CLASSIC: Stopwatch counts UP, least total time wins! ---
-    if (isDowrClassic) {
-      const wordTime = Math.max(1, elapsedSec);
-
-      if (result === 'skip') {
-        if (skipsUsedInTurn >= config.maxSkipsPerTurn) return;
-        soundEngine.playSkip();
-        setSkipsUsedInTurn((s) => s + 1);
-        const penaltySec = config.foulPenalty;
-
-        const log: RoundLog = {
-          id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-          roundNumber: currentRound,
-          teamId: activeTeam.id,
-          teamName: activeTeam.name,
-          speakerName: speakerInfo?.speaker,
-          word: activeWord.text,
-          category: activeWord.category,
-          difficulty: activeWord.difficulty,
-          result: 'skip',
-          pointsDelta: penaltySec, // stored as +seconds penalty for display
-          timeUsedSec: penaltySec,
-        };
-        setTurnLogs((prev) => [...prev, log]);
-        setAllLogs((prev) => [...prev, log]);
-        setTeams((prev) =>
-          prev.map((t, i) =>
-            i === currentTeamIdx
-              ? {
-                  ...t,
-                  skipCount: t.skipCount + 1,
-                  totalTimeUsedSec: t.totalTimeUsedSec + penaltySec,
-                }
-              : t
-          )
-        );
-        setActiveWord(drawNextWord());
-        return;
-      }
-
-      if (result === 'foul') {
-        soundEngine.playFoul();
-        triggerHaptic([80, 40, 80], config.vibrateEnabled);
-        setShakeWord(true);
-        window.setTimeout(() => setShakeWord(false), 300);
-
-        const totalWithPenalty = wordTime + config.foulPenalty;
-        const log: RoundLog = {
-          id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-          roundNumber: currentRound,
-          teamId: activeTeam.id,
-          teamName: activeTeam.name,
-          speakerName: speakerInfo?.speaker,
-          word: activeWord.text,
-          category: activeWord.category,
-          difficulty: activeWord.difficulty,
-          result: 'foul',
-          pointsDelta: config.foulPenalty,
-          timeUsedSec: totalWithPenalty,
-        };
-        setTurnLogs((prev) => [...prev, log]);
-        setAllLogs((prev) => [...prev, log]);
-        setTeams((prev) =>
-          prev.map((t, i) =>
-            i === currentTeamIdx
-              ? {
-                  ...t,
-                  foulCount: t.foulCount + 1,
-                  totalTimeUsedSec: t.totalTimeUsedSec + totalWithPenalty,
-                  roundsPlayed: t.roundsPlayed + 1,
-                }
-              : t
-          )
-        );
-        setPhase('TURN_SUMMARY');
-        return;
-      }
-
-      // Correct in Dowr Classic! Save elapsed time & pass immediately to next team!
-      soundEngine.playCorrect();
-      triggerHaptic(55, config.vibrateEnabled);
-
-      const log: RoundLog = {
-        id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-        roundNumber: currentRound,
-        teamId: activeTeam.id,
-        teamName: activeTeam.name,
-        speakerName: speakerInfo?.speaker,
-        word: activeWord.text,
-        category: activeWord.category,
-        difficulty: activeWord.difficulty,
-        result: 'correct',
-        pointsDelta: 0,
-        timeUsedSec: wordTime,
-      };
-      setTurnLogs((prev) => [...prev, log]);
-      setAllLogs((prev) => [...prev, log]);
-      setTeams((prev) =>
-        prev.map((t, i) =>
-          i === currentTeamIdx
-            ? {
-                ...t,
-                score: t.score + 1,
-                correctCount: t.correctCount + 1,
-                totalTimeUsedSec: t.totalTimeUsedSec + wordTime,
-                roundsPlayed: t.roundsPlayed + 1,
-              }
-            : t
-        )
-      );
-      setPhase('TURN_SUMMARY');
-      return;
-    }
-
-    // --- DOWR PLUS & PANTOMIME (Count-Down Timer) ---
-    const spentOnWord = Math.max(1, wordStartRemainingRef.current - remainingSec);
-
-    if (result === 'skip') {
-      if (skipsUsedInTurn >= config.maxSkipsPerTurn) return;
-      soundEngine.playSkip();
-      setSkipsUsedInTurn((s) => s + 1);
-
-      const log: RoundLog = {
-        id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-        roundNumber: currentRound,
-        teamId: activeTeam.id,
-        teamName: activeTeam.name,
-        speakerName: speakerInfo?.speaker,
-        word: activeWord.text,
-        category: activeWord.category,
-        difficulty: activeWord.difficulty,
-        result: 'skip',
-        pointsDelta: 0,
-        timeUsedSec: spentOnWord,
-      };
-      setTurnLogs((prev) => [...prev, log]);
-      setAllLogs((prev) => [...prev, log]);
-      setTeams((prev) =>
-        prev.map((t, i) => (i === currentTeamIdx ? {...t, skipCount: t.skipCount + 1} : t))
-      );
-
-      setActiveWord(drawNextWord());
-      wordStartRemainingRef.current = remainingSec;
-      return;
-    }
-
-    if (result === 'foul') {
-      soundEngine.playFoul();
-      triggerHaptic([80, 40, 80], config.vibrateEnabled);
-      setShakeWord(true);
-      window.setTimeout(() => setShakeWord(false), 300);
-
-      const penalty = config.foulPenalty;
-      const log: RoundLog = {
-        id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-        roundNumber: currentRound,
-        teamId: activeTeam.id,
-        teamName: activeTeam.name,
-        speakerName: speakerInfo?.speaker,
-        word: activeWord.text,
-        category: activeWord.category,
-        difficulty: activeWord.difficulty,
-        result: 'foul',
-        pointsDelta: -penalty,
-        timeUsedSec: spentOnWord,
-      };
-      setTurnLogs((prev) => [...prev, log]);
-      setAllLogs((prev) => [...prev, log]);
-      setTeams((prev) =>
-        prev.map((t, i) =>
-          i === currentTeamIdx
-            ? {...t, score: Math.max(0, t.score - penalty), foulCount: t.foulCount + 1}
-            : t
-        )
-      );
-
-      if (config.speedRound) {
-        setActiveWord(drawNextWord());
-        wordStartRemainingRef.current = remainingSec;
-      } else {
-        const totalElapsed = config.turnDurationSec - remainingSec;
-        setTeams((prev) =>
-          prev.map((t, i) =>
-            i === currentTeamIdx
-              ? {
-                  ...t,
-                  totalTimeUsedSec: t.totalTimeUsedSec + totalElapsed,
-                  roundsPlayed: t.roundsPlayed + 1,
-                }
-              : t
-          )
-        );
-        setPhase('TURN_SUMMARY');
-      }
-      return;
-    }
-
-    // Correct!
-    soundEngine.playCorrect();
-    triggerHaptic(55, config.vibrateEnabled);
-
-    const basePts = config.mode === 'dowr' ? 1 : DIFFICULTY_POINTS[activeWord.difficulty];
-    const timeBonus =
-      !config.speedRound && config.mode === 'pantomime'
-        ? Math.floor((remainingSec / config.turnDurationSec) * 2)
-        : 0;
-    const pts = basePts + timeBonus;
-
-    const log: RoundLog = {
-      id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-      roundNumber: currentRound,
-      teamId: activeTeam.id,
-      teamName: activeTeam.name,
-      speakerName: speakerInfo?.speaker,
-      word: activeWord.text,
-      category: activeWord.category,
-      difficulty: activeWord.difficulty,
-      result: 'correct',
-      pointsDelta: pts,
-      timeUsedSec: spentOnWord,
-    };
-    setTurnLogs((prev) => [...prev, log]);
-    setAllLogs((prev) => [...prev, log]);
-
-    if (config.speedRound) {
-      setTeams((prev) =>
-        prev.map((t, i) =>
-          i === currentTeamIdx
-            ? {...t, score: t.score + pts, correctCount: t.correctCount + 1}
-            : t
-        )
-      );
-      setActiveWord(drawNextWord());
-      wordStartRemainingRef.current = remainingSec;
-    } else {
-      const totalElapsed = Math.max(1, config.turnDurationSec - remainingSec);
-      setTeams((prev) =>
-        prev.map((t, i) =>
-          i === currentTeamIdx
-            ? {
-                ...t,
-                score: t.score + pts,
-                correctCount: t.correctCount + 1,
-                totalTimeUsedSec: t.totalTimeUsedSec + totalElapsed,
-                roundsPlayed: t.roundsPlayed + 1,
-              }
-            : t
-        )
-      );
-      setPhase('TURN_SUMMARY');
-    }
   };
 
   const restartMatch = () => {
@@ -538,16 +469,18 @@ export function ActiveGameView({
         correctCount: 0,
         skipCount: 0,
         foulCount: 0,
+        bombPenaltyCount: 0,
         totalTimeUsedSec: 0,
         roundsPlayed: 0,
       }))
     );
     setCurrentRound(1);
     setCurrentTeamIdx(0);
+    setActiveSeatIdx(0);
     setTurnLogs([]);
     setAllLogs([]);
     setActiveWord(null);
-    setElapsedSec(0);
+    setBombVictim(null);
     setRemainingSec(config.turnDurationSec);
     setPhase('TURN_READY');
   };
@@ -555,189 +488,205 @@ export function ActiveGameView({
   const remainingSkips = Math.max(0, config.maxSkipsPerTurn - skipsUsedInTurn);
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-[#EDF6FF] dark:bg-[#10172A]">
-      {/* Playful Game Top HUD */}
-      <header className="sticky top-0 z-30 h-16 bg-white/95 dark:bg-[#151E34]/95 backdrop-blur-md border-b-2 border-[#D5E6FA] dark:border-[#243252] px-4">
-        <div className="max-w-4xl mx-auto h-full flex items-center justify-between gap-3">
+    <div className="min-h-[100dvh] flex flex-col text-white">
+      {/* Compact Game-Show Top HUD */}
+      <header className="sticky top-0 z-30 h-16 bg-[#170A3D]/95 backdrop-blur-md border-b-2 border-purple-500/45 px-3 sm:px-5 shadow-lg">
+        <div className="max-w-5xl mx-auto h-full flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => (phase === 'GAME_OVER' ? onExit() : setConfirmExit(true))}
-            className="game-btn game-btn-slate w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
-            aria-label="خروج از مسابقه"
+            className="game-btn game-btn-glass w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer shrink-0"
+            aria-label="خروج"
           >
             <X className="w-5 h-5" />
           </button>
 
-          <div className="text-center min-w-0">
-            <p className="font-display text-lg text-[#162238] dark:text-white truncate inline-flex items-center gap-1.5">
-              {isDowrClassic ? (
-                <>
-                  <Timer className="w-4 h-4 text-[#F25F16]" />
-                  <span>دُور کلاسیک</span>
-                </>
-              ) : isDowrPlus ? (
-                <>
-                  <Zap className="w-4 h-4 text-[#6D4EF2]" />
-                  <span>دُور پلاس</span>
-                </>
-              ) : (
-                <span>پانتومیم (ادابازی)</span>
-              )}
+          {/* Glowing Countdown Clock Pill matching screenshot #6 */}
+          {phase === 'PLAYING' || phase === 'PAUSED' ? (
+            <div
+              className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border-2 font-display text-2xl tabular-nums transition-all ${
+                isDanger
+                  ? 'bg-red-600 border-red-200 text-white animate-pulse-danger shadow-[0_0_24px_rgba(239,68,68,0.85)]'
+                  : isUrgent
+                  ? 'bg-orange-600 border-amber-200 text-white shadow-[0_0_18px_rgba(249,115,22,0.7)]'
+                  : 'bg-[#241059] border-[#FFE047] text-[#FFE047] shadow-[0_0_14px_rgba(255,224,71,0.35)]'
+              }`}
+            >
+              <Timer className="w-5 h-5" />
+              <span>{formatClockMMSS(remainingSec)}</span>
+            </div>
+          ) : (
+            <p className="font-display text-xl text-[#FFE047] truncate">
+              {isDowrTable ? 'میز دُور زنده' : isDowrPlus ? 'دُور پلاس' : 'صحنه پانتومیم'}
             </p>
-            <p className="text-[11px] font-bold text-[#5C7194] dark:text-slate-400 tabular-nums">
-              راند {formatFaNumber(currentRound)} از {formatFaNumber(config.rounds)}
-              {phase !== 'GAME_OVER' && activeTeam ? ` · ${activeTeam.name}` : ''}
-            </p>
-          </div>
+          )}
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMusicOn((m) => !m)}
+              className={`game-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer ${
+                musicOn ? 'game-btn-blue' : 'game-btn-glass opacity-60'
+              }`}
+              aria-label="موسیقی پس‌زمینه"
+              title={musicOn ? 'قطع آهنگ هیجانی' : 'پخش آهنگ هیجانی'}
+            >
+              <Music className="w-4 h-4" />
+            </button>
             <button
               type="button"
               onClick={() => setSoundOn((s) => !s)}
-              className="game-btn game-btn-slate w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
-              aria-label={soundOn ? 'قطع صدا' : 'وصل صدا'}
+              className="game-btn game-btn-glass w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
+              aria-label="صدا"
             >
-              {soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+              {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </button>
             {(phase === 'PLAYING' || phase === 'PAUSED') && (
               <button
                 type="button"
                 onClick={() => setPhase((p) => (p === 'PLAYING' ? 'PAUSED' : 'PLAYING'))}
-                className="game-btn game-btn-slate w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
-                aria-label={phase === 'PAUSED' ? 'ادامه بازی' : 'توقف موقت'}
+                className="game-btn game-btn-glass w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
+                aria-label="توقف"
               >
-                {phase === 'PAUSED' ? <Play className="w-5 h-5" /> : <Pause className="w-5 h-5" />}
+                {phase === 'PAUSED' ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
               </button>
             )}
           </div>
         </div>
       </header>
 
+      {/* Floating instant feedback banner (non-blocking!) */}
+      {floatingBadge && (
+        <div className="fixed top-20 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
+          <div
+            key={floatingBadge.id}
+            className={`animate-toast-pop px-6 py-2.5 rounded-full font-display text-2xl border-2 shadow-2xl ${
+              floatingBadge.kind === 'ok'
+                ? 'bg-gradient-to-b from-[#4CF59F] to-[#0A944F] border-[#FFF7B2] text-white'
+                : floatingBadge.kind === 'bad'
+                ? 'bg-gradient-to-b from-[#FF6B7B] to-[#9F1239] border-white text-white'
+                : 'bg-gradient-to-b from-[#B56BFF] to-[#5B21B6] border-purple-200 text-white'
+            }`}
+          >
+            {floatingBadge.text}
+          </div>
+        </div>
+      )}
+
       {/* Main Arena */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-6 flex flex-col justify-between gap-6">
-        {/* TURN READY */}
+      <main className="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 flex flex-col justify-between gap-4">
+        {/* === TURN READY === */}
         {phase === 'TURN_READY' && (
-          <div className="flex-1 flex flex-col items-center justify-center text-center gap-6 animate-card-pop">
-            <div
-              className="w-24 h-24 rounded-[30px] flex items-center justify-center text-white text-4xl font-display shadow-[0_7px_0_rgba(0,0,0,0.2)] border-4 border-white dark:border-[#19233D] animate-float-slow"
-              style={{backgroundColor: activeTeam.color}}
-            >
-              {formatFaNumber(currentTeamIdx + 1)}
-            </div>
-
-            <div className="space-y-2 max-w-md">
-              <p className="text-xs font-extrabold text-[#5C7194] dark:text-slate-400">
-                گوشی را بدهید به تیم
-              </p>
-              <h1 className="font-display text-4xl sm:text-5xl text-[#162238] dark:text-white">
-                {activeTeam.name}
-              </h1>
-              {config.mode === 'dowr' && speakerInfo ? (
-                <div className="game-card bg-[#FFF5EE] dark:bg-[#2F1E16] border-[#FFD3B8] dark:border-[#633822] border-b-[#F25F16] px-4 py-3 text-sm font-bold text-[#162238] dark:text-white inline-flex items-center gap-2 mt-1">
-                  <span>گوینده: {speakerInfo.speaker}</span>
-                  <ArrowLeftRight className="w-4 h-4 text-[#F25F16]" />
-                  <span>حدس‌زننده: {speakerInfo.guesser}</span>
+          <div className="flex-1 flex flex-col items-center justify-center text-center gap-5 animate-card-pop">
+            {isDowrTable ? (
+              <>
+                <DowrRoundTable
+                  seats={dowrSeats}
+                  activeSpeakerSeatIdx={activeSeatIdx}
+                  activeGuesserSeatIdx={guesserSeatIdx}
+                  centerContent={
+                    <div className="text-center space-y-1.5">
+                      <p className="text-xs font-extrabold text-[#FFE899]">
+                        تایمر {formatClockMMSS(config.turnDurationSec)} + آهنگ هیجانی
+                      </p>
+                      <p className="font-display text-2xl sm:text-3xl text-white drop-shadow">
+                        شروع با {currentSpeakerSeat?.name}
+                      </p>
+                      <p className="text-xs font-bold text-sky-200">
+                        حدس‌زننده: {currentGuesserSeat?.name}
+                      </p>
+                    </div>
+                  }
+                />
+                <div className="stage-panel p-4 max-w-md w-full text-xs sm:text-sm font-bold text-purple-100 leading-relaxed space-y-1">
+                  <p className="text-[#FFE047]">قوانین سریع میز دُور:</p>
+                  <p>• با زدن دکمه <strong className="text-[#4CF59F]">«صحیح»</strong>، امتیاز ثبت و نوبت خودکار به نفر بعدی پاس داده می‌شود (تایمر متوقف نمی‌شود!).</p>
+                  <p>• هر اشتباه <strong className="text-rose-300">-{formatFaNumber(config.foulPenalty)} امتیاز</strong> منفی دارد.</p>
+                  <p>• در پایان <strong>{formatClockMMSS(config.turnDurationSec)}</strong>، هر تیمی گوشی دستش باشد <strong className="text-rose-300">-{formatFaNumber(config.endTimerPenalty ?? 20)} امتیاز</strong> جریمه می‌شود!</p>
                 </div>
-              ) : (
-                <p className="text-sm font-semibold text-[#4E6180] dark:text-slate-300 pt-1">
-                  فقط با حرکت دست و صورت اجرا کن — صحبت کردن خطاست!
-                </p>
-              )}
-              {isDowrClassic && (
-                <p className="text-xs font-bold text-[#D94F0D] dark:text-[#FF9D66]">
-                  تایمر از صفر شروع می‌شود؛ سریع برسان تا زمان کل تیم کم بماند!
-                </p>
-              )}
-              {isDowrPlus && (
-                <p className="text-xs font-bold text-[#5D3CE0] dark:text-[#A894FF]">
-                  {formatFaNumber(config.turnDurationSec)} ثانیه زمان دارید؛ بیشترین کلمه را توضیح بدهید!
-                </p>
-              )}
-            </div>
-
-            {/* Mini Scoreboard */}
-            <div className="w-full max-w-md game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] divide-y divide-[#EDF5FF] dark:divide-[#243252] overflow-hidden">
-              {rankedTeams.map((t, idx) => (
-                <div key={t.id} className="px-4 py-3 flex items-center justify-between gap-3 text-sm">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-6 h-6 rounded-lg bg-[#EDF5FF] dark:bg-[#243252] text-xs font-extrabold tabular-nums text-[#1F7AE0] dark:text-[#7EC1FF] flex items-center justify-center shrink-0">
-                      {formatFaNumber(idx + 1)}
-                    </span>
-                    <span className="w-3.5 h-3.5 rounded-full shrink-0" style={{backgroundColor: t.color}} />
-                    <span className="font-extrabold text-[#162238] dark:text-white truncate">{t.name}</span>
-                  </div>
-                  <span className="font-extrabold tabular-nums text-[#162238] dark:text-slate-100 shrink-0">
-                    {isDowrClassic
-                      ? formatSecondsCompact(t.totalTimeUsedSec)
-                      : `${formatFaNumber(t.score)} امتیاز`}
+                <button
+                  type="button"
+                  onClick={startTurn}
+                  className="game-btn game-btn-gold w-full max-w-md min-h-[60px] rounded-2xl font-display text-3xl flex items-center justify-center gap-3 cursor-pointer"
+                >
+                  <Play className="w-7 h-7 fill-current" />
+                  <span>شروع میز دُور و آهنگ!</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <div
+                  className="w-24 h-24 rounded-[30px] flex items-center justify-center text-white text-4xl font-display border-4 border-white/80 shadow-xl animate-float-slow"
+                  style={{backgroundColor: activeTeam.color}}
+                >
+                  {formatFaNumber(currentTeamIdx + 1)}
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-xs font-extrabold text-purple-200">
+                    نوبت اجرای تیم ({formatFaNumber(currentRound)} از {formatFaNumber(config.rounds)})
+                  </p>
+                  <h1 className="font-display text-4xl sm:text-5xl text-[#FFE047]">
+                    {activeTeam.name}
+                  </h1>
+                  <p className="text-sm font-bold text-purple-100">
+                    {isDowrPlus
+                      ? 'کل زمان برای همین تیم است — تا می‌توانید کلمه برسانید!'
+                      : 'فقط با حرکت دست و صورت اجرا کنید — صحبت کردن خطاست!'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={startTurn}
+                  className="game-btn game-btn-gold w-full max-w-md min-h-[60px] rounded-2xl font-display text-3xl flex items-center justify-center gap-3 cursor-pointer"
+                >
+                  <Play className="w-7 h-7 fill-current" />
+                  <span>
+                    {config.threeCardChoice && !config.speedRound && config.mode === 'pantomime'
+                      ? 'انتخاب از ۳ کارت'
+                      : 'شروع زمان!'}
                   </span>
-                </div>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={startTurn}
-              className={`game-btn w-full max-w-md min-h-[60px] rounded-2xl font-display text-2xl flex items-center justify-center gap-2.5 cursor-pointer ${
-                isDowrClassic ? 'game-btn-orange' : 'game-btn-violet'
-              }`}
-            >
-              <Play className="w-6 h-6 fill-current" />
-              <span>
-                {config.threeCardChoice && !config.speedRound && config.mode === 'pantomime'
-                  ? 'مشاهده ۳ کارت انتخابی'
-                  : isDowrClassic
-                  ? 'آماده‌ام، کرنومتر را شروع کن!'
-                  : 'آماده‌ام، شروع زمان!'}
-              </span>
-            </button>
+                </button>
+              </>
+            )}
           </div>
         )}
 
-        {/* 3-CARD DIFFICULTY CHOICE (Pantomime) */}
+        {/* === 3-CARD CHOICE (Pantomime) === */}
         {phase === 'CARD_CHOICE' && (
-          <div className="flex-1 flex flex-col justify-center gap-6 animate-card-pop">
-            <div className="text-center space-y-1.5">
-              <h2 className="font-display text-3xl sm:text-4xl text-[#162238] dark:text-white">
-                یکی از ۳ کارت را انتخاب کن!
-              </h2>
-              <p className="text-sm font-semibold text-[#4E6180] dark:text-slate-300">
-                گوشی را طوری بگیر که هم‌تیمی‌ها صفحه را نبینند
-              </p>
-            </div>
-
+          <div className="flex-1 flex flex-col justify-center gap-5 animate-card-pop">
+            <h2 className="font-display text-3xl sm:text-4xl text-center text-[#FFE047]">
+              یک کارت انتخاب کنید!
+            </h2>
             <div className="grid sm:grid-cols-3 gap-4">
               {choiceCards.map((card) => {
                 const cat = CATEGORY_MAP[card.category];
-                const borderClass =
-                  card.difficulty === 1
-                    ? 'border-[#8CE6BC] border-b-[#12B066]'
-                    : card.difficulty === 2
-                    ? 'border-[#FFE082] border-b-[#F5B100]'
-                    : 'border-[#FFA8A8] border-b-[#E03A3A]';
                 return (
                   <button
                     key={card.id}
                     type="button"
                     onClick={() => selectChoiceCard(card)}
-                    className={`game-card bg-white dark:bg-[#19233D] ${borderClass} p-6 text-center flex flex-col items-center justify-between gap-4 min-h-[220px] transition-transform cursor-pointer active:translate-y-1`}
+                    className={`p-6 text-center flex flex-col items-center justify-between gap-4 min-h-[210px] cursor-pointer active:scale-[0.97] transition-transform ${
+                      card.difficulty === 1
+                        ? 'stage-panel-blue'
+                        : card.difficulty === 2
+                        ? 'stage-panel-violet'
+                        : 'stage-panel-amber'
+                    }`}
                   >
                     <span
-                      className="w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-md"
+                      className="w-14 h-14 rounded-2xl flex items-center justify-center text-white border-2 border-white/60"
                       style={{backgroundColor: cat.accent}}
                     >
                       <CategoryIcon id={card.category} className="w-7 h-7" />
                     </span>
                     <div>
-                      <p className="text-xs font-bold text-[#5C7194] dark:text-slate-400">
-                        {cat.title}
-                      </p>
-                      <p className="font-display text-2xl text-[#162238] dark:text-white mt-1">
+                      <p className="text-xs font-bold text-white/80">{cat.title}</p>
+                      <p className="font-display text-3xl text-white mt-1">
                         {DIFFICULTY_LABELS[card.difficulty]}
                       </p>
                     </div>
-                    <span className="text-sm font-extrabold tabular-nums text-[#6D4EF2] dark:text-[#A894FF]">
-                      {formatFaNumber(DIFFICULTY_POINTS[card.difficulty])} امتیاز + جایزه زمان
+                    <span className="text-sm font-extrabold text-[#FFE047] tabular-nums">
+                      +{formatFaNumber(DIFFICULTY_POINTS[card.difficulty])} امتیاز
                     </span>
                   </button>
                 );
@@ -746,152 +695,216 @@ export function ActiveGameView({
           </div>
         )}
 
-        {/* ACTIVE PLAYING */}
-        {phase === 'PLAYING' && activeWord && (
-          <div className="flex-1 flex flex-col justify-between gap-5">
-            {/* Timer & Stats */}
-            <div className="flex flex-col items-center gap-2.5">
-              <CircularTimer
-                remainingSec={isDowrClassic ? elapsedSec : remainingSec}
-                totalSec={isDowrClassic ? 60 : config.turnDurationSec}
-                accentColor={accentColor}
-                size={140}
-                countUp={isDowrClassic}
-              />
-              {config.mode === 'dowr' && speakerInfo && (
-                <p className="text-xs font-extrabold text-[#162238] dark:text-slate-200">
-                  گوینده: {speakerInfo.speaker} · حدس‌زننده: {speakerInfo.guesser}
-                </p>
-              )}
-              <div className="flex items-center gap-3 text-xs font-bold text-[#5C7194] dark:text-slate-400 tabular-nums">
-                {isDowrClassic ? (
-                  <>
-                    <span>زمان قبلی تیم: {formatSecondsCompact(activeTeam.totalTimeUsedSec)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>درست: {formatFaNumber(activeTeam.correctCount)}</span>
-                  </>
-                ) : (
-                  <>
-                    <span>امتیاز فعلی: {formatFaNumber(activeTeam.score)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>
-                      درست این دور: {formatFaNumber(turnLogs.filter((l) => l.result === 'correct').length)}
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Chunky Word Card */}
-            <div
-              key={activeWord.id}
-              className={`game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] ${
-                isDowrClassic ? 'border-b-[#F25F16]' : 'border-b-[#6D4EF2]'
-              } px-6 py-9 sm:py-12 text-center flex flex-col items-center justify-center gap-4 ${
-                shakeWord ? 'animate-gentle-shake' : 'animate-card-pop'
-              }`}
-            >
-              <div className="flex items-center gap-2 text-xs font-extrabold text-[#5C7194] dark:text-slate-400">
-                <span
-                  className="inline-flex items-center gap-1"
-                  style={{color: CATEGORY_MAP[activeWord.category].accent}}
-                >
-                  <CategoryIcon id={activeWord.category} className="w-4 h-4" />
-                  {CATEGORY_MAP[activeWord.category].title}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>{DIFFICULTY_LABELS[activeWord.difficulty]}</span>
-                {config.mode === 'pantomime' && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums text-[#6D4EF2] dark:text-[#A894FF]">
-                      {formatFaNumber(DIFFICULTY_POINTS[activeWord.difficulty])} امتیاز
-                    </span>
-                  </>
-                )}
-              </div>
-
-              <h2
-                className="font-display text-4xl sm:text-5xl text-[#162238] dark:text-white leading-snug max-w-2xl"
-                style={{textWrap: 'balance'}}
-              >
-                {activeWord.text}
-              </h2>
-
-              {config.mode === 'dowr' &&
-                config.showForbiddenWords &&
-                activeWord.forbidden &&
-                activeWord.forbidden.length > 0 && (
-                  <div className="w-full max-w-md rounded-2xl bg-[#FFF0EE] dark:bg-[#3A1E1E] border-2 border-[#FFBEB8] dark:border-[#6B3030] px-4 py-2.5">
-                    <p className="text-xs font-extrabold text-[#D63636] dark:text-[#FF9191]">
-                      ممنوعه (نگویید): {activeWord.forbidden.join(' · ')}
-                    </p>
+        {/* === ACTIVE PLAYING: LIVE DOWR ROUND TABLE === */}
+        {phase === 'PLAYING' && activeWord && isDowrTable && currentSpeakerSeat && currentGuesserSeat && (
+          <div className="flex-1 flex flex-col justify-between gap-3">
+            {/* Mini Live Scores Strip */}
+            <div className="flex items-center justify-center gap-2 overflow-x-auto pb-1">
+              {teams.map((t, idx) => {
+                const isActive = t.id === currentSpeakerSeat.teamId;
+                return (
+                  <div
+                    key={t.id}
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border-2 text-xs font-extrabold whitespace-nowrap shrink-0 transition-all ${
+                      isActive
+                        ? 'bg-[#FFE047] border-white text-[#361800] scale-105 shadow-[0_0_14px_rgba(255,224,71,0.55)]'
+                        : 'bg-[#1F0F4D]/90 border-purple-400/40 text-white'
+                    }`}
+                  >
+                    <span
+                      className="w-3 h-3 rounded-full shrink-0 border border-white/80"
+                      style={{backgroundColor: t.color}}
+                    />
+                    <span>تیم {formatFaNumber(idx + 1)}:</span>
+                    <span className="tabular-nums">{formatFaNumber(t.score)}</span>
                   </div>
-                )}
-
-              {config.mode === 'dowr' && (
-                <p className="text-xs font-semibold text-[#5C7194] dark:text-slate-400">
-                  صحبت کردن آزاده — فقط خود کلمه و ریشه‌اش رو نگو!
-                </p>
-              )}
+                );
+              })}
             </div>
 
-            {/* Chunky 3D Thumb-Zone Action Buttons */}
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+            {/* LIVE WARM WOODEN ROUND TABLE with Active Word Inside! */}
+            <DowrRoundTable
+              seats={dowrSeats}
+              activeSpeakerSeatIdx={activeSeatIdx}
+              activeGuesserSeatIdx={guesserSeatIdx}
+              urgent={isDanger}
+              centerContent={
+                <div
+                  key={activeWord.id}
+                  className={`w-full max-w-[235px] sm:max-w-[290px] text-center space-y-2 ${
+                    shakeWord ? 'animate-gentle-shake' : 'animate-card-pop'
+                  }`}
+                >
+                  <p className="text-[11px] font-extrabold text-[#FFE899] truncate">
+                    {CATEGORY_MAP[activeWord.category].shortTitle} · {currentSpeakerSeat.name} ← {currentGuesserSeat.name}
+                  </p>
+                  <h2
+                    className="font-display text-2xl sm:text-4xl text-white drop-shadow-[0_3px_0_rgba(0,0,0,0.65)] leading-snug"
+                    style={{textWrap: 'balance'}}
+                  >
+                    {activeWord.text}
+                  </h2>
+                  {config.showForbiddenWords &&
+                    activeWord.forbidden &&
+                    activeWord.forbidden.length > 0 && (
+                      <div className="rounded-xl bg-rose-950/90 border border-rose-400/70 px-2.5 py-1">
+                        <p className="text-[10.5px] font-extrabold text-rose-200 leading-tight">
+                          ممنوع: {activeWord.forbidden.join(' · ')}
+                        </p>
+                      </div>
+                    )}
+                </div>
+              }
+            />
+
+            {/* Danger callout bar */}
+            {isUrgent && (
+              <p className="text-center text-xs sm:text-sm font-black text-rose-200 animate-pulse-danger">
+                عجله کنید! اگر زمان تمام شود گوشی دست {currentSpeakerSeat.name} بماند -{formatFaNumber(config.endTimerPenalty ?? 20)} امتیاز می‌خورد!
+              </p>
+            )}
+
+            {/* Big One-Tap Auto-Advance Thumb Controls */}
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => recordOutcome('correct')}
-                className="game-btn game-btn-green min-h-[72px] rounded-2xl font-display text-lg sm:text-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer px-1"
+                className="game-btn game-btn-green min-h-[70px] rounded-2xl font-display text-lg sm:text-2xl flex flex-col items-center justify-center gap-0.5 cursor-pointer px-1"
               >
                 <Check className="w-7 h-7" strokeWidth={3} />
-                <span>{isDowrClassic ? 'صحیح! پاس' : 'صحیح'}</span>
+                <span>صحیح! بعدی</span>
               </button>
 
               <button
                 type="button"
-                disabled={remainingSkips <= 0}
                 onClick={() => recordOutcome('skip')}
-                className="game-btn game-btn-yellow min-h-[72px] rounded-2xl font-display text-base sm:text-lg flex flex-col items-center justify-center gap-0.5 disabled:opacity-40 cursor-pointer px-1"
+                className="game-btn game-btn-violet min-h-[70px] rounded-2xl font-display text-base sm:text-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer px-1"
               >
                 <SkipForward className="w-6 h-6" />
-                <span>
-                  {isDowrClassic
-                    ? `تعویض (+${formatFaNumber(config.foulPenalty)}ث)`
-                    : `رد (${config.maxSkipsPerTurn >= 99 ? '∞' : formatFaNumber(remainingSkips)})`}
-                </span>
+                <span>رد کردن</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => recordOutcome('foul')}
-                className="game-btn game-btn-red min-h-[72px] rounded-2xl font-display text-base sm:text-lg flex flex-col items-center justify-center gap-0.5 cursor-pointer px-1"
+                className="game-btn game-btn-red min-h-[70px] rounded-2xl font-display text-base sm:text-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer px-1"
               >
                 <AlertTriangle className="w-6 h-6" />
-                <span>
-                  {isDowrClassic
-                    ? `خطا (+${formatFaNumber(config.foulPenalty)}ث)`
-                    : `خطا ${config.foulPenalty > 0 ? `(-${formatFaNumber(config.foulPenalty)})` : ''}`}
-                </span>
+                <span>خطا (-{formatFaNumber(config.foulPenalty)})</span>
               </button>
             </div>
           </div>
         )}
 
-        {/* PAUSED */}
+        {/* === ACTIVE PLAYING: PANTOMIME & DOWR PLUS === */}
+        {phase === 'PLAYING' && activeWord && !isDowrTable && (
+          <div className="flex-1 flex flex-col justify-between gap-5">
+            <div className="flex flex-col items-center gap-2">
+              <CircularTimer
+                remainingSec={remainingSec}
+                totalSec={config.turnDurationSec}
+                accentColor={isDowrPlus ? '#38BDF8' : '#C084FC'}
+                size={136}
+              />
+              <p className="text-xs font-extrabold text-[#FFE899] tabular-nums">
+                {activeTeam.name} · امتیاز: {formatFaNumber(activeTeam.score)}
+              </p>
+            </div>
+
+            <div
+              key={activeWord.id}
+              className={`stage-panel-gold px-6 py-10 text-center flex flex-col items-center gap-4 ${
+                shakeWord ? 'animate-gentle-shake' : 'animate-card-pop'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#FFE899]">
+                <CategoryIcon id={activeWord.category} className="w-4 h-4" />
+                {CATEGORY_MAP[activeWord.category].title} · {DIFFICULTY_LABELS[activeWord.difficulty]}
+              </span>
+              <h2 className="font-display text-4xl sm:text-5xl text-white drop-shadow leading-snug">
+                {activeWord.text}
+              </h2>
+              {isDowrPlus && config.showForbiddenWords && activeWord.forbidden && activeWord.forbidden.length > 0 && (
+                <div className="rounded-xl bg-rose-950/90 border border-rose-400/70 px-4 py-2">
+                  <p className="text-xs font-extrabold text-rose-200">
+                    ممنوعه: {activeWord.forbidden.join(' · ')}
+                  </p>
+                </div>
+              )}
+              {!isDowrPlus && (
+                <p className="text-xs font-bold text-purple-200 inline-flex items-center gap-1">
+                  <Lightbulb className="w-4 h-4 text-[#FFE047]" />
+                  بدون حرف زدن؛ کلمه را اجرا کن!
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => recordOutcome('correct')}
+                className="game-btn game-btn-green min-h-[70px] rounded-2xl font-display text-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+              >
+                <Check className="w-7 h-7" strokeWidth={3} />
+                <span>صحیح!</span>
+              </button>
+              <button
+                type="button"
+                disabled={remainingSkips <= 0}
+                onClick={() => recordOutcome('skip')}
+                className="game-btn game-btn-violet min-h-[70px] rounded-2xl font-display text-lg flex flex-col items-center justify-center gap-0.5 disabled:opacity-40 cursor-pointer"
+              >
+                <SkipForward className="w-6 h-6" />
+                <span>رد ({config.maxSkipsPerTurn >= 99 ? '∞' : formatFaNumber(remainingSkips)})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => recordOutcome('foul')}
+                className="game-btn game-btn-red min-h-[70px] rounded-2xl font-display text-lg flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+              >
+                <AlertTriangle className="w-6 h-6" />
+                <span>خطا (-{formatFaNumber(config.foulPenalty)})</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* === BOMB PENALTY ALERT AT 00:00 (DOWR) === */}
+        {phase === 'BOMB_ALERT' && bombVictim && (
+          <div className="flex-1 flex flex-col items-center justify-center text-center gap-5 animate-card-pop">
+            <div className="stage-panel-pink p-7 sm:p-9 max-w-md w-full space-y-4 border-rose-400">
+              <Bomb className="w-20 h-20 text-[#FFE047] mx-auto animate-pulse-danger drop-shadow-[0_0_20px_rgba(244,63,94,0.8)]" />
+              <h1 className="font-display text-4xl sm:text-5xl text-white drop-shadow">
+                زمان تمام شد!
+              </h1>
+              <p className="text-base font-extrabold text-rose-100 leading-relaxed">
+                هنگام پایان زمان گوشی دست <strong className="text-[#FFE047]">{bombVictim.playerName}</strong> از تیم <strong className="text-[#FFE047]">{bombVictim.teamName}</strong> بود!
+              </p>
+              <div className="rounded-2xl bg-rose-950/90 border-2 border-rose-400 py-3 px-4 font-display text-3xl text-rose-200 tabular-nums">
+                -{formatFaNumber(bombVictim.penalty)} امتیاز جریمه
+              </div>
+              <button
+                type="button"
+                onClick={() => setPhase('GAME_OVER')}
+                className="game-btn game-btn-gold w-full min-h-[58px] rounded-2xl font-display text-2xl cursor-pointer"
+              >
+                مشاهده رتبه‌بندی و برنده!
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* === PAUSED === */}
         {phase === 'PAUSED' && (
           <div className="flex-1 flex flex-col items-center justify-center text-center gap-6 animate-card-pop">
-            <h2 className="font-display text-4xl text-[#162238] dark:text-white">بازی متوقف شد</h2>
-            <p className="text-sm font-bold text-[#4E6180] dark:text-slate-300 tabular-nums">
-              {isDowrClassic
-                ? `زمان سپری‌شده: ${formatFaNumber(elapsedSec)} ثانیه`
-                : `زمان باقی‌مانده: ${formatFaNumber(remainingSec)} ثانیه`}
+            <h2 className="font-display text-4xl text-[#FFE047]">بازی متوقف شد</h2>
+            <p className="text-base font-bold text-purple-100 tabular-nums">
+              زمان باقی‌مانده: {formatClockMMSS(remainingSec)}
             </p>
             <button
               type="button"
               onClick={() => setPhase('PLAYING')}
-              className={`game-btn w-full max-w-xs min-h-[56px] rounded-2xl font-display text-2xl flex items-center justify-center gap-2 cursor-pointer ${
-                isDowrClassic ? 'game-btn-orange' : 'game-btn-violet'
-              }`}
+              className="game-btn game-btn-gold w-full max-w-xs min-h-[56px] rounded-2xl font-display text-2xl flex items-center justify-center gap-2 cursor-pointer"
             >
               <Play className="w-6 h-6 fill-current" />
               <span>ادامه بازی</span>
@@ -899,247 +912,175 @@ export function ActiveGameView({
           </div>
         )}
 
-        {/* TURN SUMMARY */}
+        {/* === TURN SUMMARY (Pantomime / Dowr Plus) === */}
         {phase === 'TURN_SUMMARY' && (
-          <div className="flex-1 flex flex-col justify-between gap-6 animate-card-pop">
-            <div className="text-center space-y-2 pt-2">
-              <p className="text-xs font-extrabold text-[#5C7194] dark:text-slate-400">
-                پایان نوبت {activeTeam.name}
-              </p>
-              <h2 className="font-display text-4xl text-[#162238] dark:text-white">
-                {turnLogs.some((l) => l.result === 'correct') ? 'آفرین! عالی بود' : 'نوبت تمام شد'}
+          <div className="flex-1 flex flex-col justify-between gap-5 animate-card-pop">
+            <div className="text-center space-y-1.5">
+              <p className="text-xs font-extrabold text-purple-200">پایان نوبت {activeTeam.name}</p>
+              <h2 className="font-display text-4xl text-[#FFE047]">
+                {turnLogs.some((l) => l.result === 'correct') ? 'عالی بود!' : 'وقت تمام شد'}
               </h2>
-              <p className="text-sm font-bold text-[#4E6180] dark:text-slate-300 tabular-nums">
-                {isDowrClassic ? (
-                  <>
-                    زمان کل {activeTeam.name}:{' '}
-                    <strong className="text-[#F25F16]">
-                      {formatSecondsCompact(activeTeam.totalTimeUsedSec)}
-                    </strong>
-                  </>
-                ) : (
-                  <>
-                    مجموع امتیاز {activeTeam.name}:{' '}
-                    <strong className="text-[#6D4EF2] dark:text-[#A894FF]">
-                      {formatFaNumber(activeTeam.score)} امتیاز
-                    </strong>
-                  </>
-                )}
+              <p className="text-sm font-extrabold text-white tabular-nums">
+                مجموع امتیاز تیم: {formatFaNumber(activeTeam.score)}
               </p>
             </div>
-
-            <div className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] divide-y divide-[#EDF5FF] dark:divide-[#243252] overflow-hidden">
-              {turnLogs.length === 0 ? (
-                <p className="p-6 text-center text-sm font-semibold text-[#5C7194] dark:text-slate-400">
-                  کلمه‌ای در این نوبت ثبت نشد.
-                </p>
-              ) : (
-                turnLogs.map((log) => (
-                  <div key={log.id} className="px-4 py-3.5 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-extrabold text-[#162238] dark:text-white truncate">
-                        {log.word}
-                      </p>
-                      <p className="text-xs font-semibold text-[#5C7194] dark:text-slate-400">
-                        {CATEGORY_MAP[log.category].shortTitle} ·{' '}
-                        {log.result === 'correct'
-                          ? 'صحیح'
-                          : log.result === 'skip'
-                          ? 'تعویض شد'
-                          : log.result === 'foul'
-                          ? 'خطا'
-                          : 'پایان زمان'}
-                      </p>
-                    </div>
-                    {isDowrClassic ? (
-                      <span
-                        className={`text-sm font-extrabold tabular-nums shrink-0 ${
-                          log.result === 'correct' ? 'text-[#12B066]' : 'text-[#E03A3A]'
-                        }`}
-                      >
-                        {formatSecondsCompact(log.timeUsedSec)}
-                      </span>
-                    ) : (
-                      <span
-                        className={`text-sm font-extrabold tabular-nums shrink-0 ${
-                          log.pointsDelta > 0
-                            ? 'text-[#12B066]'
-                            : log.pointsDelta < 0
-                            ? 'text-[#E03A3A]'
-                            : 'text-slate-400'
-                        }`}
-                      >
-                        {log.pointsDelta > 0
-                          ? `+${formatFaNumber(log.pointsDelta)}`
-                          : formatFaNumber(log.pointsDelta)}
-                      </span>
-                    )}
-                  </div>
-                ))
-              )}
+            <div className="stage-panel divide-y divide-purple-500/25 overflow-hidden">
+              {turnLogs.map((log) => (
+                <div key={log.id} className="px-4 py-3 flex items-center justify-between gap-3 text-sm">
+                  <span className="font-extrabold text-white truncate">{log.word}</span>
+                  <span
+                    className={`font-extrabold tabular-nums shrink-0 ${
+                      log.pointsDelta > 0 ? 'text-[#4CF59F]' : 'text-rose-300'
+                    }`}
+                  >
+                    {log.pointsDelta > 0
+                      ? `+${formatFaNumber(log.pointsDelta)}`
+                      : formatFaNumber(log.pointsDelta)}
+                  </span>
+                </div>
+              ))}
             </div>
-
-            <AdBannerSlot
-              config={adConfig}
-              placement="turn_summary"
-              onOpenAdSettings={onOpenAdSettings}
-            />
-
+            <AdBannerSlot config={adConfig} placement="turn_summary" onOpenAdSettings={onOpenAdSettings} />
             <button
               type="button"
               onClick={advanceNextTurn}
-              className={`game-btn w-full min-h-[58px] rounded-2xl font-display text-2xl cursor-pointer ${
-                isDowrClassic ? 'game-btn-orange' : 'game-btn-violet'
-              }`}
+              className="game-btn game-btn-gold w-full min-h-[58px] rounded-2xl font-display text-2xl cursor-pointer"
             >
               {currentTeamIdx + 1 < teams.length || currentRound < config.rounds
-                ? 'پاس گوشی به تیم بعدی'
-                : 'مشاهده سکو و برنده نهایی'}
+                ? 'نوبت تیم بعدی'
+                : 'مشاهده برنده نهایی'}
             </button>
           </div>
         )}
 
-        {/* GAME OVER / PLAYFUL VICTORY PODIUM */}
+        {/* === GAME OVER / GOLDEN TROPHY RANKINGS PODIUM matching screenshots #11 & #12 === */}
         {phase === 'GAME_OVER' && (
-          <div className="flex-1 flex flex-col justify-between gap-6 animate-card-pop">
-            <div className="game-card bg-gradient-to-br from-[#FFD447] via-[#FFB703] to-[#F28C00] border-[#FFE899] border-b-[#B86A00] text-[#3D2600] p-6 sm:p-8 text-center space-y-3">
-              <Trophy className="w-16 h-16 text-white drop-shadow-[0_4px_0_rgba(184,106,0,0.6)] mx-auto animate-float-slow" />
-              <p className="text-xs font-extrabold tracking-wide uppercase">
-                {isDowrClassic ? 'قهرمان کمترین زمان (دُور کلاسیک)' : 'قهرمان مسابقه'}
-              </p>
-              <h1 className="font-display text-4xl sm:text-5xl text-white drop-shadow-[0_3px_0_rgba(145,76,0,0.55)]">
-                {rankedTeams[0]?.name}
-              </h1>
-              <p className="text-sm font-extrabold tabular-nums">
-                {isDowrClassic
-                  ? `زمان کل: ${formatSecondsCompact(rankedTeams[0]?.totalTimeUsedSec ?? 0)} · ${formatFaNumber(rankedTeams[0]?.correctCount ?? 0)} درست`
-                  : `${formatFaNumber(rankedTeams[0]?.score ?? 0)} امتیاز · ${formatFaNumber(rankedTeams[0]?.correctCount ?? 0)} حدس درست`}
-              </p>
+          <div className="flex-1 flex flex-col justify-between gap-5 animate-card-pop">
+            <div className="stage-panel-gold p-6 sm:p-8 text-center space-y-3 relative overflow-hidden">
+              <div className="relative z-10 flex flex-col items-center gap-2">
+                <Trophy className="w-16 h-16 text-[#FFE047] drop-shadow-[0_4px_14px_rgba(255,224,71,0.75)] animate-float-slow" />
+                <span className="px-3 py-1 rounded-full bg-[#FFE047]/20 border border-[#FFE047] text-[#FFE899] text-xs font-extrabold">
+                  قهرمان بازی
+                </span>
+                <h1 className="font-display text-4xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-b from-[#FFF7B2] via-[#FFD447] to-[#FF8A00]">
+                  {rankedTeams[0]?.name} برنده شد!
+                </h1>
+                <p className="text-sm font-extrabold text-purple-100 tabular-nums">
+                  {formatFaNumber(rankedTeams[0]?.score ?? 0)} امتیاز · {formatFaNumber(rankedTeams[0]?.correctCount ?? 0)} حدس صحیح
+                </p>
+              </div>
             </div>
 
-            <div className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] overflow-hidden">
-              <div className="px-5 py-3.5 border-b-2 border-[#EDF5FF] dark:border-[#243252] text-xs font-extrabold text-[#5C7194] dark:text-slate-400">
-                {isDowrClassic
-                  ? 'جدول نهایی دُور کلاسیک (کمترین زمان کل برنده است)'
-                  : 'جدول نهایی امتیازات'}
+            {/* Full Rankings Table (1st, 2nd, 3rd...) */}
+            <div className="stage-panel overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-purple-500/35 flex items-center justify-between text-xs font-extrabold text-[#FFE899]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Crown className="w-4 h-4" />
+                  رده‌بندی کامل تیم‌ها (رتبه اول تا آخر)
+                </span>
+                <span>برنده / بازنده</span>
               </div>
-              <div className="divide-y divide-[#EDF5FF] dark:divide-[#243252]">
+              <div className="divide-y divide-purple-500/25">
                 {rankedTeams.map((t, idx) => {
-                  const widthPct = isDowrClassic
-                    ? (() => {
-                        const worst = Math.max(1, ...rankedTeams.map((x) => x.totalTimeUsedSec));
-                        return Math.max(12, Math.round((t.totalTimeUsedSec / worst) * 100));
-                      })()
-                    : (() => {
-                        const maxScore = Math.max(1, rankedTeams[0]?.score ?? 1);
-                        return Math.max(10, Math.round((Math.max(0, t.score) / maxScore) * 100));
-                      })();
-
+                  const isWinner = idx === 0;
+                  const rankLabel = ['اول', 'دوم', 'سوم', 'چهارم', 'پنجم'][idx] ?? formatFaNumber(idx + 1);
                   return (
-                    <div key={t.id} className="p-4 space-y-2">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className={`w-8 h-8 rounded-xl text-xs font-extrabold tabular-nums flex items-center justify-center shrink-0 ${
-                              idx === 0
-                                ? 'bg-[#FFD447] text-[#3D2600]'
-                                : 'bg-[#EDF5FF] dark:bg-[#243252] text-[#162238] dark:text-white'
-                            }`}
-                          >
-                            {formatFaNumber(idx + 1)}
-                          </span>
-                          <span className="w-3.5 h-3.5 rounded-full shrink-0" style={{backgroundColor: t.color}} />
-                          <span className="font-extrabold text-[#162238] dark:text-white truncate">
+                    <div
+                      key={t.id}
+                      className={`p-4 flex items-center justify-between gap-3 ${
+                        isWinner ? 'bg-[#FFE047]/12' : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`w-9 h-9 rounded-xl font-display text-lg flex items-center justify-center shrink-0 ${
+                            isWinner
+                              ? 'bg-[#FFE047] text-[#361800]'
+                              : idx === 1
+                              ? 'bg-slate-200 text-slate-900'
+                              : idx === 2
+                              ? 'bg-amber-700 text-amber-50'
+                              : 'bg-purple-900/80 text-purple-200'
+                          }`}
+                        >
+                          {formatFaNumber(idx + 1)}
+                        </span>
+                        <PlayerAvatar index={t.avatarIds?.[0] ?? idx} ringColor={t.color} size={40} isLeader={isWinner} />
+                        <div className="min-w-0">
+                          <p className="font-extrabold text-white truncate">
                             {t.name}
-                          </span>
+                            <span className="text-[11px] font-bold text-[#FFE899] mr-2">
+                              (تیم {rankLabel})
+                            </span>
+                          </p>
+                          <p className="text-[11px] font-semibold text-purple-200/85 tabular-nums">
+                            صحیح: {formatFaNumber(t.correctCount)} · خطا: {formatFaNumber(t.foulCount)}
+                            {(t.bombPenaltyCount ?? 0) > 0 && ` · جریمه پایان وقت: ${formatFaNumber(t.bombPenaltyCount ?? 0)}`}
+                          </p>
                         </div>
-                        <span className="text-base font-display text-[#162238] dark:text-white tabular-nums shrink-0">
-                          {isDowrClassic
-                            ? formatSecondsCompact(t.totalTimeUsedSec)
-                            : `${formatFaNumber(t.score)} امتیاز`}
-                        </span>
                       </div>
-                      <div className="h-2.5 rounded-full bg-[#EDF5FF] dark:bg-[#243252] overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{width: `${widthPct}%`, backgroundColor: t.color}}
-                        />
-                      </div>
-                      <div className="flex items-center gap-3 text-[11px] font-bold text-[#5C7194] dark:text-slate-400 tabular-nums">
-                        <span>درست: {formatFaNumber(t.correctCount)}</span>
-                        <span>·</span>
-                        <span>خطا: {formatFaNumber(t.foulCount)}</span>
-                        <span>·</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          زمان: {formatSecondsCompact(t.totalTimeUsedSec)}
-                        </span>
-                      </div>
+                      <span
+                        className={`font-display text-2xl tabular-nums shrink-0 ${
+                          t.score < 0 ? 'text-rose-300' : isWinner ? 'text-[#FFE047]' : 'text-white'
+                        }`}
+                      >
+                        {formatFaNumber(t.score)}
+                      </span>
                     </div>
                   );
                 })}
               </div>
             </div>
 
-            <AdBannerSlot
-              config={adConfig}
-              placement="game_over"
-              onOpenAdSettings={onOpenAdSettings}
-            />
+            <AdBannerSlot config={adConfig} placement="game_over" onOpenAdSettings={onOpenAdSettings} />
 
             <div className="grid sm:grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={restartMatch}
-                className={`game-btn min-h-[56px] rounded-2xl font-display text-xl flex items-center justify-center gap-2 cursor-pointer ${
-                  isDowrClassic ? 'game-btn-orange' : 'game-btn-violet'
-                }`}
+                className="game-btn game-btn-gold min-h-[56px] rounded-2xl font-display text-2xl flex items-center justify-center gap-2 cursor-pointer"
               >
                 <RotateCcw className="w-5 h-5" />
-                <span>بازی مجدد با همین تیم‌ها</span>
+                <span>دوباره بازی کن</span>
               </button>
               <button
                 type="button"
                 onClick={onExit}
-                className="game-btn game-btn-slate min-h-[56px] rounded-2xl font-display text-xl cursor-pointer"
+                className="game-btn game-btn-blue min-h-[56px] rounded-2xl font-display text-2xl cursor-pointer"
               >
-                بازگشت به خانه
+                بازگشت به منو
               </button>
             </div>
           </div>
         )}
       </main>
 
-      {/* Confirm Exit Modal */}
+      {/* Exit modal */}
       {confirmExit && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-          role="dialog"
-          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
           onClick={() => setConfirmExit(false)}
         >
           <div
-            className="w-full max-w-sm game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] p-6 space-y-4 shadow-xl animate-card-pop"
+            className="w-full max-w-sm stage-panel p-6 space-y-4 animate-card-pop"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="font-display text-2xl text-[#162238] dark:text-white">
-              خروج از مسابقه فعلی؟
-            </h3>
-            <p className="text-sm font-medium text-[#4E6180] dark:text-slate-300">
-              امتیازها و زمان‌های این دور ذخیره نشده و به صفحه اصلی برمی‌گردید.
+            <h3 className="font-display text-2xl text-[#FFE047]">خروج از مسابقه؟</h3>
+            <p className="text-sm font-medium text-purple-100">
+              امتیازهای این دور ذخیره نشده و به صفحه اصلی برمی‌گردید.
             </p>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmExit(false)}
-                className="game-btn game-btn-slate min-h-[48px] rounded-xl font-extrabold text-sm cursor-pointer"
+                className="game-btn game-btn-glass min-h-[46px] rounded-xl font-extrabold text-sm cursor-pointer"
               >
                 ادامه بازی
               </button>
               <button
                 type="button"
                 onClick={onExit}
-                className="game-btn game-btn-red min-h-[48px] rounded-xl font-extrabold text-sm cursor-pointer"
+                className="game-btn game-btn-red min-h-[46px] rounded-xl font-extrabold text-sm cursor-pointer"
               >
                 خروج
               </button>

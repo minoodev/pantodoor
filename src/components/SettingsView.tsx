@@ -4,11 +4,11 @@ import {
   Copy,
   Download,
   Megaphone,
-  Moon,
   Send,
   Smartphone,
-  Sun,
+  Sparkles,
   Trash2,
+  Vibrate,
   Volume2,
 } from 'lucide-react';
 import {useMemo, useState} from 'react';
@@ -123,12 +123,13 @@ window.PantomDowrAds = {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-28 md:pb-14 space-y-6">
-      <div className="game-card bg-gradient-to-l from-[#359EFF] to-[#1F7AE0] border-[#8ECBFF] border-b-[#1355A3] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Header Banner */}
+      <div className="stage-panel-violet p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-bold text-[#FFF3B0]">
+          <p className="text-xs font-extrabold text-[#FFE047]">
             پکیج اندروید: <span className="font-mono">{PACKAGE_NAME}</span>
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl drop-shadow mt-0.5">
+          <h1 className="font-display text-3xl sm:text-4xl text-white drop-shadow-[0_3px_0_rgba(0,0,0,0.45)] mt-0.5">
             تنظیمات، اعلان و تبلیغات
           </h1>
         </div>
@@ -145,43 +146,28 @@ window.PantomDowrAds = {
         </div>
       </div>
 
-      {/* Appearance & Audio */}
-      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] p-5 sm:p-6 space-y-4">
-        <h2 className="font-display text-2xl text-[#162238] dark:text-white inline-flex items-center gap-2">
-          <Volume2 className="w-5 h-5 text-[#1E3085] dark:text-[#748FFC]" />
-          <span>ظاهر، صدا و رفتار بازی</span>
+      {/* Audio & Behavior */}
+      <section className="stage-panel p-5 sm:p-6 space-y-4">
+        <h2 className="font-display text-2xl text-white inline-flex items-center gap-2">
+          <Sparkles className="w-5 h-5 text-[#FFE047]" />
+          <span>صدا، لرزش و رفتار بازی</span>
         </h2>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <button
-            type="button"
-            onClick={() =>
-              onUpdateSettings({
-                ...settings,
-                theme: settings.theme === 'dark' ? 'light' : 'dark',
-              })
-            }
-            className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-[#1C2334] cursor-pointer"
-          >
-            <span className="text-sm font-semibold text-slate-900 dark:text-white">
-              {settings.theme === 'dark' ? 'حالت تاریک' : 'حالت روشن'}
-            </span>
-            {settings.theme === 'dark' ? (
-              <Moon className="w-4 h-4 text-[#748FFC]" />
-            ) : (
-              <Sun className="w-4 h-4 text-amber-500" />
-            )}
-          </button>
-
+        <div className="grid sm:grid-cols-3 gap-3">
           <button
             type="button"
             onClick={() =>
               onUpdateSettings({...settings, soundEnabled: !settings.soundEnabled})
             }
-            className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-[#1C2334] cursor-pointer"
+            className={`game-btn min-h-[56px] p-3.5 rounded-2xl flex items-center justify-between gap-2 cursor-pointer ${
+              settings.soundEnabled ? 'game-btn-green' : 'game-btn-slate'
+            }`}
           >
-            <span className="text-sm font-semibold text-slate-900 dark:text-white">افکت‌های صوتی</span>
-            <span className={`text-xs font-bold ${settings.soundEnabled ? 'text-[#0CA678]' : 'text-slate-400'}`}>
+            <span className="text-sm font-extrabold inline-flex items-center gap-2">
+              <Volume2 className="w-4 h-4" />
+              <span>افکت‌های صوتی و آهنگ</span>
+            </span>
+            <span className="text-xs font-extrabold">
               {settings.soundEnabled ? 'روشن' : 'خاموش'}
             </span>
           </button>
@@ -191,10 +177,15 @@ window.PantomDowrAds = {
             onClick={() =>
               onUpdateSettings({...settings, vibrateEnabled: !settings.vibrateEnabled})
             }
-            className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-[#1C2334] cursor-pointer"
+            className={`game-btn min-h-[56px] p-3.5 rounded-2xl flex items-center justify-between gap-2 cursor-pointer ${
+              settings.vibrateEnabled ? 'game-btn-blue' : 'game-btn-slate'
+            }`}
           >
-            <span className="text-sm font-semibold text-slate-900 dark:text-white">لرزش لمسی</span>
-            <span className={`text-xs font-bold ${settings.vibrateEnabled ? 'text-[#0CA678]' : 'text-slate-400'}`}>
+            <span className="text-sm font-extrabold inline-flex items-center gap-2">
+              <Vibrate className="w-4 h-4" />
+              <span>لرزش لمسی</span>
+            </span>
+            <span className="text-xs font-extrabold">
               {settings.vibrateEnabled ? 'روشن' : 'خاموش'}
             </span>
           </button>
@@ -206,25 +197,25 @@ window.PantomDowrAds = {
               onHistoryCleared();
               onToast('تاریخچه بازی‌ها پاک شد.');
             }}
-            className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 hover:bg-red-50 dark:hover:bg-red-950/20 text-[#E03131] cursor-pointer"
+            className="game-btn game-btn-red min-h-[56px] p-3.5 rounded-2xl flex items-center justify-between gap-2 cursor-pointer"
           >
-            <span className="text-sm font-semibold">پاک کردن تاریخچه</span>
+            <span className="text-sm font-extrabold">پاک کردن تاریخچه</span>
             <Trash2 className="w-4 h-4" />
           </button>
         </div>
       </section>
 
       {/* Active Push / Local Notifications */}
-      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] p-5 sm:p-6 space-y-5">
+      <section className="stage-panel-gold p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl text-[#162238] dark:text-white inline-flex items-center gap-2">
-              <Bell className="w-5 h-5 text-[#E8590C]" />
+            <h2 className="font-display text-2xl text-white inline-flex items-center gap-2">
+              <Bell className="w-5 h-5 text-[#FFE047]" />
               <span>اعلان‌ها و یادآورهای فعال (نوتیفیکیشن)</span>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p className="text-xs text-purple-200/80 mt-1">
               وضعیت مجوز دستگاه:{' '}
-              <strong className="text-slate-800 dark:text-slate-200">
+              <strong className="text-[#FFE047]">
                 {notifPerm === 'granted'
                   ? 'فعال'
                   : notifPerm === 'denied'
@@ -238,13 +229,13 @@ window.PantomDowrAds = {
           <button
             type="button"
             onClick={() => void handleRequestNotif()}
-            className="game-btn game-btn-orange min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap"
+            className="game-btn game-btn-gold min-h-[46px] px-5 rounded-2xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap"
           >
             {notifPerm === 'granted' ? 'مجوز فعال است' : 'فعال‌سازی اعلان'}
           </button>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid md:grid-cols-2 gap-4 pt-3 border-t border-amber-400/25">
           <div className="space-y-3">
             <button
               type="button"
@@ -257,13 +248,13 @@ window.PantomDowrAds = {
                   },
                 })
               }
-              className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-[#1C2334] flex items-center justify-between gap-3 cursor-pointer text-right"
+              className="w-full p-3.5 rounded-2xl bg-[#12072D]/80 border border-purple-400/35 flex items-center justify-between gap-3 cursor-pointer text-right hover:border-amber-300/60"
             >
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">کلمه روزانه</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">ارسال چالش یک کلمه تازه هر روز</p>
+                <p className="text-sm font-extrabold text-white">کلمه روزانه</p>
+                <p className="text-xs text-purple-200/70">ارسال چالش یک کلمه تازه هر روز</p>
               </div>
-              <span className={`text-xs font-bold shrink-0 ${settings.notifications.dailyWordReminder ? 'text-[#0CA678]' : 'text-slate-400'}`}>
+              <span className={`text-xs font-extrabold shrink-0 ${settings.notifications.dailyWordReminder ? 'text-[#4CF59F]' : 'text-purple-300/50'}`}>
                 {settings.notifications.dailyWordReminder ? 'فعال' : 'خاموش'}
               </span>
             </button>
@@ -279,13 +270,13 @@ window.PantomDowrAds = {
                   },
                 })
               }
-              className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-[#1C2334] flex items-center justify-between gap-3 cursor-pointer text-right"
+              className="w-full p-3.5 rounded-2xl bg-[#12072D]/80 border border-purple-400/35 flex items-center justify-between gap-3 cursor-pointer text-right hover:border-amber-300/60"
             >
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">یادآور دورهمی شبانه</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">اطلاع‌رسانی در شب‌های مهمانی انتخابی</p>
+                <p className="text-sm font-extrabold text-white">یادآور دورهمی شبانه</p>
+                <p className="text-xs text-purple-200/70">اطلاع‌رسانی در شب‌های مهمانی انتخابی</p>
               </div>
-              <span className={`text-xs font-bold shrink-0 ${settings.notifications.weekendPartyReminder ? 'text-[#0CA678]' : 'text-slate-400'}`}>
+              <span className={`text-xs font-extrabold shrink-0 ${settings.notifications.weekendPartyReminder ? 'text-[#4CF59F]' : 'text-purple-300/50'}`}>
                 {settings.notifications.weekendPartyReminder ? 'فعال' : 'خاموش'}
               </span>
             </button>
@@ -293,7 +284,7 @@ window.PantomDowrAds = {
 
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span className="text-xs font-extrabold text-purple-100">
                 ساعت یادآور
               </span>
               <input
@@ -305,12 +296,12 @@ window.PantomDowrAds = {
                     notifications: {...settings.notifications, reminderTime: e.target.value},
                   })
                 }
-                className="min-h-[40px] rounded-xl bg-slate-100 dark:bg-[#1F2638] px-3 text-sm font-semibold text-slate-900 dark:text-white tabular-nums"
+                className="min-h-[42px] rounded-xl bg-[#12072D] border-2 border-purple-400/45 px-3 text-sm font-extrabold text-[#FFE047] tabular-nums focus:outline-none focus:border-[#FFE047]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+              <span className="text-xs font-extrabold text-purple-100 block">
                 روزهای فعال
               </span>
               <div className="grid grid-cols-7 gap-1.5">
@@ -321,10 +312,10 @@ window.PantomDowrAds = {
                       key={day.id}
                       type="button"
                       onClick={() => toggleDay(day.id)}
-                      className={`min-h-[40px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                      className={`min-h-[42px] rounded-xl text-xs font-extrabold cursor-pointer transition-all ${
                         active
-                          ? 'bg-[#E8590C] text-white'
-                          : 'bg-slate-100 dark:bg-[#1F2638] text-slate-600 dark:text-slate-400'
+                          ? 'bg-gradient-to-b from-[#FFE047] to-[#EA6800] text-[#361800] border border-[#FFF2A6] shadow-[0_0_10px_rgba(255,224,71,0.4)]'
+                          : 'bg-[#12072D]/80 text-purple-200/70 border border-purple-400/30'
                       }`}
                     >
                       {day.label}
@@ -338,7 +329,7 @@ window.PantomDowrAds = {
               <button
                 type="button"
                 onClick={() => void handleSendTest('daily')}
-                className="min-h-[40px] rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-[#1F2638] cursor-pointer"
+                className="game-btn game-btn-blue min-h-[42px] rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>تست کلمه روزانه</span>
@@ -346,7 +337,7 @@ window.PantomDowrAds = {
               <button
                 type="button"
                 onClick={() => void handleSendTest('party')}
-                className="min-h-[40px] rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-[#1F2638] cursor-pointer"
+                className="game-btn game-btn-violet min-h-[42px] rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>تست یادآور شبانه</span>
@@ -356,20 +347,20 @@ window.PantomDowrAds = {
         </div>
 
         {notifLog.length > 0 && (
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <div className="pt-3 border-t border-amber-400/20 space-y-2">
+            <p className="text-xs font-extrabold text-purple-200/80">
               آخرین اعلان‌های ارسالی ({formatFaNumber(notifLog.length)})
             </p>
             <div className="space-y-1.5">
               {notifLog.slice(0, 3).map((item) => (
                 <div
                   key={item.id}
-                  className="text-xs px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1C2334] flex items-center justify-between gap-3"
+                  className="text-xs px-3 py-2.5 rounded-xl bg-[#12072D]/75 border border-purple-400/25 flex items-center justify-between gap-3"
                 >
-                  <span className="truncate text-slate-800 dark:text-slate-200 font-medium">
+                  <span className="truncate text-white font-semibold">
                     {item.title} — {item.body}
                   </span>
-                  <span className="text-[11px] text-slate-500 shrink-0">
+                  <span className="text-[11px] text-[#FFE047] font-bold shrink-0">
                     {item.deliveredVia === 'system' ? 'سیستمی' : 'درون‌برنامه'}
                   </span>
                 </div>
@@ -380,14 +371,14 @@ window.PantomDowrAds = {
       </section>
 
       {/* Banner Ads & Android Store Configuration */}
-      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] p-5 sm:p-6 space-y-5">
+      <section className="stage-panel-blue p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl text-[#162238] dark:text-white inline-flex items-center gap-2">
-              <Megaphone className="w-5 h-5 text-[#1E3085] dark:text-[#748FFC]" />
+            <h2 className="font-display text-2xl text-white inline-flex items-center gap-2">
+              <Megaphone className="w-5 h-5 text-[#FFE047]" />
               <span>مدیریت تبلیغات بنری (تپسل، ادوری، یکتانت، AdMob، بازار)</span>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p className="text-xs text-sky-100/80 mt-1">
               این برنامه کاملاً رایگان است و جایگاه‌های بنری استاندارد برای کسب درآمد آماده اتصال هستند.
             </p>
           </div>
@@ -399,10 +390,8 @@ window.PantomDowrAds = {
                 ads: {...settings.ads, bannersEnabled: !settings.ads.bannersEnabled},
               })
             }
-            className={`min-h-[40px] px-4 rounded-xl text-xs font-bold cursor-pointer ${
-              settings.ads.bannersEnabled
-                ? 'bg-[#0CA678] text-white'
-                : 'bg-slate-200 dark:bg-[#232B3E] text-slate-700 dark:text-slate-300'
+            className={`game-btn min-h-[42px] px-4 rounded-xl text-xs font-extrabold cursor-pointer ${
+              settings.ads.bannersEnabled ? 'game-btn-green' : 'game-btn-slate'
             }`}
           >
             {settings.ads.bannersEnabled ? 'بنرها فعال' : 'بنرها خاموش'}
@@ -423,10 +412,10 @@ window.PantomDowrAds = {
                     ads: {...settings.ads, activeNetwork: net},
                   })
                 }
-                className={`min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+                className={`min-h-[44px] px-3 rounded-xl border-2 text-xs font-extrabold cursor-pointer transition-all ${
                   active
-                    ? 'border-[#1E3085] dark:border-[#5C7CFA] bg-indigo-50/70 dark:bg-indigo-950/30 text-[#1E3085] dark:text-[#91A7FF]'
-                    : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                    ? 'border-[#FFE047] bg-[#FFE047] text-[#361800] shadow-[0_0_12px_rgba(255,224,71,0.45)]'
+                    : 'border-sky-300/30 bg-[#0D1A4F]/70 text-sky-100 hover:border-sky-200/60'
                 }`}
               >
                 {AD_NETWORK_LABELS[net].name}
@@ -435,13 +424,13 @@ window.PantomDowrAds = {
           })}
         </div>
 
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-sky-100/80">
           {AD_NETWORK_LABELS[activeNet].desc}
         </p>
 
         <div className="grid sm:grid-cols-2 gap-3">
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <span className="text-xs font-extrabold text-sky-100">
               شناسه اپلیکیشن (App ID)
             </span>
             <input
@@ -458,12 +447,12 @@ window.PantomDowrAds = {
                 })
               }
               placeholder="مثال: ca-app-pub-xxxx یا کلید تپسل"
-              className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3.5 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]"
+              className="w-full min-h-[46px] rounded-xl border-2 border-sky-300/35 bg-[#0D1A4F]/85 px-3.5 text-sm font-mono text-white placeholder:text-sky-200/40 focus:outline-none focus:border-[#FFE047]"
             />
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <span className="text-xs font-extrabold text-sky-100">
               شناسه جایگاه بنر (Banner Zone / Unit ID)
             </span>
             <input
@@ -480,12 +469,12 @@ window.PantomDowrAds = {
                 })
               }
               placeholder="مثال: banner_bottom_main"
-              className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3.5 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]"
+              className="w-full min-h-[46px] rounded-xl border-2 border-sky-300/35 bg-[#0D1A4F]/85 px-3.5 text-sm font-mono text-white placeholder:text-sky-200/40 focus:outline-none focus:border-[#FFE047]"
             />
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() =>
@@ -494,7 +483,7 @@ window.PantomDowrAds = {
                 ads: {...settings.ads, testMode: !settings.ads.testMode},
               })
             }
-            className="min-h-[40px] px-3.5 rounded-xl bg-slate-100 dark:bg-[#1F2638] text-xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer"
+            className="game-btn game-btn-slate min-h-[42px] px-4 rounded-xl text-xs font-extrabold cursor-pointer"
           >
             حالت نمایش: {settings.ads.testMode ? 'آزمایشی (Test Mode)' : 'زنده (Live SDK)'}
           </button>
@@ -506,7 +495,7 @@ window.PantomDowrAds = {
                 ads: {...settings.ads, houseAdFallback: !settings.ads.houseAdFallback},
               })
             }
-            className="min-h-[40px] px-3.5 rounded-xl bg-slate-100 dark:bg-[#1F2638] text-xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer"
+            className="game-btn game-btn-slate min-h-[42px] px-4 rounded-xl text-xs font-extrabold cursor-pointer"
           >
             کادر جایگزین بنر: {settings.ads.houseAdFallback ? 'نمایش داده شود' : 'مخفی'}
           </button>
@@ -514,31 +503,31 @@ window.PantomDowrAds = {
 
         {/* Live Preview of Banner Slot */}
         <div className="pt-2 space-y-2">
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
+          <span className="text-xs font-extrabold text-sky-100/80 block">
             پیش‌نمایش زنده جایگاه بنر:
           </span>
           <AdBannerSlot config={settings.ads} placement="settings_preview" />
         </div>
 
         {/* Android WebView / Capacitor Bridge Snippet */}
-        <div className="rounded-xl bg-[#0F172A] text-slate-100 p-4 space-y-2.5">
+        <div className="rounded-2xl bg-[#090D24] border border-indigo-400/35 text-slate-100 p-4 space-y-2.5">
           <div className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-300">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#FFE047]">
               <Smartphone className="w-4 h-4" />
               <span>کد پل اتصال به WebView اندروید ({PACKAGE_NAME})</span>
             </span>
             <button
               type="button"
               onClick={() => void handleCopySnippet()}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-extrabold text-white bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg cursor-pointer"
             >
-              {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedCode ? <Check className="w-3.5 h-3.5 text-[#4CF59F]" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedCode ? 'کپی شد' : 'کپی کد'}</span>
             </button>
           </div>
           <pre
             dir="ltr"
-            className="text-[11px] leading-relaxed font-mono overflow-x-auto text-slate-300 text-left"
+            className="text-[11px] leading-relaxed font-mono overflow-x-auto text-sky-100/85 text-left"
           >
             {integrationSnippet}
           </pre>

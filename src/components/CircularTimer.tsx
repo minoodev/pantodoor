@@ -12,7 +12,7 @@ interface CircularTimerProps {
 export function CircularTimer({
   remainingSec,
   totalSec,
-  accentColor = '#1F7AE0',
+  accentColor = '#FFE047',
   size = 136,
   label,
   countUp = false,
@@ -29,11 +29,15 @@ export function CircularTimer({
 
   const isUrgent = !countUp && remainingSec <= 10 && remainingSec > 0;
   const isTimeUp = !countUp && remainingSec === 0;
-  const strokeColor = isTimeUp || isUrgent ? '#E03A3A' : accentColor;
+  const strokeColor = isTimeUp || isUrgent ? '#FF4D6D' : accentColor;
 
   return (
     <div
-      className="relative inline-flex items-center justify-center shrink-0 rounded-full bg-white dark:bg-[#19233D] shadow-[0_6px_0_rgba(19,85,163,0.14)] dark:shadow-[0_6px_0_rgba(0,0,0,0.35)]"
+      className={`relative inline-flex items-center justify-center shrink-0 rounded-full bg-gradient-to-b from-[#2A1463] to-[#140836] border-2 ${
+        isUrgent || isTimeUp
+          ? 'border-[#FF6B7B] shadow-[0_0_26px_rgba(255,77,109,0.65)] animate-pulse-danger'
+          : 'border-amber-300/60 shadow-[0_0_22px_rgba(255,224,71,0.28)]'
+      }`}
       style={{width: size, height: size}}
     >
       <svg className="-rotate-90" width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
@@ -42,9 +46,8 @@ export function CircularTimer({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="currentColor"
+          stroke="rgba(139, 92, 246, 0.28)"
           strokeWidth={strokeWidth}
-          className="text-[#E3EEFA] dark:text-[#283554]"
         />
         <circle
           cx={size / 2}
@@ -56,22 +59,21 @@ export function CircularTimer({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          style={{transition: 'stroke-dashoffset 240ms linear, stroke 180ms ease'}}
+          style={{
+            transition: 'stroke-dashoffset 240ms linear, stroke 180ms ease',
+            filter: `drop-shadow(0 0 6px ${strokeColor})`,
+          }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center select-none">
         <span
-          className={`tabular-nums font-display leading-none ${
+          className={`tabular-nums font-display leading-none drop-shadow-[0_2px_0_rgba(0,0,0,0.55)] ${
             size >= 120 ? 'text-4xl' : 'text-2xl'
-          } ${
-            isTimeUp || isUrgent
-              ? 'text-[#E03A3A] dark:text-[#FF7A7A]'
-              : 'text-[#162238] dark:text-white'
-          }`}
+          } ${isTimeUp || isUrgent ? 'text-[#FF8FA3]' : 'text-[#FFE047]'}`}
         >
           {formatFaNumber(remainingSec)}
         </span>
-        <span className="mt-1 text-[11px] font-bold text-[#5C7194] dark:text-slate-400">
+        <span className="mt-1 text-[11px] font-extrabold text-purple-100/85">
           {label ??
             (countUp
               ? 'ثانیه گذشته'

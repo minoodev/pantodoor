@@ -3,6 +3,7 @@ package ir.blpsoft.pantomdoor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -13,7 +14,6 @@ import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TheaterComedy
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -45,13 +46,17 @@ import ir.blpsoft.pantomdoor.ui.theme.CoralAccent
 import ir.blpsoft.pantomdoor.ui.theme.EmeraldOk
 import ir.blpsoft.pantomdoor.ui.theme.PantomDoorTheme
 import ir.blpsoft.pantomdoor.ui.theme.SkyBlue
+import ir.blpsoft.pantomdoor.ui.theme.StageBgBottom
+import ir.blpsoft.pantomdoor.ui.theme.StageBgMid
+import ir.blpsoft.pantomdoor.ui.theme.StageBgTop
+import ir.blpsoft.pantomdoor.ui.theme.SunnyYellow
 
 private enum class NavTab(val label: String, val accent: Color) {
-    HOME("خانه", SkyBlue),
+    HOME("خانه", SunnyYellow),
     PANTOMIME("پانتومیم", CobaltPrimary),
     DOWR("دُور", CoralAccent),
     WORDS("کلمه من", EmeraldOk),
-    SETTINGS("تنظیمات", Color(0xFF475569))
+    SETTINGS("تنظیمات", SkyBlue)
 }
 
 class MainActivity : ComponentActivity() {
@@ -74,29 +79,47 @@ class MainActivity : ComponentActivity() {
             val counts = remember { wordRepo.getCategoryCounts() }
             val totalWords = remember { wordRepo.getAllWords().size }
 
+            val stageBrush = Brush.verticalGradient(
+                listOf(StageBgTop, StageBgMid, StageBgBottom)
+            )
+
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                PantomDoorTheme(darkTheme = settings.darkMode) {
+                PantomDoorTheme(darkTheme = true) {
                     val match = activeMatch
                     if (match != null) {
-                        ActiveGameScreen(
-                            config = match.first,
-                            initialTeams = match.second,
-                            wordRepo = wordRepo,
-                            sound = sound,
-                            adSettings = settings.ads,
-                            onExit = { activeMatch = null },
-                            onSaveHistory = { rec -> history = storage.appendHistory(rec) },
-                            onOpenAdSettings = {
-                                activeMatch = null
-                                tab = NavTab.SETTINGS
-                            }
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(stageBrush)
+                        ) {
+                            ActiveGameScreen(
+                                config = match.first,
+                                initialTeams = match.second,
+                                wordRepo = wordRepo,
+                                sound = sound,
+                                adSettings = settings.ads,
+                                onExit = {
+                                    sound.stopTensionMusic()
+                                    activeMatch = null
+                                },
+                                onSaveHistory = { rec -> history = storage.appendHistory(rec) },
+                                onOpenAdSettings = {
+                                    sound.stopTensionMusic()
+                                    activeMatch = null
+                                    tab = NavTab.SETTINGS
+                                }
+                            )
+                        }
                     } else {
                         Scaffold(
-                            containerColor = MaterialTheme.colorScheme.background,
+                            containerColor = Color.Transparent,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(stageBrush),
                             bottomBar = {
                                 NavigationBar(
-                                    containerColor = MaterialTheme.colorScheme.surface
+                                    containerColor = Color(0xEE180B3F),
+                                    contentColor = Color.White
                                 ) {
                                     NavTab.entries.forEach { item ->
                                         val icon = when (item) {
@@ -106,6 +129,7 @@ class MainActivity : ComponentActivity() {
                                             NavTab.WORDS -> Icons.Default.AddCircle
                                             NavTab.SETTINGS -> Icons.Default.Settings
                                         }
+                                        val isGold = item == NavTab.HOME
                                         NavigationBarItem(
                                             selected = tab == item,
                                             onClick = { tab = item },
@@ -117,7 +141,10 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             },
                                             colors = NavigationBarItemDefaults.colors(
-                                                selectedIconColor = Color.White,
+                                                selectedIconColor = if (isGold) Color(0xFF361800) else Color.White,
+                                                selectedTextColor = if (isGold) SunnyYellow else Color.White,
+                                                unselectedIconColor = Color(0xFFB5A4EA),
+                                                unselectedTextColor = Color(0xFFB5A4EA),
                                                 indicatorColor = item.accent
                                             )
                                         )

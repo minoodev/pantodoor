@@ -1,6 +1,7 @@
 package ir.blpsoft.pantomdoor.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,12 +48,12 @@ import ir.blpsoft.pantomdoor.data.Categories
 import ir.blpsoft.pantomdoor.data.WordRepository
 import ir.blpsoft.pantomdoor.ui.components.ChunkyGameButton
 import ir.blpsoft.pantomdoor.ui.components.GameCard
-import ir.blpsoft.pantomdoor.ui.theme.CoralAccent
 import ir.blpsoft.pantomdoor.ui.theme.CrimsonFoul
 import ir.blpsoft.pantomdoor.ui.theme.EmeraldLip
 import ir.blpsoft.pantomdoor.ui.theme.EmeraldOk
 import ir.blpsoft.pantomdoor.ui.theme.SkyBlue
 import ir.blpsoft.pantomdoor.ui.theme.SkyBlueLip
+import ir.blpsoft.pantomdoor.ui.theme.SunnyInk
 import ir.blpsoft.pantomdoor.ui.theme.SunnyYellow
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -78,9 +80,9 @@ fun WordBankScreen(wordRepo: WordRepository) {
     ) {
         // Locked Vault Banner (zero built-in words exposed!)
         GameCard(
-            backgroundColor = EmeraldOk,
-            borderColor = Color(0xFF99F0C6),
-            lipColor = EmeraldLip
+            backgroundColor = Color(0xFF3A1A78),
+            borderColor = SunnyYellow,
+            lipColor = Color(0xFF140730)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -90,17 +92,17 @@ fun WordBankScreen(wordRepo: WordRepository) {
                     modifier = Modifier
                         .size(52.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.2f)),
+                        .background(SunnyYellow),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFFFFF3B0), modifier = Modifier.size(28.dp))
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = SunnyInk, modifier = Modifier.size(28.dp))
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("استودیوی افزودن کلمه", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                    Text("استودیوی افزودن کلمه", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = SunnyYellow)
                     Text(
                         "کلمات اصلی برای حفظ هیجان بازی کاملاً قفل و مخفی هستند. اینجا کلمات اختصاصی خودتان را بسازید!",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.95f)
+                        color = Color(0xFFEDE9FE)
                     )
                 }
             }
@@ -108,19 +110,19 @@ fun WordBankScreen(wordRepo: WordRepository) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.16f))
+                    .background(Color(0xAA12072D))
                     .padding(vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                VaultStat(Categories.toPersianDigits(totalCount), "کل مخفی")
-                VaultStat(Categories.toPersianDigits(customWords.size), "کلمات من")
-                VaultStat(Categories.toPersianDigits(seenCount), "بازی‌شده")
+                VaultStat(Categories.toPersianDigits(totalCount), "کل مخفی", SunnyYellow)
+                VaultStat(Categories.toPersianDigits(customWords.size), "کلمات من", Color(0xFF4CF59F))
+                VaultStat(Categories.toPersianDigits(seenCount), "بازی‌شده", Color(0xFF7DD3FC))
             }
         }
 
         // Custom Word Studio Form + Live Preview
-        GameCard(lipColor = SkyBlue) {
-            Text("ساخت کارت کلمه جدید", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+        GameCard(borderColor = Color(0xFF9F7AEA), lipColor = Color(0xFF10062B)) {
+            Text("ساخت کارت کلمه جدید", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = Color.White)
             OutlinedTextField(
                 value = newWord,
                 onValueChange = { newWord = it },
@@ -130,22 +132,30 @@ fun WordBankScreen(wordRepo: WordRepository) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
             )
-            Text("دسته‌بندی", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            Text("دسته‌بندی", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color(0xFFD6C8FF))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Categories.ALL.forEach { cat ->
                     FilterChip(
                         selected = newCategory == cat.id,
                         onClick = { newCategory = cat.id },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color(cat.accentHex),
+                            selectedLabelColor = Color.White
+                        ),
                         label = { Text(cat.shortTitle) }
                     )
                 }
             }
-            Text("سطح دشواری", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            Text("سطح دشواری", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color(0xFFD6C8FF))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(1, 2, 3).forEach { d ->
                     FilterChip(
                         selected = newDiff == d,
                         onClick = { newDiff = d },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = SunnyYellow,
+                            selectedLabelColor = SunnyInk
+                        ),
                         label = { Text(Categories.difficultyLabel(d)) }
                     )
                 }
@@ -159,13 +169,13 @@ fun WordBankScreen(wordRepo: WordRepository) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
             )
-            // Live card preview
             if (newWord.isNotBlank()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFFFF8E1))
+                        .background(Color(0xFF140836))
+                        .border(2.dp, SunnyYellow, RoundedCornerShape(16.dp))
                         .padding(14.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -173,14 +183,14 @@ fun WordBankScreen(wordRepo: WordRepository) {
                         Text(
                             Categories.MAP[newCategory]?.shortTitle ?: "عمومی",
                             style = MaterialTheme.typography.labelSmall,
-                            color = CoralAccent,
+                            color = Color(0xFF7DD3FC),
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             newWord.trim(),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF162238),
+                            color = SunnyYellow,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -201,7 +211,7 @@ fun WordBankScreen(wordRepo: WordRepository) {
                 containerColor = EmeraldOk,
                 lipColor = EmeraldLip,
                 modifier = Modifier.fillMaxWidth(),
-                height = 52.dp
+                height = 54.dp
             ) {
                 Icon(Icons.Default.AddCircle, contentDescription = null)
                 Text("افزودن به صندوقچه بازی", fontWeight = FontWeight.ExtraBold)
@@ -217,7 +227,7 @@ fun WordBankScreen(wordRepo: WordRepository) {
                 containerColor = SkyBlue,
                 lipColor = SkyBlueLip,
                 modifier = Modifier.fillMaxWidth(),
-                height = 46.dp
+                height = 48.dp
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = null)
                 Text("بازنشانی ${Categories.toPersianDigits(seenCount)} کلمه بازی‌شده", fontWeight = FontWeight.ExtraBold)
@@ -225,18 +235,19 @@ fun WordBankScreen(wordRepo: WordRepository) {
         }
 
         // User's custom words ONLY (hidden by default before passing phone!)
-        GameCard(lipColor = SunnyYellow) {
+        GameCard(borderColor = Color(0xFF7C5CFF), lipColor = Color(0xFF10062B)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("کلمات دلخواه من (${Categories.toPersianDigits(customWords.size)})", fontWeight = FontWeight.ExtraBold)
+                Text("کلمات دلخواه من (${Categories.toPersianDigits(customWords.size)})", fontWeight = FontWeight.ExtraBold, color = Color.White)
                 if (customWords.isNotEmpty()) {
                     IconButton(onClick = { showCustomList = !showCustomList }) {
                         Icon(
                             if (showCustomList) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = "نمایش یا مخفی"
+                            contentDescription = "نمایش یا مخفی",
+                            tint = SunnyYellow
                         )
                     }
                 }
@@ -245,17 +256,17 @@ fun WordBankScreen(wordRepo: WordRepository) {
                 Text(
                     "هنوز کلمه اختصاصی اضافه نکرده‌اید.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFFD6C8FF)
                 )
             } else if (!showCustomList) {
                 Text(
                     "برای جلوگیری از لو رفتن کلمات موقع پاس گوشی، ${Categories.toPersianDigits(customWords.size)} کلمه شما مخفی است.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFFD6C8FF)
                 )
             } else {
                 customWords.forEachIndexed { idx, w ->
-                    if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    if (idx > 0) HorizontalDivider(color = Color(0x33A78BFA))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -264,11 +275,11 @@ fun WordBankScreen(wordRepo: WordRepository) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(w.text, fontWeight = FontWeight.Bold)
+                            Text(w.text, fontWeight = FontWeight.Bold, color = Color.White)
                             Text(
                                 "${Categories.MAP[w.category]?.shortTitle ?: "عمومی"} · ${Categories.difficultyLabel(w.difficulty)}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = Color(0xFFD6C8FF)
                             )
                         }
                         IconButton(onClick = {
@@ -283,23 +294,28 @@ fun WordBankScreen(wordRepo: WordRepository) {
         }
 
         // Locked Category Counts Grid (Zero built-in words shown!)
-        GameCard(lipColor = MaterialTheme.colorScheme.outlineVariant) {
-            Text("موجودی قفل‌شده دسته‌بندی‌ها", fontWeight = FontWeight.ExtraBold)
+        GameCard(
+            backgroundColor = Color(0xFF172C7A),
+            borderColor = Color(0xFF5BC0FF),
+            lipColor = Color(0xFF0B194D)
+        ) {
+            Text("موجودی قفل‌شده دسته‌بندی‌ها", fontWeight = FontWeight.ExtraBold, color = SunnyYellow)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Categories.ALL.forEach { cat ->
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .background(Color(0xAA0D1A4F))
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(cat.accentHex))
+                        Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(13.dp), tint = SunnyYellow)
                         Text(
                             "${cat.shortTitle}: ${Categories.toPersianDigits(counts[cat.id] ?: 0)}",
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
                         )
                     }
                 }
@@ -309,9 +325,9 @@ fun WordBankScreen(wordRepo: WordRepository) {
 }
 
 @Composable
-private fun VaultStat(value: String, label: String) {
+private fun VaultStat(value: String, label: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = Color(0xFFFFF3B0))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White)
+        Text(value, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = color)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFFD6C8FF))
     }
 }

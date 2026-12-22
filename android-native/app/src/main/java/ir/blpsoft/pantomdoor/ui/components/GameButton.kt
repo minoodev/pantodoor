@@ -102,9 +102,9 @@ fun ChunkyGameButton(
 @Composable
 fun GameCard(
     modifier: Modifier = Modifier,
-    backgroundColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
-    lipColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    backgroundColor: Color = Color(0xFF231156),
+    borderColor: Color = Color(0xFF7C5CFF),
+    lipColor: Color = Color(0xFF10062B),
     cornerRadius: Dp = 24.dp,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit

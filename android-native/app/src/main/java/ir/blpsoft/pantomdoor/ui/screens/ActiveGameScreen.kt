@@ -1,9 +1,14 @@
 package ir.blpsoft.pantomdoor.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -36,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,9 +54,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -69,7 +77,9 @@ import ir.blpsoft.pantomdoor.data.WordEntry
 import ir.blpsoft.pantomdoor.data.WordRepository
 import ir.blpsoft.pantomdoor.ui.components.ChunkyGameButton
 import ir.blpsoft.pantomdoor.ui.components.CircularTimer
+import ir.blpsoft.pantomdoor.ui.components.DowrRoundTable
 import ir.blpsoft.pantomdoor.ui.components.GameCard
+import ir.blpsoft.pantomdoor.ui.components.buildDowrTableSeats
 import ir.blpsoft.pantomdoor.ui.theme.CobaltLip
 import ir.blpsoft.pantomdoor.ui.theme.CobaltPrimary
 import ir.blpsoft.pantomdoor.ui.theme.CoralAccent
@@ -84,17 +94,16 @@ import ir.blpsoft.pantomdoor.ui.theme.SunnyYellow
 import kotlinx.coroutines.delay
 
 private enum class GamePhase {
-    TURN_READY, CARD_CHOICE, PLAYING, PAUSED, TURN_SUMMARY, GAME_OVER
+    TURN_READY, CARD_CHOICE, PLAYING, PAUSED, BOMB_ALERT, TURN_SUMMARY, GAME_OVER
 }
 
-private fun formatSecFa(sec: Int): String {
-    val m = sec / 60
-    val s = sec % 60
-    return if (m == 0) {
-        "${Categories.toPersianDigits(s)} ثانیه"
-    } else {
-        "${Categories.toPersianDigits(m)}:${Categories.toPersianDigits(s.toString().padStart(2, '0'))}"
-    }
+private val RANK_LABELS = listOf("اول", "دوم", "سوم", "چهارم", "پنجم")
+
+private fun formatClockFa(sec: Int): String {
+    val safe = sec.coerceAtLeast(0)
+    val m = safe / 60
+    val s = (safe % 60).toString().padStart(2, '0')
+    return "${Categories.toPersianDigits(m)}:${Categories.toPersianDigits(s)}"
 }
 
 @Composable
@@ -115,79 +124,124 @@ fun ActiveGameScreen(
     var phase by remember { mutableStateOf(GamePhase.TURN_READY) }
     var currentRound by remember { mutableIntStateOf(1) }
     var currentTeamIdx by remember { mutableIntStateOf(0) }
+    var activeSeatIdx by remember { mutableIntStateOf(0) }
     var remainingSec by remember { mutableIntStateOf(config.turnDurationSec) }
-    var elapsedSec by remember { mutableIntStateOf(0) }
     var skipsUsed by remember { mutableIntStateOf(0) }
+    var musicOn by remember { mutableStateOf(config.musicEnabled) }
     var choiceCards by remember { mutableStateOf<List<WordEntry>>(emptyList()) }
     var activeWord by remember { mutableStateOf<WordEntry?>(null) }
     var cardFlipCounter by remember { mutableIntStateOf(0) }
+    var floatingFeedback by remember { mutableStateOf<Pair<String, Color>?>(null) }
+    var bombVictimText by remember { mutableStateOf("") }
+    var shakeTick by remember { mutableIntStateOf(0) }
+
     val turnLogs = remember { mutableStateListOf<RoundLog>() }
     val allLogs = remember { mutableStateListOf<RoundLog>() }
     val usedIds = remember { mutableSetOf<String>() }
     var historySaved by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
 
-    val activeTeam = teams[currentTeamIdx]
-    val accent = if (isDowrClassic) CoralAccent else CobaltPrimary
-    val accentLip = if (isDowrClassic) CoralLip else CobaltLip
+    val seats = remember(teams.size) { buildDowrTableSeats(teams) }
+    val activeSeat = seats.getOrNull(activeSeatIdx % seats.size.coerceAtLeast(1))
+    val activeTeamIndexResolved = if (isDowrClassic && activeSeat != null) activeSeat.teamIndex else currentTeamIdx
+    val activeTeam = teams[activeTeamIndexResolved.coerceIn(0, teams.lastIndex)]
+    val partnerSeat = activeSeat?.let { seats.getOrNull(it.partnerSeatIndex) }
 
-    val speakerName = if (activeTeam.members.size >= 2) {
-        activeTeam.members[(currentRound - 1) % activeTeam.members.size]
-    } else null
-    val guesserName = if (activeTeam.members.size >= 2) {
-        activeTeam.members[currentRound % activeTeam.members.size]
-    } else null
+    val accent = if (isDowrClassic) SunnyYellow else CobaltPrimary
+    val accentLip = if (isDowrClassic) SunnyLip else CobaltLip
 
-    val rankedTeams = if (isDowrClassic) {
-        teams.sortedWith(
-            compareBy<Team> { it.totalTimeUsedSec }
-                .thenByDescending { it.correctCount }
-        )
-    } else {
-        teams.sortedWith(
-            compareByDescending<Team> { it.score }
-                .thenByDescending { it.correctCount }
-                .thenBy { it.totalTimeUsedSec }
-        )
-    }
+    val rankedTeams = teams.sortedWith(
+        compareByDescending<Team> { it.score }
+            .thenByDescending { it.correctCount }
+            .thenBy { it.foulCount + it.bombPenaltyCount }
+    )
 
-    val density = LocalDensity.current.density
     val cardScale by animateFloatAsState(
         targetValue = if (cardFlipCounter % 2 == 0) 1f else 0.99f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "card_scale"
     )
-    val cardTiltY by animateFloatAsState(
-        targetValue = if (phase == GamePhase.PLAYING) 0f else 10f,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessLow),
-        label = "card_tilt_y"
+    val shakeOffset by animateFloatAsState(
+        targetValue = if (shakeTick % 2 == 0) 0f else 12f,
+        animationSpec = spring(dampingRatio = 0.25f, stiffness = Spring.StiffnessHigh),
+        label = "card_shake"
     )
 
-    // Timer loop: Count UP for Dowr Classic, Count DOWN for Dowr Plus & Pantomime
-    LaunchedEffect(phase, remainingSec, elapsedSec) {
-        if (phase != GamePhase.PLAYING) return@LaunchedEffect
-        if (isDowrClassic) {
-            delay(1000L)
-            elapsedSec += 1
+    // Stop music when leaving screen
+    DisposableEffect(Unit) {
+        onDispose { sound.stopTensionMusic() }
+    }
+
+    // Manage escalating background music lifecycle
+    LaunchedEffect(phase, musicOn, config.soundEnabled) {
+        if (phase == GamePhase.PLAYING && musicOn && config.soundEnabled) {
+            sound.startTensionMusic(remainingSec, config.turnDurationSec)
         } else {
-            if (remainingSec <= 0) {
+            sound.stopTensionMusic()
+        }
+    }
+
+    // Auto-clear non-blocking floating feedback badge
+    LaunchedEffect(floatingFeedback) {
+        if (floatingFeedback != null) {
+            delay(850L)
+            floatingFeedback = null
+        }
+    }
+
+    // Nonstop Countdown Timer (including 2:00 continuous Dowr Classic!)
+    LaunchedEffect(phase, remainingSec) {
+        if (phase != GamePhase.PLAYING) return@LaunchedEffect
+        sound.updateTensionProgress(remainingSec, config.turnDurationSec)
+
+        if (remainingSec <= 0) {
+            sound.stopTensionMusic()
+            if (isDowrClassic) {
+                // End-of-2-minute BOMB penalty for whoever holds the phone!
+                val pen = config.endTimerPenalty
+                val holderName = activeSeat?.playerName ?: activeTeam.name
+                sound.playBombPenalty()
+                teams[activeTeamIndexResolved] = activeTeam.copy(
+                    score = activeTeam.score - pen,
+                    bombPenaltyCount = activeTeam.bombPenaltyCount + 1
+                )
+                allLogs.add(
+                    RoundLog(
+                        id = "bomb_${System.currentTimeMillis()}",
+                        roundNumber = currentRound,
+                        teamId = activeTeam.id,
+                        teamName = activeTeam.name,
+                        speakerName = holderName,
+                        word = activeWord?.text ?: "پایان تایمر",
+                        category = activeWord?.category ?: "general",
+                        difficulty = activeWord?.difficulty ?: 1,
+                        result = RoundResult.BOMB_PENALTY,
+                        pointsDelta = -pen,
+                        timeUsedSec = 0
+                    )
+                )
+                bombVictimText = "$holderName (${activeTeam.name}) سر ۰:۰۰ گوشی دستش بود! -${Categories.toPersianDigits(pen)} امتیاز جریمه بمب"
+                phase = GamePhase.BOMB_ALERT
+            } else {
                 sound.playTimeUp()
-                teams[currentTeamIdx] = activeTeam.copy(
+                teams[activeTeamIndexResolved] = activeTeam.copy(
                     totalTimeUsedSec = activeTeam.totalTimeUsedSec + config.turnDurationSec,
                     roundsPlayed = activeTeam.roundsPlayed + 1
                 )
                 phase = GamePhase.TURN_SUMMARY
-                return@LaunchedEffect
             }
-            delay(1000L)
-            if (remainingSec <= 11) sound.playTick(remainingSec <= 6)
-            remainingSec -= 1
+            return@LaunchedEffect
         }
+
+        delay(1000L)
+        if (remainingSec <= 11) sound.playTick(remainingSec <= 6)
+        remainingSec -= 1
     }
 
     LaunchedEffect(phase) {
         if (phase == GamePhase.GAME_OVER && !historySaved) {
             historySaved = true
+            sound.stopTensionMusic()
             sound.playVictory()
             onSaveHistory(
                 GameHistoryRecord(
@@ -221,46 +275,49 @@ fun ActiveGameScreen(
         val word = activeWord ?: return
 
         if (isDowrClassic) {
-            val wordSec = elapsedSec.coerceAtLeast(1)
             when (result) {
-                RoundResult.SKIP -> {
-                    if (skipsUsed >= config.maxSkipsPerTurn) return
-                    sound.playSkip()
-                    skipsUsed += 1
-                    val pen = config.foulPenalty
-                    val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, speakerName, word.text, word.category, word.difficulty, RoundResult.SKIP, pen, pen)
-                    turnLogs.add(log); allLogs.add(log)
-                    teams[currentTeamIdx] = activeTeam.copy(
-                        skipCount = activeTeam.skipCount + 1,
-                        totalTimeUsedSec = activeTeam.totalTimeUsedSec + pen
+                RoundResult.CORRECT -> {
+                    // One-tap auto-advance around the live round table! Timer keeps running!
+                    sound.playCorrect()
+                    val pts = config.correctPoints
+                    val log = RoundLog(
+                        "l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name,
+                        activeSeat?.playerName, word.text, word.category, word.difficulty,
+                        RoundResult.CORRECT, pts, 0
                     )
+                    turnLogs.add(log); allLogs.add(log)
+                    teams[activeTeamIndexResolved] = activeTeam.copy(
+                        score = activeTeam.score + pts,
+                        correctCount = activeTeam.correctCount + 1
+                    )
+                    floatingFeedback = "حدس صحیح! +${Categories.toPersianDigits(pts)}  ← پاس خودکار" to EmeraldOk
+                    activeSeatIdx = (activeSeatIdx + 1) % seats.size.coerceAtLeast(1)
                     activeWord = nextWord()
                 }
                 RoundResult.FOUL -> {
+                    // Negative foul penalty WITHOUT stopping the clock!
                     sound.playFoul()
-                    val total = wordSec + config.foulPenalty
-                    val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, speakerName, word.text, word.category, word.difficulty, RoundResult.FOUL, config.foulPenalty, total)
-                    turnLogs.add(log); allLogs.add(log)
-                    teams[currentTeamIdx] = activeTeam.copy(
-                        foulCount = activeTeam.foulCount + 1,
-                        totalTimeUsedSec = activeTeam.totalTimeUsedSec + total,
-                        roundsPlayed = activeTeam.roundsPlayed + 1
+                    shakeTick += 1
+                    val pen = config.foulPenalty
+                    val log = RoundLog(
+                        "l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name,
+                        activeSeat?.playerName, word.text, word.category, word.difficulty,
+                        RoundResult.FOUL, -pen, 0
                     )
-                    phase = GamePhase.TURN_SUMMARY
-                }
-                RoundResult.CORRECT -> {
-                    sound.playCorrect()
-                    val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, speakerName, word.text, word.category, word.difficulty, RoundResult.CORRECT, 0, wordSec)
                     turnLogs.add(log); allLogs.add(log)
-                    teams[currentTeamIdx] = activeTeam.copy(
-                        score = activeTeam.score + 1,
-                        correctCount = activeTeam.correctCount + 1,
-                        totalTimeUsedSec = activeTeam.totalTimeUsedSec + wordSec,
-                        roundsPlayed = activeTeam.roundsPlayed + 1
+                    teams[activeTeamIndexResolved] = activeTeam.copy(
+                        score = activeTeam.score - pen,
+                        foulCount = activeTeam.foulCount + 1
                     )
-                    phase = GamePhase.TURN_SUMMARY
+                    floatingFeedback = "خطا! -${Categories.toPersianDigits(pen)} امتیاز" to CrimsonFoul
+                    activeWord = nextWord()
                 }
-                RoundResult.TIMEOUT -> Unit
+                RoundResult.SKIP -> {
+                    sound.playSkip()
+                    skipsUsed += 1
+                    activeWord = nextWord()
+                }
+                RoundResult.TIMEOUT, RoundResult.BOMB_PENALTY -> Unit
             }
             return
         }
@@ -271,20 +328,22 @@ fun ActiveGameScreen(
                 if (skipsUsed >= config.maxSkipsPerTurn) return
                 sound.playSkip()
                 skipsUsed += 1
-                val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, speakerName, word.text, word.category, word.difficulty, RoundResult.SKIP, 0, 0)
+                val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, null, word.text, word.category, word.difficulty, RoundResult.SKIP, 0, 0)
                 turnLogs.add(log); allLogs.add(log)
                 activeWord = nextWord()
             }
             RoundResult.FOUL -> {
                 sound.playFoul()
+                shakeTick += 1
                 val pts = -config.foulPenalty
-                val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, speakerName, word.text, word.category, word.difficulty, RoundResult.FOUL, pts, 0)
+                val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, null, word.text, word.category, word.difficulty, RoundResult.FOUL, pts, 0)
                 turnLogs.add(log); allLogs.add(log)
-                teams[currentTeamIdx] = activeTeam.copy(
-                    score = (activeTeam.score + pts).coerceAtLeast(0),
+                teams[activeTeamIndexResolved] = activeTeam.copy(
+                    score = activeTeam.score + pts,
                     foulCount = activeTeam.foulCount + 1
                 )
-                if (config.speedRound) {
+                floatingFeedback = "خطا! ${Categories.toPersianDigits(pts)} امتیاز" to CrimsonFoul
+                if (config.speedRound || isDowrPlus) {
                     activeWord = nextWord()
                 } else {
                     phase = GamePhase.TURN_SUMMARY
@@ -292,15 +351,16 @@ fun ActiveGameScreen(
             }
             RoundResult.CORRECT -> {
                 sound.playCorrect()
-                val base = if (config.mode == GameMode.DOWR) 1 else Categories.difficultyPoints(word.difficulty)
-                val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, speakerName, word.text, word.category, word.difficulty, RoundResult.CORRECT, base, 0)
+                val base = if (config.mode == GameMode.DOWR) config.correctPoints else Categories.difficultyPoints(word.difficulty)
+                val log = RoundLog("l_${System.currentTimeMillis()}", currentRound, activeTeam.id, activeTeam.name, null, word.text, word.category, word.difficulty, RoundResult.CORRECT, base, 0)
                 turnLogs.add(log); allLogs.add(log)
-                if (config.speedRound) {
-                    teams[currentTeamIdx] = activeTeam.copy(score = activeTeam.score + base, correctCount = activeTeam.correctCount + 1)
+                floatingFeedback = "آفرین! +${Categories.toPersianDigits(base)} امتیاز" to EmeraldOk
+                if (config.speedRound || isDowrPlus) {
+                    teams[activeTeamIndexResolved] = activeTeam.copy(score = activeTeam.score + base, correctCount = activeTeam.correctCount + 1)
                     activeWord = nextWord()
                 } else {
                     val elapsed = (config.turnDurationSec - remainingSec).coerceAtLeast(1)
-                    teams[currentTeamIdx] = activeTeam.copy(
+                    teams[activeTeamIndexResolved] = activeTeam.copy(
                         score = activeTeam.score + base,
                         correctCount = activeTeam.correctCount + 1,
                         totalTimeUsedSec = activeTeam.totalTimeUsedSec + elapsed,
@@ -309,465 +369,656 @@ fun ActiveGameScreen(
                     phase = GamePhase.TURN_SUMMARY
                 }
             }
-            RoundResult.TIMEOUT -> Unit
+            RoundResult.TIMEOUT, RoundResult.BOMB_PENALTY -> Unit
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        // Top HUD
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            IconButton(onClick = { if (phase == GamePhase.GAME_OVER) onExit() else showExitDialog = true }) {
-                Icon(Icons.Default.Close, contentDescription = "خروج")
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = when {
-                        isDowrClassic -> "دُور کلاسیک"
-                        isDowrPlus -> "دُور پلاس"
-                        else -> "پانتومیم (ادابازی)"
-                    },
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = "راند ${Categories.toPersianDigits(currentRound)} از ${Categories.toPersianDigits(config.rounds)} · ${activeTeam.name}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (phase == GamePhase.PLAYING || phase == GamePhase.PAUSED) {
-                IconButton(onClick = { phase = if (phase == GamePhase.PLAYING) GamePhase.PAUSED else GamePhase.PLAYING }) {
-                    Icon(if (phase == GamePhase.PAUSED) Icons.Default.PlayArrow else Icons.Default.Pause, contentDescription = "توقف")
+            // Top Stage HUD
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { if (phase == GamePhase.GAME_OVER) onExit() else showExitDialog = true }) {
+                    Icon(Icons.Default.Close, contentDescription = "خروج", tint = Color.White)
                 }
-            } else {
-                Spacer(modifier = Modifier.size(48.dp))
-            }
-        }
-
-        when (phase) {
-            GamePhase.TURN_READY -> {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(88.dp)
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(Color(activeTeam.colorHex)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            Categories.toPersianDigits(currentTeamIdx + 1),
-                            color = Color.White,
-                            fontSize = 38.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                    Text("نوبت ${activeTeam.name}", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-                    if (speakerName != null && guesserName != null) {
-                        Text(
-                            "گوینده: $speakerName  ⇄  حدس‌زننده: $guesserName",
-                            fontWeight = FontWeight.Bold,
-                            color = accent
-                        )
-                    }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = when {
-                            isDowrClassic -> "تایمر از صفر می‌شمارد؛ سریع برسان تا زمان کل تیم کم بماند!"
-                            isDowrPlus -> "${Categories.toPersianDigits(config.turnDurationSec)} ثانیه زمان دارید؛ بیشترین کلمه را توضیح بدهید!"
-                            else -> "فقط با حرکت دست و صورت اجرا کن — صحبت کردن خطاست!"
+                            isDowrClassic -> "میز زنده دُور"
+                            isDowrPlus -> "دُور پلاس (سرعت)"
+                            else -> "پانتومیم (ادابازی)"
                         },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+                        fontWeight = FontWeight.ExtraBold,
+                        color = SunnyYellow
                     )
-                    ChunkyGameButton(
-                        onClick = {
-                            turnLogs.clear()
-                            skipsUsed = 0
-                            elapsedSec = 0
-                            remainingSec = config.turnDurationSec
-                            if (config.threeCardChoice && !config.speedRound && config.mode == GameMode.PANTOMIME) {
-                                choiceCards = wordRepo.drawThreeCards(config.selectedCategories, config.avoidRepeats, usedIds)
-                                phase = GamePhase.CARD_CHOICE
-                            } else {
-                                activeWord = nextWord()
-                                phase = GamePhase.PLAYING
-                            }
-                        },
-                        containerColor = accent,
-                        lipColor = accentLip,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 56.dp
-                    ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null)
-                        Text(
-                            if (isDowrClassic) "شروع کرنومتر!" else "شروع زمان!",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 18.sp
+                    Text(
+                        text = if (isDowrClassic) "باقی‌مانده: ${formatClockFa(remainingSec)}"
+                        else "راند ${Categories.toPersianDigits(currentRound)} از ${Categories.toPersianDigits(config.rounds)} · ${activeTeam.name}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFFE5DBFF)
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { musicOn = !musicOn }) {
+                        Icon(
+                            if (musicOn) Icons.Default.MusicNote else Icons.Default.MusicOff,
+                            contentDescription = "آهنگ",
+                            tint = if (musicOn) SunnyYellow else Color(0xFF9F8FC7)
                         )
+                    }
+                    if (phase == GamePhase.PLAYING || phase == GamePhase.PAUSED) {
+                        IconButton(onClick = { phase = if (phase == GamePhase.PLAYING) GamePhase.PAUSED else GamePhase.PLAYING }) {
+                            Icon(
+                                if (phase == GamePhase.PAUSED) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                contentDescription = "توقف",
+                                tint = Color.White
+                            )
+                        }
                     }
                 }
             }
 
-            GamePhase.CARD_CHOICE -> {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("یک کارت انتخاب کنید", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                    choiceCards.forEach { card ->
-                        GameCard(
-                            borderColor = when (card.difficulty) {
-                                1 -> EmeraldOk
-                                2 -> SunnyYellow
-                                else -> CrimsonFoul
-                            },
-                            lipColor = when (card.difficulty) {
-                                1 -> EmeraldLip
-                                2 -> SunnyLip
-                                else -> CrimsonLip
-                            }
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+            when (phase) {
+                GamePhase.TURN_READY -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+                    ) {
+                        if (isDowrClassic) {
+                            DowrRoundTable(
+                                teams = teams,
+                                activeSeatIndex = activeSeatIdx,
+                                centerTitle = formatClockFa(config.turnDurationSec),
+                                centerSubtitle = "آماده شروع!",
+                                tableHeight = 250.dp
+                            )
+                            Text(
+                                text = "گوینده: ${activeSeat?.playerName.orEmpty()}  ⇄  حدس‌زننده: ${partnerSeat?.playerName.orEmpty()}",
+                                fontWeight = FontWeight.ExtraBold,
+                                color = SunnyYellow,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                "تایمر ${formatClockFa(config.turnDurationSec)} یکسره و بدون توقف می‌چرخد!\nبا هر «صحیح! بعدی» نوبت خودکار به نفر بعد می‌رسد.\nهرکس سر ۰:۰۰ گوشی دستش باشد -${Categories.toPersianDigits(config.endTimerPenalty)} جریمه بمب می‌گیرد!",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFEDE9FE),
+                                textAlign = TextAlign.Center
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(92.dp)
+                                    .clip(RoundedCornerShape(28.dp))
+                                    .background(Color(activeTeam.colorHex))
+                                    .border(3.dp, SunnyYellow, RoundedCornerShape(28.dp)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Column {
-                                    Text(Categories.MAP[card.category]?.title ?: "عمومی", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(Categories.difficultyLabel(card.difficulty), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(
+                                    Categories.toPersianDigits(activeTeamIndexResolved + 1),
+                                    color = Color.White,
+                                    fontSize = 40.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                            Text("نوبت ${activeTeam.name}", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                            Text(
+                                if (isDowrPlus) "${formatClockFa(config.turnDurationSec)} زمان دارید؛ بیشترین کلمه را توضیح بدهید!"
+                                else "فقط با حرکت دست و صورت اجرا کن — صحبت کردن خطاست!",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color(0xFFD6C8FF),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        ChunkyGameButton(
+                            onClick = {
+                                turnLogs.clear()
+                                skipsUsed = 0
+                                remainingSec = config.turnDurationSec
+                                if (config.threeCardChoice && !config.speedRound && config.mode == GameMode.PANTOMIME) {
+                                    choiceCards = wordRepo.drawThreeCards(config.selectedCategories, config.avoidRepeats, usedIds)
+                                    phase = GamePhase.CARD_CHOICE
+                                } else {
+                                    activeWord = nextWord()
+                                    phase = GamePhase.PLAYING
                                 }
-                                ChunkyGameButton(
-                                    onClick = {
-                                        usedIds.add(card.id)
-                                        if (config.avoidRepeats) wordRepo.markSeen(card.id)
-                                        activeWord = card
-                                        remainingSec = config.turnDurationSec
-                                        phase = GamePhase.PLAYING
-                                    },
-                                    containerColor = CobaltPrimary,
-                                    lipColor = CobaltLip,
-                                    height = 42.dp,
-                                    lipHeight = 3.dp
+                            },
+                            containerColor = EmeraldOk,
+                            lipColor = EmeraldLip,
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 58.dp
+                        ) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = null)
+                            Text(
+                                if (isDowrClassic) "شروع میز دُور و آهنگ!" else "شروع زمان!",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 18.sp
+                            )
+                        }
+                    }
+                }
+
+                GamePhase.CARD_CHOICE -> {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("یک کارت انتخاب کنید", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = SunnyYellow)
+                        choiceCards.forEach { card ->
+                            GameCard(
+                                borderColor = when (card.difficulty) {
+                                    1 -> EmeraldOk
+                                    2 -> SunnyYellow
+                                    else -> CrimsonFoul
+                                },
+                                lipColor = Color(0xFF10062B)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("${Categories.toPersianDigits(Categories.difficultyPoints(card.difficulty))} امتیاز", fontWeight = FontWeight.ExtraBold)
+                                    Column {
+                                        Text(Categories.MAP[card.category]?.title ?: "عمومی", style = MaterialTheme.typography.labelSmall, color = Color(0xFFD6C8FF))
+                                        Text(Categories.difficultyLabel(card.difficulty), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                    }
+                                    ChunkyGameButton(
+                                        onClick = {
+                                            usedIds.add(card.id)
+                                            if (config.avoidRepeats) wordRepo.markSeen(card.id)
+                                            activeWord = card
+                                            remainingSec = config.turnDurationSec
+                                            phase = GamePhase.PLAYING
+                                        },
+                                        containerColor = SunnyYellow,
+                                        lipColor = SunnyLip,
+                                        contentColor = SunnyInk,
+                                        height = 44.dp,
+                                        lipHeight = 3.dp
+                                    ) {
+                                        Text("${Categories.toPersianDigits(Categories.difficultyPoints(card.difficulty))} امتیاز", fontWeight = FontWeight.ExtraBold)
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            GamePhase.PLAYING -> {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    CircularTimer(
-                        remainingSec = if (isDowrClassic) elapsedSec else remainingSec,
-                        totalSec = if (isDowrClassic) 60 else config.turnDurationSec,
-                        accentColor = accent,
-                        countUp = isDowrClassic
-                    )
-
-                    if (speakerName != null && guesserName != null) {
-                        Text(
-                            "گوینده: $speakerName · حدس‌زننده: $guesserName",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    GameCard(
-                        lipColor = accent,
-                        modifier = Modifier.graphicsLayer {
-                            rotationY = cardTiltY
-                            scaleX = cardScale
-                            scaleY = cardScale
-                            cameraDistance = 14f * density
-                        }
+                GamePhase.PLAYING -> {
+                    val isDanger = remainingSec <= 15
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 28.dp, horizontal = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        if (isDowrClassic) {
+                            // Live Warm Wooden Round Table with countdown in center!
+                            DowrRoundTable(
+                                teams = teams,
+                                activeSeatIndex = activeSeatIdx,
+                                isDanger = isDanger,
+                                centerTitle = formatClockFa(remainingSec),
+                                centerSubtitle = if (isDanger) "بمب نزدیک است!" else "نوبت زنده",
+                                tableHeight = 232.dp
+                            )
+                        } else {
+                            CircularTimer(
+                                remainingSec = remainingSec,
+                                totalSec = config.turnDurationSec,
+                                accentColor = accent,
+                                size = 128.dp
+                            )
+                        }
+
+                        // Compact team scoreboard strip
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            val w = activeWord
-                            if (w != null) {
-                                Text(
-                                    text = "${Categories.MAP[w.category]?.title ?: "عمومی"} · ${Categories.difficultyLabel(w.difficulty)}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = accent
-                                )
-                                Text(
-                                    text = w.text,
-                                    fontSize = 32.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    textAlign = TextAlign.Center,
-                                    lineHeight = 42.sp
-                                )
-                                if (config.mode == GameMode.DOWR && config.showForbiddenWords && w.forbidden.isNotEmpty()) {
+                            teams.forEachIndexed { idx, t ->
+                                val isCurrent = idx == activeTeamIndexResolved
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(if (isCurrent) Color(t.colorHex) else Color(0xAA1A0D42))
+                                        .border(
+                                            width = if (isCurrent) 2.dp else 1.dp,
+                                            color = if (isCurrent) SunnyYellow else Color(0x44A78BFA),
+                                            shape = RoundedCornerShape(12.dp)
+                                        )
+                                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(t.name.take(8), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                                        Text(
+                                            Categories.toPersianDigits(t.score),
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = if (isCurrent) SunnyYellow else Color.White
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Word Card
+                        GameCard(
+                            backgroundColor = if (isDanger) Color(0xFF4A0D2E) else Color(0xFF2B1468),
+                            borderColor = if (isDanger) CrimsonFoul else SunnyYellow,
+                            lipColor = Color(0xFF0E0526),
+                            modifier = Modifier.graphicsLayer {
+                                translationX = shakeOffset
+                                scaleX = cardScale
+                                scaleY = cardScale
+                            }
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 18.dp, horizontal = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                val w = activeWord
+                                if (w != null) {
+                                    if (isDowrClassic && activeSeat != null && partnerSeat != null) {
+                                        Text(
+                                            text = "گوینده: ${activeSeat.playerName}  ←  برای: ${partnerSeat.playerName}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = SunnyYellow
+                                        )
+                                    }
                                     Text(
-                                        text = "ممنوعه: ${w.forbidden.joinToString(" · ")}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = CrimsonFoul,
-                                        textAlign = TextAlign.Center
+                                        text = "${Categories.MAP[w.category]?.title ?: "عمومی"} · ${Categories.difficultyLabel(w.difficulty)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFF7DD3FC),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = w.text,
+                                        fontSize = 30.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color.White,
+                                        textAlign = TextAlign.Center,
+                                        lineHeight = 38.sp
+                                    )
+                                    if (config.mode == GameMode.DOWR && config.showForbiddenWords && w.forbidden.isNotEmpty()) {
+                                        Text(
+                                            text = "ممنوعه: ${w.forbidden.joinToString(" · ")}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFFFF8FA3),
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Action Controls: One-tap Auto-Advance Correct / Skip / Negative Foul
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ChunkyGameButton(
+                                onClick = { handleResult(RoundResult.CORRECT) },
+                                containerColor = EmeraldOk,
+                                lipColor = EmeraldLip,
+                                modifier = Modifier.weight(1.35f),
+                                height = 64.dp
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Default.Check, contentDescription = null)
+                                    Text(
+                                        if (isDowrClassic) "صحیح! بعدی" else "صحیح",
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 14.sp
+                                    )
+                                }
+                            }
+                            ChunkyGameButton(
+                                onClick = { handleResult(RoundResult.FOUL) },
+                                containerColor = CrimsonFoul,
+                                lipColor = CrimsonLip,
+                                modifier = Modifier.weight(1f),
+                                height = 64.dp
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Default.Warning, contentDescription = null)
+                                    Text(
+                                        "خطا -${Categories.toPersianDigits(config.foulPenalty)}",
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 13.sp
+                                    )
+                                }
+                            }
+                            ChunkyGameButton(
+                                onClick = { handleResult(RoundResult.SKIP) },
+                                enabled = skipsUsed < config.maxSkipsPerTurn,
+                                containerColor = CoralAccent,
+                                lipColor = CoralLip,
+                                modifier = Modifier.weight(0.85f),
+                                height = 64.dp
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Default.SkipNext, contentDescription = null)
+                                    Text("رد", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                GamePhase.PAUSED -> {
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+                    ) {
+                        Text("بازی متوقف است", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = SunnyYellow)
+                        ChunkyGameButton(
+                            onClick = { phase = GamePhase.PLAYING },
+                            containerColor = EmeraldOk,
+                            lipColor = EmeraldLip,
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 56.dp
+                        ) {
+                            Text("ادامه بازی", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                        }
+                    }
+                }
+
+                GamePhase.BOMB_ALERT -> {
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+                    ) {
+                        GameCard(
+                            backgroundColor = Color(0xFF5A0A26),
+                            borderColor = Color(0xFFFF6B7B),
+                            lipColor = Color(0xFF2B0211)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text("💣", fontSize = 64.sp)
+                                Text(
+                                    "زمان تمام شد!",
+                                    fontSize = 30.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color(0xFFFFCDD2)
+                                )
+                                Text(
+                                    bombVictimText,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                        ChunkyGameButton(
+                            onClick = { phase = GamePhase.GAME_OVER },
+                            containerColor = SunnyYellow,
+                            lipColor = SunnyLip,
+                            contentColor = SunnyInk,
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 56.dp
+                        ) {
+                            Icon(Icons.Default.EmojiEvents, contentDescription = null)
+                            Text("مشاهده رتبه‌بندی کامل تیم‌ها", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                        }
+                    }
+                }
+
+                GamePhase.TURN_SUMMARY -> {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("پایان نوبت ${activeTeam.name}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = SunnyYellow)
+                        Text(
+                            "امتیاز فعلی: ${Categories.toPersianDigits(activeTeam.score)}",
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF4CF59F)
+                        )
+                        GameCard(borderColor = Color(0xFF9F7AEA), lipColor = Color(0xFF10062B)) {
+                            turnLogs.forEachIndexed { i, log ->
+                                if (i > 0) HorizontalDivider(color = Color(0x33A78BFA))
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(log.word, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text(
+                                        text = if (log.pointsDelta > 0) "+${Categories.toPersianDigits(log.pointsDelta)}"
+                                        else Categories.toPersianDigits(log.pointsDelta),
+                                        color = if (log.result == RoundResult.CORRECT) EmeraldOk else Color(0xFFFF8FA3),
+                                        fontWeight = FontWeight.ExtraBold
                                     )
                                 }
                             }
                         }
-                    }
-
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BannerAdSlot(adSettings, "turn_summary", onConfigureClick = onOpenAdSettings)
                         ChunkyGameButton(
-                            onClick = { handleResult(RoundResult.CORRECT) },
-                            containerColor = EmeraldOk,
-                            lipColor = EmeraldLip,
-                            modifier = Modifier.weight(1f),
-                            height = 66.dp
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.Check, contentDescription = null)
-                                Text(if (isDowrClassic) "صحیح! پاس" else "صحیح", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                            }
-                        }
-                        ChunkyGameButton(
-                            onClick = { handleResult(RoundResult.SKIP) },
-                            enabled = skipsUsed < config.maxSkipsPerTurn,
+                            onClick = {
+                                if (currentTeamIdx + 1 < teams.size) {
+                                    currentTeamIdx += 1
+                                    phase = GamePhase.TURN_READY
+                                } else if (currentRound < config.rounds) {
+                                    currentRound += 1
+                                    currentTeamIdx = 0
+                                    phase = GamePhase.TURN_READY
+                                } else {
+                                    phase = GamePhase.GAME_OVER
+                                }
+                            },
                             containerColor = SunnyYellow,
                             lipColor = SunnyLip,
                             contentColor = SunnyInk,
-                            modifier = Modifier.weight(1f),
-                            height = 66.dp
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 54.dp
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.SkipNext, contentDescription = null)
+                            Text(
+                                if (currentTeamIdx + 1 < teams.size || currentRound < config.rounds) "پاس گوشی به تیم بعدی" else "مشاهده برنده و رتبه‌ها",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 16.sp
+                            )
+                        }
+                    }
+                }
+
+                GamePhase.GAME_OVER -> {
+                    val maxAbs = (rankedTeams.maxOfOrNull { kotlin.math.abs(it.score) } ?: 1).coerceAtLeast(1)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Golden Trophy Winner Banner
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(26.dp))
+                                .background(
+                                    Brush.verticalGradient(listOf(Color(0xFFFFE047), Color(0xFFEA6800)))
+                                )
+                                .border(3.dp, Color(0xFFFFF2A6), RoundedCornerShape(26.dp))
+                                .padding(18.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text("🏆", fontSize = 54.sp)
                                 Text(
-                                    if (isDowrClassic) "تعویض (+${Categories.toPersianDigits(config.foulPenalty)}ث)"
-                                    else "رد",
+                                    "تیم قهرمان بازی",
+                                    color = SunnyInk,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 12.sp
+                                    fontSize = 15.sp
+                                )
+                                Text(
+                                    rankedTeams.firstOrNull()?.name.orEmpty(),
+                                    fontSize = 30.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color(0xFF2B1100),
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    "${Categories.toPersianDigits(rankedTeams.firstOrNull()?.score ?: 0)} امتیاز",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = SunnyInk
                                 )
                             }
+                        }
+
+                        // Complete Rankings of ALL Teams (اول تا پنجم)
+                        Text(
+                            "رتبه‌بندی کامل تیم‌ها",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 18.sp,
+                            color = SunnyYellow
+                        )
+                        rankedTeams.forEachIndexed { idx, t ->
+                            val rankLabel = RANK_LABELS.getOrElse(idx) { "${Categories.toPersianDigits(idx + 1)}ام" }
+                            val isWinner = idx == 0
+                            GameCard(
+                                backgroundColor = if (isWinner) Color(0xFF3E1C8A) else Color(0xFF21104E),
+                                borderColor = if (isWinner) SunnyYellow else Color(t.colorHex),
+                                lipColor = Color(0xFF0D0624)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isWinner) SunnyYellow else Color(t.colorHex)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                Categories.toPersianDigits(idx + 1),
+                                                color = if (isWinner) SunnyInk else Color.White,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
+                                        }
+                                        Column {
+                                            Text(
+                                                "${t.name} (تیم $rankLabel)",
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = if (isWinner) SunnyYellow else Color.White
+                                            )
+                                            Text(
+                                                "صحیح: ${Categories.toPersianDigits(t.correctCount)} · خطا: ${Categories.toPersianDigits(t.foulCount)}${if (t.bombPenaltyCount > 0) " · 💣×${Categories.toPersianDigits(t.bombPenaltyCount)}" else ""}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color(0xFFD6C8FF)
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        "${Categories.toPersianDigits(t.score)} امت",
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 16.sp,
+                                        color = if (t.score < 0) Color(0xFFFF8FA3) else if (isWinner) SunnyYellow else Color(0xFF4CF59F)
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = { (t.score.coerceAtLeast(0).toFloat() / maxAbs).coerceIn(0.06f, 1f) },
+                                    color = if (isWinner) SunnyYellow else Color(t.colorHex),
+                                    trackColor = Color(0x33FFFFFF),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(9.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                )
+                            }
+                        }
+
+                        BannerAdSlot(adSettings, "game_over", onConfigureClick = onOpenAdSettings)
+
+                        ChunkyGameButton(
+                            onClick = {
+                                historySaved = false
+                                usedIds.clear()
+                                allLogs.clear()
+                                turnLogs.clear()
+                                teams.clear()
+                                teams.addAll(initialTeams)
+                                currentRound = 1
+                                currentTeamIdx = 0
+                                activeSeatIdx = 0
+                                remainingSec = config.turnDurationSec
+                                phase = GamePhase.TURN_READY
+                            },
+                            containerColor = EmeraldOk,
+                            lipColor = EmeraldLip,
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 54.dp
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = null)
+                            Text("بازی مجدد", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
                         }
                         ChunkyGameButton(
-                            onClick = { handleResult(RoundResult.FOUL) },
-                            containerColor = CrimsonFoul,
-                            lipColor = CrimsonLip,
-                            modifier = Modifier.weight(1f),
-                            height = 66.dp
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.Warning, contentDescription = null)
-                                Text(
-                                    if (isDowrClassic) "خطا (+${Categories.toPersianDigits(config.foulPenalty)}ث)" else "خطا",
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 12.sp
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            GamePhase.PAUSED -> {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text("بازی متوقف است", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-                    ChunkyGameButton(
-                        onClick = { phase = GamePhase.PLAYING },
-                        containerColor = accent,
-                        lipColor = accentLip,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 54.dp
-                    ) {
-                        Text("ادامه بازی", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                    }
-                }
-            }
-
-            GamePhase.TURN_SUMMARY -> {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("پایان نوبت ${activeTeam.name}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                    Text(
-                        text = if (isDowrClassic) {
-                            "زمان کل تیم: ${formatSecFa(activeTeam.totalTimeUsedSec)}"
-                        } else {
-                            "امتیاز فعلی: ${Categories.toPersianDigits(activeTeam.score)}"
-                        },
-                        fontWeight = FontWeight.ExtraBold,
-                        color = accent
-                    )
-                    GameCard(lipColor = accent.copy(alpha = 0.25f)) {
-                        turnLogs.forEachIndexed { i, log ->
-                            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(log.word, fontWeight = FontWeight.Bold)
-                                Text(
-                                    text = if (isDowrClassic) formatSecFa(log.timeUsedSec)
-                                    else if (log.pointsDelta > 0) "+${Categories.toPersianDigits(log.pointsDelta)}"
-                                    else Categories.toPersianDigits(log.pointsDelta),
-                                    color = if (log.result == RoundResult.CORRECT) EmeraldOk else CrimsonFoul,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
-                    }
-                    BannerAdSlot(adSettings, "turn_summary", onConfigureClick = onOpenAdSettings)
-                    ChunkyGameButton(
-                        onClick = {
-                            if (currentTeamIdx + 1 < teams.size) {
-                                currentTeamIdx += 1
-                                phase = GamePhase.TURN_READY
-                            } else if (currentRound < config.rounds) {
-                                currentRound += 1
-                                currentTeamIdx = 0
-                                phase = GamePhase.TURN_READY
-                            } else {
-                                phase = GamePhase.GAME_OVER
-                            }
-                        },
-                        containerColor = accent,
-                        lipColor = accentLip,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 54.dp
-                    ) {
-                        Text(
-                            if (currentTeamIdx + 1 < teams.size || currentRound < config.rounds) "پاس گوشی به تیم بعدی" else "مشاهده برنده نهایی",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 16.sp
-                        )
-                    }
-                }
-            }
-
-            GamePhase.GAME_OVER -> {
-                val maxScore = (rankedTeams.firstOrNull()?.score ?: 1).coerceAtLeast(1)
-                val maxTime = (rankedTeams.maxOfOrNull { it.totalTimeUsedSec } ?: 1).coerceAtLeast(1)
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    GameCard(
-                        backgroundColor = SunnyYellow,
-                        borderColor = Color(0xFFFFE899),
-                        lipColor = SunnyLip
-                    ) {
-                        Column(
+                            onClick = onExit,
+                            containerColor = CobaltPrimary,
+                            lipColor = CobaltLip,
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            height = 50.dp
                         ) {
-                            Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Color.White, modifier = Modifier.size(56.dp))
-                            Text(
-                                if (isDowrClassic) "قهرمان کمترین زمان (دُور کلاسیک)" else "قهرمان مسابقه",
-                                color = SunnyInk,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                rankedTeams.firstOrNull()?.name.orEmpty(),
-                                fontSize = 30.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = SunnyInk
-                            )
+                            Text("بازگشت به منو", fontWeight = FontWeight.ExtraBold)
                         }
                     }
+                }
+            }
+        }
 
-                    rankedTeams.forEachIndexed { idx, t ->
-                        GameCard(lipColor = Color(t.colorHex)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(t.colorHex)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(Categories.toPersianDigits(idx + 1), color = Color.White, fontWeight = FontWeight.ExtraBold)
-                                    }
-                                    Text(t.name, fontWeight = FontWeight.ExtraBold)
-                                }
-                                Text(
-                                    if (isDowrClassic) formatSecFa(t.totalTimeUsedSec)
-                                    else "${Categories.toPersianDigits(t.score)} امتیاز",
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                            LinearProgressIndicator(
-                                progress = {
-                                    if (isDowrClassic) (t.totalTimeUsedSec.toFloat() / maxTime).coerceIn(0.1f, 1f)
-                                    else (t.score.coerceAtLeast(0).toFloat() / maxScore).coerceIn(0.08f, 1f)
-                                },
-                                color = Color(t.colorHex),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(10.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                            )
-                        }
-                    }
-
-                    BannerAdSlot(adSettings, "game_over", onConfigureClick = onOpenAdSettings)
-
-                    ChunkyGameButton(
-                        onClick = {
-                            historySaved = false
-                            usedIds.clear()
-                            allLogs.clear()
-                            turnLogs.clear()
-                            teams.clear()
-                            teams.addAll(initialTeams)
-                            currentRound = 1
-                            currentTeamIdx = 0
-                            elapsedSec = 0
-                            phase = GamePhase.TURN_READY
-                        },
-                        containerColor = accent,
-                        lipColor = accentLip,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 52.dp
-                    ) {
-                        Icon(Icons.Default.Refresh, contentDescription = null)
-                        Text("بازی مجدد", fontWeight = FontWeight.ExtraBold)
-                    }
-                    ChunkyGameButton(
-                        onClick = onExit,
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        lipColor = MaterialTheme.colorScheme.outlineVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth(),
-                        height = 50.dp
-                    ) {
-                        Text("بازگشت به خانه", fontWeight = FontWeight.ExtraBold)
-                    }
+        // Non-blocking floating toast for instant auto-advance feedback!
+        AnimatedVisibility(
+            visible = floatingFeedback != null,
+            enter = fadeIn() + scaleIn(initialScale = 0.8f),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 66.dp)
+        ) {
+            floatingFeedback?.let { (msg, bgColor) ->
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(bgColor)
+                        .border(2.dp, Color.White, RoundedCornerShape(20.dp))
+                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                ) {
+                    Text(msg, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                 }
             }
         }
@@ -776,13 +1027,17 @@ fun ActiveGameScreen(
     if (showExitDialog) {
         AlertDialog(
             onDismissRequest = { showExitDialog = false },
-            title = { Text("خروج از مسابقه؟", fontWeight = FontWeight.Bold) },
-            text = { Text("امتیازها و زمان‌های دور فعلی ذخیره نخواهد شد.") },
+            containerColor = Color(0xFF241059),
+            title = { Text("خروج از مسابقه؟", fontWeight = FontWeight.Bold, color = SunnyYellow) },
+            text = { Text("امتیازهای دور فعلی ذخیره نخواهد شد.", color = Color.White) },
             confirmButton = {
-                TextButton(onClick = onExit) { Text("خروج", color = CrimsonFoul, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = {
+                    sound.stopTensionMusic()
+                    onExit()
+                }) { Text("خروج", color = Color(0xFFFF8FA3), fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showExitDialog = false }) { Text("ادامه بازی") }
+                TextButton(onClick = { showExitDialog = false }) { Text("ادامه بازی", color = SunnyYellow) }
             }
         )
     }

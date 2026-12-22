@@ -1,4 +1,4 @@
-import {Check, Lock, Minus, Play, Plus, Theater, Trash2, Users} from 'lucide-react';
+import {Check, Lock, Minus, Music, Play, Plus, Theater, Trash2, Users} from 'lucide-react';
 import {useMemo, useState} from 'react';
 import {CATEGORIES, DEFAULT_TEAM_NAMES, DIFFICULTY_LABELS, TEAM_COLORS} from '../data/categories';
 import {formatFaNumber, getCategoryCounts} from '../data/wordBank';
@@ -12,6 +12,22 @@ interface PantomimeSetupViewProps {
   onStartGame: (config: GameConfig, teams: Team[]) => void;
 }
 
+interface DraftTeam {
+  id: string;
+  name: string;
+  color: string;
+  size: number;
+}
+
+const PRESETS: Array<{label: string; teams: number; size: number}> = [
+  {label: '۲ به ۲', teams: 2, size: 2},
+  {label: '۳ به ۳', teams: 2, size: 3},
+  {label: '۴ به ۴', teams: 2, size: 4},
+  {label: '۵ به ۵', teams: 2, size: 5},
+  {label: '۳ تیم', teams: 3, size: 2},
+  {label: '۴ تیم', teams: 4, size: 2},
+];
+
 export function PantomimeSetupView({
   defaultSound,
   defaultVibrate,
@@ -20,9 +36,9 @@ export function PantomimeSetupView({
 }: PantomimeSetupViewProps) {
   const counts = useMemo(() => getCategoryCounts(), []);
 
-  const [teams, setTeams] = useState<Array<{id: string; name: string; color: string}>>([
-    {id: 't1', name: DEFAULT_TEAM_NAMES[0], color: TEAM_COLORS[0]},
-    {id: 't2', name: DEFAULT_TEAM_NAMES[1], color: TEAM_COLORS[1]},
+  const [teams, setTeams] = useState<DraftTeam[]>([
+    {id: 't1', name: DEFAULT_TEAM_NAMES[0], color: TEAM_COLORS[0], size: 2},
+    {id: 't2', name: DEFAULT_TEAM_NAMES[1], color: TEAM_COLORS[1], size: 2},
   ]);
   const [rounds, setRounds] = useState(3);
   const [turnDurationSec, setTurnDurationSec] = useState(90);
@@ -34,8 +50,20 @@ export function PantomimeSetupView({
   const [threeCardChoice, setThreeCardChoice] = useState(true);
   const [foulPenalty, setFoulPenalty] = useState(1);
   const [maxSkipsPerTurn, setMaxSkipsPerTurn] = useState(2);
+  const [musicEnabled, setMusicEnabled] = useState(true);
   const [avoidRepeats, setAvoidRepeats] = useState(defaultAvoidRepeats);
   const [errorMsg, setErrorMsg] = useState('');
+
+  const applyPreset = (teamCount: number, size: number) => {
+    setTeams(
+      Array.from({length: teamCount}).map((_, i) => ({
+        id: `t_${Date.now()}_${i}`,
+        name: DEFAULT_TEAM_NAMES[i] ?? `تیم ${formatFaNumber(i + 1)}`,
+        color: TEAM_COLORS[i % TEAM_COLORS.length],
+        size,
+      }))
+    );
+  };
 
   const addTeam = () => {
     if (teams.length >= 5) return;
@@ -46,6 +74,7 @@ export function PantomimeSetupView({
         id: `t_${Date.now()}_${idx}`,
         name: DEFAULT_TEAM_NAMES[idx] ?? `تیم ${formatFaNumber(idx + 1)}`,
         color: TEAM_COLORS[idx % TEAM_COLORS.length],
+        size: 2,
       },
     ]);
   };
@@ -57,6 +86,12 @@ export function PantomimeSetupView({
 
   const updateTeamName = (id: string, name: string) => {
     setTeams((prev) => prev.map((t) => (t.id === id ? {...t, name} : t)));
+  };
+
+  const stepTeamSize = (id: string, delta: number) => {
+    setTeams((prev) =>
+      prev.map((t) => (t.id === id ? {...t, size: Math.max(1, Math.min(10, t.size + delta))} : t))
+    );
   };
 
   const toggleCategory = (id: CategoryId) => {
@@ -84,7 +119,7 @@ export function PantomimeSetupView({
       id: t.id,
       name: t.name.trim() || `تیم ${formatFaNumber(i + 1)}`,
       color: t.color,
-      members: [],
+      members: Array.from({length: t.size}).map((_, mIdx) => `نفر ${formatFaNumber(mIdx + 1)}`),
       score: 0,
       correctCount: 0,
       skipCount: 0,
@@ -107,132 +142,162 @@ export function PantomimeSetupView({
       showForbiddenWords: false,
       avoidRepeats,
       soundEnabled: defaultSound,
+      musicEnabled,
       vibrateEnabled: defaultVibrate,
     };
 
     onStartGame(config, builtTeams);
   };
 
+  const totalPlayers = teams.reduce((sum, t) => sum + t.size, 0);
   const selectedWordsTotal = selectedCategories.reduce((sum, id) => sum + (counts[id] || 0), 0);
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-28 md:pb-14 space-y-6">
-      {/* Playful Banner */}
-      <div className="game-card bg-gradient-to-l from-[#9176FF] to-[#6D4EF2] border-[#C9BEFF] border-b-[#4B30BA] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Header Banner */}
+      <section className="stage-panel-violet p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-xs font-bold text-[#FFF3B0] inline-flex items-center gap-1.5">
+          <p className="text-xs font-extrabold text-[#FFE899] inline-flex items-center gap-1.5">
             <Theater className="w-4 h-4" />
-            <span>حالت ادابازی · ۲ تا ۵ تیم · بدون صحبت</span>
+            <span>ادابازی · تیم‌های دلخواه ۲ به ۲، ۵ به ۵، سه‌تیمه و بیشتر!</span>
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl drop-shadow">تنظیمات پانتومیم</h1>
-          <p className="text-xs sm:text-sm text-white/95 font-medium">
-            فقط با حرکت دست و صورت اجرا کن و از صندوقچه مخفی کلمه بگیر!
+          <h1 className="font-display text-3xl sm:text-4xl text-white drop-shadow">
+            تنظیمات پانتومیم
+          </h1>
+        </div>
+        <div className="rounded-2xl bg-[#1D0B4A]/80 border-2 border-purple-300/60 px-4 py-2.5 text-center shrink-0">
+          <p className="font-display text-2xl text-[#FFE047] tabular-nums">
+            {formatFaNumber(teams.length)} تیم ({formatFaNumber(totalPlayers)} نفر)
+          </p>
+          <p className="text-[11px] font-bold text-purple-100 tabular-nums">
+            {formatFaNumber(selectedWordsTotal)} کلمه قفل‌شده
           </p>
         </div>
-        <div className="bg-white/20 rounded-2xl px-4 py-2.5 text-center shrink-0">
-          <p className="font-display text-2xl tabular-nums">{formatFaNumber(selectedWordsTotal)}</p>
-          <p className="text-[11px] font-bold text-[#FFF3B0] tabular-nums">
-            کلمه قفل‌شده آماده
-          </p>
-        </div>
-      </div>
+      </section>
 
-      {/* Teams Setup */}
-      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-2xl text-[#162238] dark:text-white inline-flex items-center gap-2">
-            <Users className="w-6 h-6 text-[#6D4EF2]" />
-            <span>تیم‌ها ({formatFaNumber(teams.length)} از ۵)</span>
+      {/* Flexible Teams & Quick Presets */}
+      <section className="stage-panel p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-2xl text-[#FFE899] inline-flex items-center gap-2">
+            <Users className="w-6 h-6 text-[#C084FC]" />
+            <span>تیم‌های مسابقه ({formatFaNumber(teams.length)} از ۵)</span>
           </h2>
           <button
             type="button"
             onClick={addTeam}
             disabled={teams.length >= 5}
-            className="game-btn game-btn-yellow inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold disabled:opacity-45 cursor-pointer whitespace-nowrap min-h-[42px]"
+            className="game-btn game-btn-gold inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold disabled:opacity-45 cursor-pointer whitespace-nowrap min-h-[42px]"
           >
             <Plus className="w-4 h-4" />
             <span>افزودن تیم</span>
           </button>
         </div>
 
+        {/* Preset pills: 2v2, 3v3, 4v4, 5v5, 3 teams, 4 teams */}
+        <div className="flex flex-wrap gap-2">
+          {PRESETS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => applyPreset(p.teams, p.size)}
+              className="game-btn game-btn-glass px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer"
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {teams.map((team, idx) => (
             <div
               key={team.id}
-              className="flex items-center gap-2.5 rounded-2xl border-2 bg-[#F7FAFF] dark:bg-[#141D33] px-3 py-2"
-              style={{borderColor: `${team.color}55`}}
+              className="rounded-2xl border-2 bg-[#160B3A]/90 p-3 space-y-2.5"
+              style={{borderColor: `${team.color}AA`}}
             >
-              <span
-                className="w-5 h-5 rounded-full shrink-0 border-2 border-white dark:border-[#19233D] shadow-sm"
-                style={{backgroundColor: team.color}}
-                aria-hidden="true"
-              />
-              <input
-                type="text"
-                value={team.name}
-                onChange={(e) => updateTeamName(team.id, e.target.value)}
-                placeholder={`نام تیم ${formatFaNumber(idx + 1)}`}
-                maxLength={24}
-                className="flex-1 min-w-0 bg-transparent text-sm font-extrabold text-[#162238] dark:text-white focus:outline-none py-1.5"
-              />
-              {teams.length > 2 && (
-                <button
-                  type="button"
-                  onClick={() => removeTeam(team.id)}
-                  className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#E03A3A] hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer shrink-0"
-                  aria-label="حذف تیم"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              )}
+              <div className="flex items-center gap-2">
+                <span
+                  className="w-4 h-4 rounded-full shrink-0 border border-white"
+                  style={{backgroundColor: team.color}}
+                />
+                <input
+                  type="text"
+                  value={team.name}
+                  onChange={(e) => updateTeamName(team.id, e.target.value)}
+                  placeholder={`تیم ${formatFaNumber(idx + 1)}`}
+                  maxLength={22}
+                  className="flex-1 min-w-0 bg-transparent text-sm font-extrabold text-white focus:outline-none py-1"
+                />
+                {teams.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => removeTeam(team.id)}
+                    className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-300 hover:bg-rose-950/60 cursor-pointer"
+                    aria-label="حذف تیم"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center justify-between text-xs font-bold text-purple-200">
+                <span>تعداد اعضای تیم:</span>
+                <div className="inline-flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => stepTeamSize(team.id, -1)}
+                    className="w-7 h-7 rounded-lg bg-purple-800/80 text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="tabular-nums text-sm font-extrabold text-[#FFE047] min-w-[20px] text-center">
+                    {formatFaNumber(team.size)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => stepTeamSize(team.id, 1)}
+                    className="w-7 h-7 rounded-lg bg-purple-800/80 text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Rounds, Timer & Game Rules */}
-      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] p-5 sm:p-6 space-y-6">
-        <h2 className="font-display text-2xl text-[#162238] dark:text-white">
-          قوانین، زمان و سبک اجرا
-        </h2>
-
+      {/* Rules, Timer, Music */}
+      <section className="stage-panel p-5 sm:p-6 space-y-5">
         <div className="grid md:grid-cols-2 gap-6">
-          {/* Rounds */}
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-extrabold text-[#162238] dark:text-white">
-                تعداد دور (راند)
-              </p>
-              <p className="text-xs text-[#4E6180] dark:text-slate-400">نوبت اجرای هر تیم</p>
+              <p className="text-sm font-extrabold text-white">تعداد دور (راند)</p>
+              <p className="text-xs text-purple-200/80">نوبت اجرای هر تیم</p>
             </div>
-            <div className="inline-flex items-center gap-2.5 bg-[#EDF5FF] dark:bg-[#121B30] p-1.5 rounded-2xl">
+            <div className="inline-flex items-center gap-2.5 bg-[#160B3A] p-1.5 rounded-2xl border border-purple-500/40">
               <button
                 type="button"
                 onClick={() => setRounds((r) => Math.max(1, r - 1))}
-                className="game-btn game-btn-slate w-11 h-11 rounded-xl flex items-center justify-center cursor-pointer"
-                aria-label="کم کردن راند"
+                className="game-btn game-btn-glass w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
               >
                 <Minus className="w-4 h-4" />
               </button>
-              <span className="w-9 text-center font-display text-2xl tabular-nums text-[#162238] dark:text-white">
+              <span className="w-9 text-center font-display text-2xl tabular-nums text-[#FFE047]">
                 {formatFaNumber(rounds)}
               </span>
               <button
                 type="button"
                 onClick={() => setRounds((r) => Math.min(10, r + 1))}
-                className="game-btn game-btn-slate w-11 h-11 rounded-xl flex items-center justify-center cursor-pointer"
-                aria-label="اضافه کردن راند"
+                className="game-btn game-btn-glass w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Turn Duration */}
           <div className="space-y-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="font-extrabold text-[#162238] dark:text-white">زمان هر نوبت</span>
-              <span className="font-extrabold tabular-nums text-[#6D4EF2] dark:text-[#A894FF]">
+              <span className="font-extrabold text-white">زمان هر نوبت</span>
+              <span className="font-extrabold tabular-nums text-[#FFE047]">
                 {formatFaNumber(turnDurationSec)} ثانیه
               </span>
             </div>
@@ -242,8 +307,8 @@ export function PantomimeSetupView({
                   key={sec}
                   type="button"
                   onClick={() => setTurnDurationSec(sec)}
-                  className={`game-btn min-h-[44px] rounded-xl text-xs font-extrabold tabular-nums cursor-pointer ${
-                    turnDurationSec === sec ? 'game-btn-violet' : 'game-btn-slate'
+                  className={`game-btn min-h-[42px] rounded-xl text-xs font-extrabold tabular-nums cursor-pointer ${
+                    turnDurationSec === sec ? 'game-btn-gold' : 'game-btn-glass'
                   }`}
                 >
                   {formatFaNumber(sec)}
@@ -252,9 +317,8 @@ export function PantomimeSetupView({
             </div>
           </div>
 
-          {/* Difficulty */}
           <div className="space-y-2">
-            <p className="text-sm font-extrabold text-[#162238] dark:text-white">سطح دشواری کلمات</p>
+            <p className="text-sm font-extrabold text-white">سطح دشواری</p>
             <div className="grid grid-cols-3 gap-2">
               {([1, 2, 3] as Difficulty[]).map((d) => {
                 const active = difficulties.includes(d);
@@ -263,8 +327,8 @@ export function PantomimeSetupView({
                     key={d}
                     type="button"
                     onClick={() => toggleDifficulty(d)}
-                    className={`game-btn min-h-[46px] rounded-xl text-xs font-extrabold cursor-pointer ${
-                      active ? 'game-btn-blue' : 'game-btn-slate'
+                    className={`game-btn min-h-[44px] rounded-xl text-xs font-extrabold cursor-pointer ${
+                      active ? 'game-btn-blue' : 'game-btn-glass'
                     }`}
                   >
                     {DIFFICULTY_LABELS[d]} ({formatFaNumber(d * 2)})
@@ -274,31 +338,25 @@ export function PantomimeSetupView({
             </div>
           </div>
 
-          {/* Foul & Skip Limits */}
           <div className="grid grid-cols-2 gap-3">
-            <label className="space-y-1.5">
-              <span className="text-xs font-extrabold text-[#4E6180] dark:text-slate-300 block">
-                جریمه خطا
-              </span>
+            <label className="space-y-1">
+              <span className="text-xs font-extrabold text-purple-200 block">جریمه خطا</span>
               <select
                 value={foulPenalty}
                 onChange={(e) => setFoulPenalty(Number(e.target.value))}
-                className="w-full min-h-[46px] rounded-xl border-2 border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33] text-[#162238] dark:text-white text-sm font-bold px-3 focus:outline-none focus:ring-2 focus:ring-[#6D4EF2]"
+                className="w-full min-h-[44px] rounded-xl border-2 border-purple-400/40 bg-[#160B3A] text-white text-sm font-bold px-3"
               >
-                <option value={0}>بدون کسر امتیاز</option>
-                <option value={1}>۱ امتیاز منفی</option>
-                <option value={2}>۲ امتیاز منفی</option>
+                <option value={0}>بدون کسر</option>
+                <option value={1}>-۱ امتیاز</option>
+                <option value={2}>-۲ امتیاز</option>
               </select>
             </label>
-
-            <label className="space-y-1.5">
-              <span className="text-xs font-extrabold text-[#4E6180] dark:text-slate-300 block">
-                تعویض مجاز کلمه
-              </span>
+            <label className="space-y-1">
+              <span className="text-xs font-extrabold text-purple-200 block">تعویض مجاز</span>
               <select
                 value={maxSkipsPerTurn}
                 onChange={(e) => setMaxSkipsPerTurn(Number(e.target.value))}
-                className="w-full min-h-[46px] rounded-xl border-2 border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33] text-[#162238] dark:text-white text-sm font-bold px-3 focus:outline-none focus:ring-2 focus:ring-[#6D4EF2]"
+                className="w-full min-h-[44px] rounded-xl border-2 border-purple-400/40 bg-[#160B3A] text-white text-sm font-bold px-3"
               >
                 <option value={0}>بدون تعویض</option>
                 <option value={1}>۱ بار</option>
@@ -310,114 +368,56 @@ export function PantomimeSetupView({
           </div>
         </div>
 
-        {/* Toggle cards */}
-        <div className="grid sm:grid-cols-3 gap-3 pt-4 border-t-2 border-[#EDF5FF] dark:border-[#243252]">
-          <button
-            type="button"
-            onClick={() => setSpeedRound((v) => !v)}
-            className={`game-btn p-4 rounded-2xl border-2 text-right cursor-pointer ${
-              speedRound
-                ? 'border-[#6D4EF2] bg-[#F3EEFF] dark:bg-[#271F4B]'
-                : 'border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33]'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-extrabold text-[#162238] dark:text-white">دور سرعت</span>
-              <span
-                className={`text-xs font-extrabold ${
-                  speedRound ? 'text-[#6D4EF2] dark:text-[#A894FF]' : 'text-slate-400'
-                }`}
-              >
-                {speedRound ? 'فعال' : 'خاموش'}
+        <div className="grid sm:grid-cols-4 gap-2.5 pt-3 border-t border-purple-500/35">
+          {[
+            {active: speedRound, onClick: () => setSpeedRound((v) => !v), label: 'دور سرعت', color: 'border-[#C084FC] bg-purple-800/50'},
+            {active: threeCardChoice && !speedRound, onClick: () => !speedRound && setThreeCardChoice((v) => !v), label: 'انتخاب ۳ کارت', color: 'border-[#5BC0FF] bg-sky-900/50'},
+            {active: musicEnabled, onClick: () => setMusicEnabled((v) => !v), label: 'آهنگ هیجانی', color: 'border-[#4CF59F] bg-emerald-900/50', icon: true},
+            {active: avoidRepeats, onClick: () => setAvoidRepeats((v) => !v), label: 'عدم تکرار', color: 'border-[#FFE047] bg-amber-900/50'},
+          ].map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              onClick={item.onClick}
+              className={`game-btn p-3 rounded-2xl border-2 text-center text-xs font-extrabold cursor-pointer ${
+                item.active ? item.color : 'border-purple-500/30 bg-[#160B3A]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1 justify-center">
+                {item.icon && <Music className="w-3.5 h-3.5" />}
+                {item.label}
               </span>
-            </div>
-            <p className="text-xs text-[#4E6180] dark:text-slate-400 mt-1">
-              حدس پشت‌سرهم کلمات در یک نوبت
-            </p>
-          </button>
-
-          <button
-            type="button"
-            disabled={speedRound}
-            onClick={() => setThreeCardChoice((v) => !v)}
-            className={`game-btn p-4 rounded-2xl border-2 text-right cursor-pointer disabled:opacity-45 ${
-              threeCardChoice && !speedRound
-                ? 'border-[#6D4EF2] bg-[#F3EEFF] dark:bg-[#271F4B]'
-                : 'border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33]'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-extrabold text-[#162238] dark:text-white">
-                انتخاب از ۳ کارت
+              <span className="block text-[10px] mt-0.5 text-purple-100/80">
+                {item.active ? 'روشن' : 'خاموش'}
               </span>
-              <span
-                className={`text-xs font-extrabold ${
-                  threeCardChoice && !speedRound
-                    ? 'text-[#6D4EF2] dark:text-[#A894FF]'
-                    : 'text-slate-400'
-                }`}
-              >
-                {threeCardChoice && !speedRound ? 'فعال' : 'خاموش'}
-              </span>
-            </div>
-            <p className="text-xs text-[#4E6180] dark:text-slate-400 mt-1">
-              قبل از تایمر بین ساده، متوسط و سخت انتخاب کن
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setAvoidRepeats((v) => !v)}
-            className={`game-btn p-4 rounded-2xl border-2 text-right cursor-pointer ${
-              avoidRepeats
-                ? 'border-[#12B066] bg-[#E8FCF2] dark:bg-[#143326]'
-                : 'border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33]'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-extrabold text-[#162238] dark:text-white">
-                عدم تکرار کلمات
-              </span>
-              <span
-                className={`text-xs font-extrabold ${
-                  avoidRepeats ? 'text-[#12B066]' : 'text-slate-400'
-                }`}
-              >
-                {avoidRepeats ? 'فعال' : 'خاموش'}
-              </span>
-            </div>
-            <p className="text-xs text-[#4E6180] dark:text-slate-400 mt-1">
-              کلمات دیده‌شده دوباره تکرار نمی‌شوند
-            </p>
-          </button>
+            </button>
+          ))}
         </div>
       </section>
 
-      {/* Categories Selector (Locked) */}
-      <section className="game-card bg-white dark:bg-[#19233D] border-[#D5E6FA] dark:border-[#2C3E66] border-b-[#98B9E6] dark:border-b-[#1D2B48] p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Locked Categories */}
+      <section className="stage-panel p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-2xl text-[#162238] dark:text-white">
-              موضوعات و دسته‌بندی‌ها
-            </h2>
-            <p className="text-[11px] font-semibold text-[#5C7194] dark:text-slate-400 inline-flex items-center gap-1">
+            <h2 className="font-display text-2xl text-[#FFE899]">دسته‌بندی‌ها</h2>
+            <p className="text-[11px] font-bold text-purple-200/80 inline-flex items-center gap-1">
               <Lock className="w-3.5 h-3.5" />
-              محتوای کلمات مخفی است و فقط حین بازی نمایش داده می‌شود
+              کلمات اصلی قفل هستند
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs font-extrabold">
             <button
               type="button"
               onClick={() => setSelectedCategories(CATEGORIES.map((c) => c.id))}
-              className="text-[#6D4EF2] dark:text-[#A894FF] hover:underline px-2 py-1 cursor-pointer"
+              className="text-[#FFE047] hover:underline cursor-pointer"
             >
               انتخاب همه
             </button>
-            <span className="text-slate-300 dark:text-slate-700">|</span>
+            <span className="text-purple-400/50">|</span>
             <button
               type="button"
               onClick={() => setSelectedCategories([])}
-              className="text-[#5C7194] dark:text-slate-400 hover:underline px-2 py-1 cursor-pointer"
+              className="text-purple-200 hover:underline cursor-pointer"
             >
               پاک کردن
             </button>
@@ -432,49 +432,41 @@ export function PantomimeSetupView({
                 key={cat.id}
                 type="button"
                 onClick={() => toggleCategory(cat.id)}
-                className={`flex items-center gap-2.5 p-3 rounded-2xl border-2 text-right transition-all cursor-pointer min-h-[58px] active:scale-[0.98] ${
+                className={`flex items-center gap-2.5 p-3 rounded-2xl border-2 text-right cursor-pointer min-h-[56px] ${
                   active
-                    ? 'border-[#6D4EF2] bg-[#F3EEFF] dark:bg-[#271F4B]'
-                    : 'border-[#D5E6FA] dark:border-[#2C3E66] bg-[#F7FAFF] dark:bg-[#141D33]'
+                    ? 'bg-gradient-to-l from-purple-800/90 to-fuchsia-900/80 border-[#C084FC]'
+                    : 'bg-[#160B3A]/75 border-purple-500/30 opacity-75'
                 }`}
               >
                 <span
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm"
-                  style={{backgroundColor: active ? cat.accent : '#94A3B8'}}
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white"
+                  style={{backgroundColor: active ? cat.accent : '#475569'}}
                 >
                   <CategoryIcon id={cat.id} className="w-4 h-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs sm:text-sm font-extrabold text-[#162238] dark:text-white truncate">
+                  <p className="text-xs sm:text-sm font-extrabold text-white truncate">
                     {cat.shortTitle}
                   </p>
-                  <p className="text-[11px] font-semibold text-[#5C7194] dark:text-slate-400 tabular-nums">
+                  <p className="text-[11px] font-bold text-purple-200/80 tabular-nums">
                     {formatFaNumber(counts[cat.id] || 0)} کلمه
                   </p>
                 </div>
-                {active && (
-                  <Check
-                    className="w-4 h-4 text-[#6D4EF2] dark:text-[#A894FF] shrink-0"
-                    strokeWidth={3}
-                  />
-                )}
+                {active && <Check className="w-4 h-4 text-[#4CF59F] shrink-0" strokeWidth={3} />}
               </button>
             );
           })}
         </div>
-
-        {errorMsg && (
-          <p className="text-sm font-bold text-[#E03A3A] dark:text-[#FF7A7A]">{errorMsg}</p>
-        )}
+        {errorMsg && <p className="text-sm font-extrabold text-rose-300">{errorMsg}</p>}
       </section>
 
       <div className="sticky bottom-20 md:bottom-4 z-20">
         <button
           type="button"
           onClick={handleStart}
-          className="game-btn game-btn-violet w-full min-h-[58px] rounded-2xl font-display text-2xl flex items-center justify-center gap-2.5 cursor-pointer"
+          className="game-btn game-btn-green w-full min-h-[60px] rounded-2xl font-display text-3xl flex items-center justify-center gap-3 cursor-pointer"
         >
-          <Play className="w-6 h-6 fill-current" />
+          <Play className="w-7 h-7 fill-current" />
           <span>شروع مسابقه پانتومیم</span>
         </button>
       </div>

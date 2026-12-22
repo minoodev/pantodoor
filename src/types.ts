@@ -20,7 +20,7 @@ export type CategoryId =
 
 export type Difficulty = 1 | 2 | 3;
 
-export type GameMode = 'pantomime' | 'dowr';
+export type GameMode = 'pantomime' | 'dowr' | 'combo';
 
 export type DowrSubMode = 'classic_teams' | 'dowr_plus';
 
@@ -51,10 +51,12 @@ export interface Team {
   name: string;
   color: string;
   members: string[];
+  avatarIds?: number[];
   score: number;
   correctCount: number;
   skipCount: number;
   foulCount: number;
+  bombPenaltyCount?: number;
   totalTimeUsedSec: number;
   roundsPlayed: number;
 }
@@ -68,7 +70,7 @@ export interface RoundLog {
   word: string;
   category: CategoryId;
   difficulty: Difficulty;
-  result: 'correct' | 'skip' | 'foul' | 'timeout';
+  result: 'correct' | 'skip' | 'foul' | 'timeout' | 'bomb_penalty';
   pointsDelta: number;
   timeUsedSec: number;
 }
@@ -81,12 +83,15 @@ export interface GameConfig {
   selectedCategories: CategoryId[];
   difficulties: Difficulty[];
   speedRound: boolean;
-  foulPenalty: number; // 0, 1, or 2
+  foulPenalty: number; // points deducted on foul
+  endTimerPenalty?: number; // points deducted from team holding phone when Dowr 2:00 timer hits 0
+  correctPoints?: number; // points awarded on correct in Dowr (default 10)
   maxSkipsPerTurn: number; // 0..5 or 99 for unlimited
   threeCardChoice: boolean;
   showForbiddenWords: boolean;
   avoidRepeats: boolean;
   soundEnabled: boolean;
+  musicEnabled?: boolean;
   vibrateEnabled: boolean;
 }
 
