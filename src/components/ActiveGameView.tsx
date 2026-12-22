@@ -28,6 +28,7 @@ import {AdBannerSlot} from './AdBannerSlot';
 import {CategoryIcon, GlossyCategoryBadge} from './CategoryIcon';
 import {CircularTimer} from './CircularTimer';
 import {buildDowrTableSeats, DowrRoundTable} from './DowrRoundTable';
+import {JewelFrame, type JewelFrameTone} from './JewelFrame';
 import {PlayerAvatar} from './PlayerAvatar';
 import {Star} from 'lucide-react';
 
@@ -758,21 +759,28 @@ export function ActiveGameView({
                 </button>
               </>
             ) : (
-              <>
-                <div
-                  className="w-24 h-24 rounded-[30px] flex items-center justify-center text-white text-4xl font-display border-4 border-white/80 shadow-xl animate-float-slow"
-                  style={{backgroundColor: activeTeam.color}}
-                >
-                  {formatFaNumber(currentTeamIdx + 1)}
+              <JewelFrame tone="gold" className="w-full max-w-md" innerClassName="p-6 sm:p-7 text-center space-y-5">
+                <div className="relative mx-auto w-28 h-28 flex items-center justify-center animate-float-slow">
+                  <Crown className="w-8 h-8 text-[#FFE866] fill-[#F5B818] absolute -top-3 drop-shadow-[0_3px_6px_rgba(0,0,0,0.8)] z-10" />
+                  <div
+                    className="w-24 h-24 rounded-full flex items-center justify-center text-white text-4xl font-display border-4 border-[#FFE866] shadow-[0_0_24px_rgba(250,204,21,0.45),inset_0_4px_10px_rgba(255,255,255,0.45)]"
+                    style={{
+                      background: `radial-gradient(circle at 35% 28%, rgba(255,255,255,0.4), transparent 48%), ${activeTeam.color}`,
+                    }}
+                  >
+                    {formatFaNumber(currentTeamIdx + 1)}
+                  </div>
                 </div>
                 <div className="space-y-1.5">
-                  <p className="text-xs font-extrabold text-purple-200">
-                    نوبت اجرای تیم ({formatFaNumber(currentRound)} از {formatFaNumber(config.rounds)})
-                  </p>
-                  <h1 className="font-display text-4xl sm:text-5xl text-[#FFE047]">
+                  <div className="inline-flex crystal-btn-clip px-5 py-0.5 bg-gradient-to-b from-[#4C228F] to-[#261052] border border-[#FACC15]">
+                    <p className="text-[11px] font-extrabold text-[#FFF3B0]">
+                      نوبت اجرای تیم ({formatFaNumber(currentRound)} از {formatFaNumber(config.rounds)})
+                    </p>
+                  </div>
+                  <h1 className="font-display text-4xl sm:text-5xl text-[#FFE866] drop-shadow-[0_3px_0_rgba(36,12,0,0.9)]">
                     {activeTeam.name}
                   </h1>
-                  <p className="text-sm font-bold text-purple-100">
+                  <p className="text-xs sm:text-sm font-bold text-purple-100 leading-relaxed">
                     {isDowrPlus
                       ? 'کل زمان برای همین تیم است — تا می‌توانید کلمه برسانید!'
                       : 'فقط با حرکت دست و صورت اجرا کنید — صحبت کردن خطاست!'}
@@ -781,14 +789,14 @@ export function ActiveGameView({
                 <button
                   type="button"
                   onClick={startTurn}
-                  className="game-btn game-btn-gold w-full max-w-md min-h-[60px] rounded-2xl font-display text-3xl flex items-center justify-center gap-3 cursor-pointer"
+                  className="game-btn game-btn-gold w-full min-h-[60px] rounded-2xl font-display text-2xl sm:text-3xl flex items-center justify-center gap-2.5 cursor-pointer"
                 >
                   <Play className="w-7 h-7 fill-current" />
                   <span>
                     {config.mode === 'pantomime' ? 'انتخاب کارت بازی' : 'شروع زمان!'}
                   </span>
                 </button>
-              </>
+              </JewelFrame>
             )}
           </div>
         )}
@@ -807,47 +815,52 @@ export function ActiveGameView({
               </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              {config.selectedCategories.map((catId) => {
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 px-1">
+              {config.selectedCategories.map((catId, idx) => {
                 const cat = CATEGORY_MAP[catId];
+                const tones: JewelFrameTone[] = ['blue', 'purple', 'green', 'gold'];
+                const tone = tones[idx % tones.length];
                 return (
-                  <div
+                  <JewelFrame
                     key={catId}
-                    className="gem-frame"
+                    tone={tone}
+                    portraitSprite
+                    className="min-h-[248px]"
+                    innerClassName="p-4 flex flex-col items-center text-center gap-2 justify-between"
                   >
-                    <div className="gem-frame-inner p-3 flex flex-col items-center text-center gap-2.5 h-full justify-between">
+                    <div className="flex flex-col items-center gap-1.5 pt-2">
                       <GlossyCategoryBadge id={catId} size="lg" active />
-                      <h3 className="font-display text-lg text-white leading-tight truncate w-full">
+                      <h3 className="font-display text-lg text-white leading-tight truncate w-full drop-shadow">
                         {cat.shortTitle}
                       </h3>
-                      <div className="w-full space-y-1.5">
-                        <button
-                          type="button"
-                          onClick={() => pickCategoryAndDifficulty(catId, 1)}
-                          className="game-btn game-btn-green w-full min-h-[34px] rounded-xl text-xs font-extrabold flex items-center justify-between px-2.5 cursor-pointer"
-                        >
-                          <span>ساده</span>
-                          <span className="tabular-nums">۲ امتیاز</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => pickCategoryAndDifficulty(catId, 2)}
-                          className="game-btn game-btn-blue w-full min-h-[34px] rounded-xl text-xs font-extrabold flex items-center justify-between px-2.5 cursor-pointer"
-                        >
-                          <span>متوسط</span>
-                          <span className="tabular-nums">۴ امتیاز</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => pickCategoryAndDifficulty(catId, 3)}
-                          className="game-btn game-btn-red w-full min-h-[34px] rounded-xl text-xs font-extrabold flex items-center justify-between px-2.5 cursor-pointer"
-                        >
-                          <span>سخت</span>
-                          <span className="tabular-nums">۶ امتیاز</span>
-                        </button>
-                      </div>
                     </div>
-                  </div>
+                    <div className="w-full space-y-1.5 pb-1.5 px-1">
+                      <button
+                        type="button"
+                        onClick={() => pickCategoryAndDifficulty(catId, 1)}
+                        className="game-btn game-btn-green w-full min-h-[34px] rounded-xl text-xs font-extrabold flex items-center justify-between px-2.5 cursor-pointer"
+                      >
+                        <span>ساده</span>
+                        <span className="tabular-nums">۲ امتیاز</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => pickCategoryAndDifficulty(catId, 2)}
+                        className="game-btn game-btn-blue w-full min-h-[34px] rounded-xl text-xs font-extrabold flex items-center justify-between px-2.5 cursor-pointer"
+                      >
+                        <span>متوسط</span>
+                        <span className="tabular-nums">۴ امتیاز</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => pickCategoryAndDifficulty(catId, 3)}
+                        className="game-btn game-btn-red w-full min-h-[34px] rounded-xl text-xs font-extrabold flex items-center justify-between px-2.5 cursor-pointer"
+                      >
+                        <span>سخت</span>
+                        <span className="tabular-nums">۶ امتیاز</span>
+                      </button>
+                    </div>
+                  </JewelFrame>
                 );
               })}
             </div>
@@ -857,13 +870,7 @@ export function ActiveGameView({
         {/* === PANTOMIME: WORD PREVIEW (Confirm to start OR get another word!) === */}
         {phase === 'WORD_PREVIEW' && activeWord && (
           <div className="flex-1 flex flex-col items-center justify-center gap-5 animate-card-pop">
-            <div className="w-full max-w-md gem-frame">
-              <span className="gem-pin -top-1 -right-1" aria-hidden="true" />
-              <span className="gem-pin -top-1 -left-1" aria-hidden="true" />
-              <span className="gem-pin -bottom-1 -right-1" aria-hidden="true" />
-              <span className="gem-pin -bottom-1 -left-1" aria-hidden="true" />
-
-              <div className="gem-frame-inner p-6 text-center space-y-5">
+            <JewelFrame tone="gold" className="w-full max-w-md" innerClassName="p-6 text-center space-y-5">
                 <div className="flex flex-col items-center gap-2">
                   <GlossyCategoryBadge id={activeWord.category} size="xl" active />
                   <p className="text-xs font-extrabold text-[#FFE866]">
@@ -917,8 +924,7 @@ export function ActiveGameView({
                 >
                   بازگشت به انتخاب کارت‌ها
                 </button>
-              </div>
-            </div>
+            </JewelFrame>
           </div>
         )}
 

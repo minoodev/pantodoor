@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -344,120 +346,78 @@ private fun CrystalTopHeaderBar(
 }
 
 /**
- * Faceted Winged Bottom Action Bar matching image_2ca7dfb0.png:
- * خانه | امتیازات | [Elevated Gold Play] | تیم‌ها | تنظیمات
+ * Exact Winged Crystal Bottom Action Bar directly using user's ui_bar_bottom_nav.png
+ * (matching image_58c8859d.png 1:1).
  */
 @Composable
 private fun CrystalBottomActionBar(
     currentTab: NavTab,
     onSelect: (NavTab) -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color(0xFF432083), Color(0xFF160736))))
-            .border(width = 2.dp, color = GameColors.GoldBorder)
-            .navigationBarsPadding()
-            .height(66.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            BottomGemItem(Icons.Rounded.Home, "خانه", currentTab == NavTab.HOME, spriteRes = R.drawable.ui_ico_home) { onSelect(NavTab.HOME) }
-            BottomGemItem(Icons.Rounded.EmojiEvents, "امتیازات", currentTab == NavTab.SCORES, spriteRes = R.drawable.ui_ico_trophy) { onSelect(NavTab.SCORES) }
+    data class NavZone(
+        val tab: NavTab,
+        val label: String,
+        val leftFrac: Float,
+        val widthFrac: Float,
+        val isCenter: Boolean = false
+    )
+    val zones = listOf(
+        NavZone(NavTab.HOME, "خانه", 0.055f, 0.170f),
+        NavZone(NavTab.SCORES, "امتیازات", 0.225f, 0.165f),
+        NavZone(NavTab.MODE_SELECT, "شروع بازی", 0.390f, 0.220f, isCenter = true),
+        NavZone(NavTab.DOWR, "تیم‌ها", 0.610f, 0.165f),
+        NavZone(NavTab.SETTINGS, "تنظیمات", 0.775f, 0.170f)
+    )
 
-            // Elevated Center Gold Crystal Start Button
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.foundation.layout.BoxWithConstraints(
                 modifier = Modifier
-                    .offset(y = (-10).dp)
-                    .clickable { onSelect(NavTab.MODE_SELECT) }
+                    .fillMaxWidth()
+                    .aspectRatio(960f / 248f)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFFFFE866), Color(0xFFC97704))))
-                        .border(2.5.dp, Color(0xFFFFF7B2), RoundedCornerShape(14.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = "شروع بازی",
-                        tint = GameColors.GoldInk,
-                        modifier = Modifier.size(28.dp)
+                val barW = maxWidth
+                val barH = maxHeight
+
+                Image(
+                    painter = painterResource(id = R.drawable.ui_bar_bottom_nav),
+                    contentDescription = "منوی پایین",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                zones.forEach { z ->
+                    val active = currentTab == z.tab || (z.tab == NavTab.DOWR && currentTab == NavTab.PANTOMIME)
+                    val topFrac = if (z.isCenter) 0.02f else 0.20f
+                    val hFrac = if (z.isCenter) 0.88f else 0.69f
+                    Box(
+                        modifier = Modifier
+                            .offset(x = barW * z.leftFrac, y = barH * topFrac)
+                            .width(barW * z.widthFrac)
+                            .height(barH * hFrac)
+                            .clip(RoundedCornerShape(14.dp))
+                            .then(
+                                if (active && !z.isCenter) {
+                                    Modifier
+                                        .background(Color(0x24FFE866))
+                                        .border(1.5.dp, Color(0xBBFFE866), RoundedCornerShape(14.dp))
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .clickable { onSelect(z.tab) }
                     )
                 }
-                Text(
-                    text = "شروع بازی",
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = GameColors.GoldBright
-                )
             }
-
-            BottomGemItem(Icons.Rounded.Group, "تیم‌ها", currentTab == NavTab.DOWR, spriteRes = R.drawable.ui_ico_teams) { onSelect(NavTab.DOWR) }
-            BottomGemItem(Icons.Rounded.Settings, "تنظیمات", currentTab == NavTab.SETTINGS) { onSelect(NavTab.SETTINGS) }
         }
     }
 }
 
-@Composable
-private fun BottomGemItem(
-    icon: ImageVector,
-    label: String,
-    selected: Boolean,
-    spriteRes: Int? = null,
-    onClick: () -> Unit
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 2.dp)
-    ) {
-        if (spriteRes != null) {
-            Image(
-                painter = painterResource(id = spriteRes),
-                contentDescription = label,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(if (selected) 36.dp else 32.dp)
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(width = 34.dp, height = 30.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (selected) Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF133EA3)))
-                        else Brush.verticalGradient(listOf(Color(0xFF4C228F), Color(0xFF261052)))
-                    )
-                    .border(
-                        width = if (selected) 1.8.dp else 1.2.dp,
-                        color = if (selected) Color(0xFFFDE68A) else Color(0x88A78BFA),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = Color.White,
-                    modifier = Modifier.size(17.dp)
-                )
-            }
-        }
-        Text(
-            text = label,
-            fontSize = 9.5.sp,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-            color = if (selected) GameColors.GoldBright else Color(0xFFE9D5FF)
-        )
-    }
-}

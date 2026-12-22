@@ -1,4 +1,4 @@
-import {Crown, Play, Settings, Volume2, VolumeX} from 'lucide-react';
+import {Crown, Settings, Volume2} from 'lucide-react';
 import {useState} from 'react';
 import type {TabRoute} from '../types';
 import {soundEngine} from '../utils/sound';
@@ -115,89 +115,69 @@ export function Header({activeTab, onNavigate}: NavigationProps) {
 }
 
 /**
- * Winged Crystal Bottom Action Bar using exact user octagonal jewel sprites:
- * خانه (ico_home) | امتیازات (ico_trophy) | [Gold Play] | تیم‌ها (ico_teams) | تنظیمات
+ * Exact Winged Crystal Bottom Action Bar directly using user's bar_bottom_nav.png sprite
+ * (matching image_58c8859d.png 1:1).
+ * LTR visual order in artwork: خانه | امتیازات | [شروع بازی / بعدی] | تیم‌ها | تنظیمات
  */
 export function BottomNav({
   activeTab,
   onNavigate,
 }: Pick<NavigationProps, 'activeTab' | 'onNavigate'>) {
-  const navItems: Array<{
+  const zones: Array<{
     id: TabRoute;
     label: string;
-    sprite?: string;
+    leftPct: string;
+    widthPct: string;
     isCenter?: boolean;
   }> = [
-    {id: 'home', label: 'خانه', sprite: '/assets/ui/buttons/ico_home.png'},
-    {id: 'scores', label: 'امتیازات', sprite: '/assets/ui/buttons/ico_trophy.png'},
-    {id: 'mode', label: 'شروع بازی', isCenter: true},
-    {id: 'dowr', label: 'تیم‌ها', sprite: '/assets/ui/buttons/ico_teams.png'},
-    {id: 'settings', label: 'تنظیمات'},
+    {id: 'home', label: 'خانه', leftPct: '5.5%', widthPct: '17.0%'},
+    {id: 'scores', label: 'امتیازات', leftPct: '22.5%', widthPct: '16.5%'},
+    {id: 'mode', label: 'شروع بازی', leftPct: '39.0%', widthPct: '22.0%', isCenter: true},
+    {id: 'dowr', label: 'تیم‌ها', leftPct: '61.0%', widthPct: '16.5%'},
+    {id: 'settings', label: 'تنظیمات', leftPct: '77.5%', widthPct: '17.0%'},
   ];
 
   return (
     <nav
       aria-label="اکشن بار پایین"
-      className="fixed bottom-0 left-0 right-0 z-40 crystal-bottom-bar pb-safe"
+      dir="ltr"
+      className="fixed bottom-0 left-0 right-0 z-40 pb-safe pointer-events-none flex justify-center px-1"
     >
-      <div className="max-w-lg mx-auto grid grid-cols-5 items-end h-[68px] px-2 relative">
-        {navItems.map((item) => {
-          const active = activeTab === item.id;
+      <div className="relative w-full max-w-[440px] aspect-[960/248] pointer-events-auto select-none">
+        <img
+          src="/assets/ui/buttons/bar_bottom_nav.png"
+          alt="منوی پایین"
+          className="absolute inset-0 w-full h-full object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.82)] pointer-events-none"
+          draggable={false}
+        />
 
-          if (item.isCenter) {
-            return (
-              <div key={item.id} className="flex flex-col items-center justify-end -mt-6">
-                <button
-                  type="button"
-                  onClick={() => onNavigate(item.id)}
-                  className="sprite-btn w-14 h-14 crystal-hex bg-gradient-to-b from-[#FFE866] via-[#F5B818] to-[#C97704] border-[3px] border-[#FFF7B2] flex items-center justify-center shadow-[0_8px_20px_rgba(0,0,0,0.65)] text-[#240C00]"
-                  aria-label="شروع بازی"
-                >
-                  <Play className="w-7 h-7 fill-current translate-x-[-1px]" />
-                </button>
-                <span className="text-[10px] font-extrabold text-[#FFE866] mt-0.5 mb-1 whitespace-nowrap">
-                  {item.label}
-                </span>
-              </div>
-            );
-          }
+        {zones.map((z) => {
+          const active =
+            activeTab === z.id ||
+            (z.id === 'dowr' && activeTab === 'pantomime') ||
+            (z.id === 'mode' && activeTab === 'mode');
 
           return (
             <button
-              key={item.id}
+              key={z.id}
               type="button"
-              onClick={() => onNavigate(item.id)}
-              className={`sprite-btn flex flex-col items-center justify-center gap-0.5 h-[62px] ${
-                active ? 'scale-105' : 'opacity-85'
+              onClick={() => onNavigate(z.id)}
+              aria-label={z.label}
+              aria-current={active ? 'page' : undefined}
+              style={{left: z.leftPct, width: z.widthPct}}
+              className={`absolute ${
+                z.isCenter ? 'top-[2%] h-[88%]' : 'top-[20%] h-[69%]'
+              } rounded-2xl cursor-pointer transition-all focus:outline-none ${
+                active && !z.isCenter
+                  ? 'bg-[#FFE866]/14 ring-2 ring-[#FFE866]/75 shadow-[inset_0_0_14px_rgba(255,232,102,0.45)]'
+                  : active && z.isCenter
+                  ? 'drop-shadow-[0_0_12px_rgba(255,232,102,0.65)]'
+                  : 'hover:bg-white/10 active:scale-95'
               }`}
             >
-              {item.sprite ? (
-                <img
-                  src={item.sprite}
-                  alt={item.label}
-                  className={`w-9 h-9 object-contain pointer-events-none ${
-                    active ? 'drop-shadow-[0_0_10px_rgba(253,224,71,0.75)]' : ''
-                  }`}
-                  draggable={false}
-                />
-              ) : (
-                <span
-                  className={`w-9 h-9 rounded-full flex items-center justify-center border-2 ${
-                    active
-                      ? 'bg-gradient-to-b from-[#38BDF8] to-[#133EA3] border-[#FDE68A] text-white shadow-[0_0_10px_rgba(56,189,248,0.6)]'
-                      : 'bg-gradient-to-b from-[#4C228F] to-[#261052] border-[#A78BFA]/70 text-[#E9D5FF]'
-                  }`}
-                >
-                  <Settings className="w-4 h-4" />
-                </span>
+              {active && !z.isCenter && (
+                <span className="absolute bottom-[6%] left-1/2 -translate-x-1/2 w-5 h-[3px] rounded-full bg-[#FFE866] shadow-[0_0_8px_#FFE866]" />
               )}
-              <span
-                className={`text-[10px] leading-none whitespace-nowrap ${
-                  active ? 'font-extrabold text-[#FFE866]' : 'font-semibold text-[#E9D5FF]/90'
-                }`}
-              >
-                {item.label}
-              </span>
             </button>
           );
         })}
@@ -205,3 +185,4 @@ export function BottomNav({
     </nav>
   );
 }
+

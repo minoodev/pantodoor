@@ -82,137 +82,157 @@ fun ModeSelectScreen(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Subtitle ribbon: y=33.5%..37.5%
+                // Upper plaque title: "دور و" above "پانتومیم"
                 Box(
                     modifier = Modifier
-                        .offset(x = w * 0.18f, y = h * 0.335f)
-                        .width(w * 0.64f)
-                        .height(h * 0.04f),
+                        .offset(x = w * 0.22f, y = h * 0.145f)
+                        .width(w * 0.56f)
+                        .height(h * 0.08f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "دور و",
+                        color = Color(0xFFFFE866),
+                        fontSize = 34.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                }
+
+                // Subtitle ribbon: exact pixel-measured y=37.0%..40.4%
+                Box(
+                    modifier = Modifier
+                        .offset(x = w * 0.24f, y = h * 0.369f)
+                        .width(w * 0.52f)
+                        .height(h * 0.036f),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "حالت بازی را انتخاب کنید",
                         color = Color(0xFFFFF3B0),
-                        fontSize = 14.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1
                     )
                 }
 
                 // Left Card: بازی دور (Royal Sapphire, y=45%..81%)
-                Column(
+                Box(
                     modifier = Modifier
                         .offset(x = w * 0.072f, y = h * 0.45f)
                         .width(w * 0.412f)
                         .height(h * 0.36f)
-                        .clickable(onClick = onSelectDowr),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .clickable(onClick = onSelectDowr)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(0.76f)
+                            .height(h * 0.27f)
                             .padding(top = 12.dp, start = 6.dp, end = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
+                        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.badge_dor_table),
                             contentDescription = "بازی دور",
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(w * 0.24f)
+                            modifier = Modifier.size(w * 0.245f)
                         )
                         Text(
                             text = "بازی دور",
                             color = Color.White,
-                            fontSize = 18.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.ExtraBold,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "چالش حدس کلمه و سرعت عمل روی میز گرد",
+                            text = "چالش حدس کلمه و سرعت عمل",
                             color = Color(0xFFE0F2FE),
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
-                            lineHeight = 13.sp
+                            lineHeight = 12.sp
                         )
                     }
+                    // Gold inner button center: exact pixel y = (0.734-0.450)*h = 0.284*h, height = 0.042*h
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(0.24f),
+                            .offset(x = w * 0.041f, y = h * 0.281f)
+                            .width(w * 0.330f)
+                            .height(h * 0.044f),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "شروع بازی دور",
-                            color = GameColors.GoldInk,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            color = Color(0xFF2B0F00),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
                         )
                     }
                 }
 
                 // Right Card: بازی پانتومیم (Amethyst Violet, y=45%..81%)
-                Column(
+                Box(
                     modifier = Modifier
                         .offset(x = w * 0.516f, y = h * 0.45f)
                         .width(w * 0.412f)
                         .height(h * 0.36f)
-                        .clickable(onClick = onSelectPantomime),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .clickable(onClick = onSelectPantomime)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(0.76f)
+                            .height(h * 0.27f)
                             .padding(top = 12.dp, start = 6.dp, end = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
+                        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.badge_pantomime_masks),
                             contentDescription = "بازی پانتومیم",
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(w * 0.24f)
+                            modifier = Modifier.size(w * 0.235f)
                         )
                         Text(
                             text = "بازی پانتومیم",
                             color = Color.White,
-                            fontSize = 18.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.ExtraBold,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "مسابقه ایما و اشاره با انتخاب کارت",
+                            text = "مسابقه ایما و اشاره با کارت",
                             color = Color(0xFFF3E8FF),
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
-                            lineHeight = 13.sp
+                            lineHeight = 12.sp
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(0.24f),
+                            .offset(x = w * 0.041f, y = h * 0.281f)
+                            .width(w * 0.330f)
+                            .height(h * 0.044f),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "شروع پانتومیم",
-                            color = GameColors.GoldInk,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            color = Color(0xFF2B0F00),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
                         )
                     }
                 }
 
-                // Bottom 3 exact pill buttons (y=89.0%..94.4%)
+                // Bottom 3 exact pill buttons (y=89.6%..94.0%)
                 Box(
                     modifier = Modifier
-                        .offset(x = w * 0.072f, y = h * 0.89f)
+                        .offset(x = w * 0.072f, y = h * 0.896f)
                         .width(w * 0.255f)
-                        .height(h * 0.054f)
+                        .height(h * 0.044f)
                         .clickable { showHelp = !showHelp },
                     contentAlignment = Alignment.Center
                 ) {
@@ -220,9 +240,9 @@ fun ModeSelectScreen(
                 }
                 Box(
                     modifier = Modifier
-                        .offset(x = w * 0.372f, y = h * 0.89f)
+                        .offset(x = w * 0.372f, y = h * 0.896f)
                         .width(w * 0.256f)
-                        .height(h * 0.054f)
+                        .height(h * 0.044f)
                         .clickable(onClick = onOpenSettings),
                     contentAlignment = Alignment.Center
                 ) {
@@ -230,9 +250,9 @@ fun ModeSelectScreen(
                 }
                 Box(
                     modifier = Modifier
-                        .offset(x = w * 0.673f, y = h * 0.89f)
+                        .offset(x = w * 0.673f, y = h * 0.896f)
                         .width(w * 0.255f)
-                        .height(h * 0.054f)
+                        .height(h * 0.044f)
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {

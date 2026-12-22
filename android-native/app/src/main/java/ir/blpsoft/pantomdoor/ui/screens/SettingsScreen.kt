@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -30,17 +32,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.blpsoft.pantomdoor.R
 import ir.blpsoft.pantomdoor.core.BannerAdSlot
 import ir.blpsoft.pantomdoor.core.NotificationHelper
 import ir.blpsoft.pantomdoor.data.AdNetworkId
 import ir.blpsoft.pantomdoor.data.AppSettings
 import ir.blpsoft.pantomdoor.designsystem.buttons.DsGameButton
 import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
+import ir.blpsoft.pantomdoor.designsystem.components.DsJewelFrame
 import ir.blpsoft.pantomdoor.designsystem.components.DsStageCard
+import ir.blpsoft.pantomdoor.designsystem.components.JewelFrameTone
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -84,24 +91,36 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        DsStageCard(
-            topColor = Color(0xEE5B21B6),
-            bottomColor = Color(0xF2240A4E),
-            borderColor = GameColors.GoldBorder,
-            lipColor = Color(0xFF14052B)
+        DsJewelFrame(
+            modifier = Modifier.fillMaxWidth(),
+            tone = JewelFrameTone.GOLD
         ) {
-            Text(
-                "پکیج: ir.blpsoft.pantomdoor",
-                style = MaterialTheme.typography.labelSmall,
-                color = GameColors.GoldBright,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                "تنظیمات و انتشار",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color.White
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.badge_dor_ribbon),
+                    contentDescription = "آیکون دور",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(60.dp)
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "پکیج: ir.blpsoft.pantomdoor",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = GameColors.GoldBright,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "تنظیمات و انتشار",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White
+                    )
+                }
+            }
         }
 
         // Audio & Behavior

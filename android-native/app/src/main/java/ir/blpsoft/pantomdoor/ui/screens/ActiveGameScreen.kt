@@ -100,6 +100,9 @@ import ir.blpsoft.pantomdoor.designsystem.buttons.DsGameButton
 import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
 import ir.blpsoft.pantomdoor.designsystem.components.DsGlossyCategoryBadge
 import ir.blpsoft.pantomdoor.designsystem.components.DsIconBadgeButton
+import ir.blpsoft.pantomdoor.designsystem.components.DsJewelFrame
+import ir.blpsoft.pantomdoor.designsystem.components.DsPortraitJewelCard
+import ir.blpsoft.pantomdoor.designsystem.components.JewelFrameTone
 import ir.blpsoft.pantomdoor.designsystem.components.DsToastBanner
 import ir.blpsoft.pantomdoor.designsystem.components.categoryVisualFor
 import ir.blpsoft.pantomdoor.designsystem.dialogs.DsConfirmDialog
@@ -653,29 +656,78 @@ fun ActiveGameScreen(
                                 textAlign = TextAlign.Center
                             )
                         } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(92.dp)
-                                    .clip(RoundedCornerShape(28.dp))
-                                    .background(Color(activeTeam.colorHex))
-                                    .border(3.dp, SunnyYellow, RoundedCornerShape(28.dp)),
-                                contentAlignment = Alignment.Center
+                            DsJewelFrame(
+                                modifier = Modifier.fillMaxWidth(),
+                                tone = JewelFrameTone.GOLD
                             ) {
-                                Text(
-                                    Categories.toPersianDigits(activeTeamIndexResolved + 1),
-                                    color = Color.White,
-                                    fontSize = 40.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.TopCenter) {
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(top = 12.dp)
+                                                .size(92.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    Brush.radialGradient(
+                                                        listOf(
+                                                            Color.White.copy(alpha = 0.35f),
+                                                            Color(activeTeam.colorHex)
+                                                        )
+                                                    )
+                                                )
+                                                .border(3.5.dp, SunnyYellow, CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                Categories.toPersianDigits(activeTeamIndexResolved + 1),
+                                                color = Color.White,
+                                                fontSize = 38.sp,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = Icons.Default.EmojiEvents,
+                                            contentDescription = null,
+                                            tint = GameColors.GoldBright,
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(Color(0xFF28115B))
+                                            .border(1.5.dp, GameColors.GoldBorder, RoundedCornerShape(999.dp))
+                                            .padding(horizontal = 14.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "نوبت اجرای تیم (${Categories.toPersianDigits(currentRound)} از ${Categories.toPersianDigits(config.rounds)})",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color(0xFFFFF3B0)
+                                        )
+                                    }
+                                    Text(
+                                        activeTeam.name,
+                                        fontSize = 28.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = GameColors.GoldBright,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Text(
+                                        if (isDowrPlus) "${formatClockFa(config.turnDurationSec)} زمان دارید؛ بیشترین کلمه را توضیح بدهید!"
+                                        else "فقط با حرکت دست و صورت اجرا کن — صحبت کردن خطاست!",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = Color(0xFFEDE9FE),
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             }
-                            Text("نوبت ${activeTeam.name}", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                            Text(
-                                if (isDowrPlus) "${formatClockFa(config.turnDurationSec)} زمان دارید؛ بیشترین کلمه را توضیح بدهید!"
-                                else "فقط با حرکت دست و صورت اجرا کن — صحبت کردن خطاست!",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFFD6C8FF),
-                                textAlign = TextAlign.Center
-                            )
                         }
 
                         DsIconBadgeButton(
@@ -737,82 +789,92 @@ fun ActiveGameScreen(
                             }
                         }
 
-                        // Show ALL selected category cards every turn in faceted 2-column vertical gemstone cards!
-                        availableCategories.chunked(2).forEach { pair ->
+                        // Show ALL selected category cards every turn in exact portrait crystal gemstone frames!
+                        val frameTones = listOf(JewelFrameTone.BLUE, JewelFrameTone.PURPLE, JewelFrameTone.GREEN, JewelFrameTone.GOLD)
+                        availableCategories.chunked(2).forEachIndexed { rowIdx, pair ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                pair.forEach { cat ->
-                                    val visual = remember(cat.id) { categoryVisualFor(cat.id) }
-                                    Box(
+                                pair.forEachIndexed { colIdx, cat ->
+                                    val tone = frameTones[(rowIdx * 2 + colIdx) % frameTones.size]
+                                    DsPortraitJewelCard(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clip(RoundedCornerShape(20.dp))
-                                            .background(Brush.verticalGradient(listOf(visual.mid.copy(alpha = 0.85f), visual.to.copy(alpha = 0.96f))))
-                                            .border(2.dp, GameColors.GoldBorder, RoundedCornerShape(20.dp))
-                                            .padding(10.dp)
+                                            .height(252.dp),
+                                        tone = tone
                                     ) {
                                         Column(
-                                            modifier = Modifier.fillMaxWidth(),
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(horizontal = 4.dp, vertical = 6.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                                            verticalArrangement = Arrangement.SpaceBetween
                                         ) {
-                                            DsGlossyCategoryBadge(categoryId = cat.id, size = 60.dp, active = true)
-                                            Text(
-                                                text = cat.shortTitle,
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = Color.White,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                textAlign = TextAlign.Center
-                                            )
-                                            // Crisp 2 / 4 / 6 point difficulty buttons
-                                            DsGameButton(
-                                                onClick = {
-                                                    selectedChoiceCategory = cat.id
-                                                    selectedChoiceDifficulty = 1
-                                                    activeWord = drawPantomimeWord(cat.id, 1)
-                                                    phase = GamePhase.WORD_PREVIEW
-                                                },
-                                                variant = GameButtonVariant.SUCCESS,
-                                                modifier = Modifier.fillMaxWidth(),
-                                                height = 38.dp,
-                                                lipHeight = 3.dp,
-                                                cornerRadius = 11.dp
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
-                                                Text("ساده · ۲ امتیاز", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                                DsGlossyCategoryBadge(categoryId = cat.id, size = 56.dp, active = true)
+                                                Text(
+                                                    text = cat.shortTitle,
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = Color.White,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    textAlign = TextAlign.Center
+                                                )
                                             }
-                                            DsGameButton(
-                                                onClick = {
-                                                    selectedChoiceCategory = cat.id
-                                                    selectedChoiceDifficulty = 2
-                                                    activeWord = drawPantomimeWord(cat.id, 2)
-                                                    phase = GamePhase.WORD_PREVIEW
-                                                },
-                                                variant = GameButtonVariant.SECONDARY_BLUE,
+                                            Column(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                height = 38.dp,
-                                                lipHeight = 3.dp,
-                                                cornerRadius = 11.dp
+                                                verticalArrangement = Arrangement.spacedBy(5.dp)
                                             ) {
-                                                Text("متوسط · ۴ امتیاز", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                                            }
-                                            DsGameButton(
-                                                onClick = {
-                                                    selectedChoiceCategory = cat.id
-                                                    selectedChoiceDifficulty = 3
-                                                    activeWord = drawPantomimeWord(cat.id, 3)
-                                                    phase = GamePhase.WORD_PREVIEW
-                                                },
-                                                variant = GameButtonVariant.DANGER,
-                                                modifier = Modifier.fillMaxWidth(),
-                                                height = 38.dp,
-                                                lipHeight = 3.dp,
-                                                cornerRadius = 11.dp
-                                            ) {
-                                                Text("سخت · ۶ امتیاز", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                                DsGameButton(
+                                                    onClick = {
+                                                        selectedChoiceCategory = cat.id
+                                                        selectedChoiceDifficulty = 1
+                                                        activeWord = drawPantomimeWord(cat.id, 1)
+                                                        phase = GamePhase.WORD_PREVIEW
+                                                    },
+                                                    variant = GameButtonVariant.SUCCESS,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    height = 36.dp,
+                                                    lipHeight = 3.dp,
+                                                    cornerRadius = 11.dp
+                                                ) {
+                                                    Text("ساده · ۲ امتیاز", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                                }
+                                                DsGameButton(
+                                                    onClick = {
+                                                        selectedChoiceCategory = cat.id
+                                                        selectedChoiceDifficulty = 2
+                                                        activeWord = drawPantomimeWord(cat.id, 2)
+                                                        phase = GamePhase.WORD_PREVIEW
+                                                    },
+                                                    variant = GameButtonVariant.SECONDARY_BLUE,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    height = 36.dp,
+                                                    lipHeight = 3.dp,
+                                                    cornerRadius = 11.dp
+                                                ) {
+                                                    Text("متوسط · ۴ امتیاز", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                                }
+                                                DsGameButton(
+                                                    onClick = {
+                                                        selectedChoiceCategory = cat.id
+                                                        selectedChoiceDifficulty = 3
+                                                        activeWord = drawPantomimeWord(cat.id, 3)
+                                                        phase = GamePhase.WORD_PREVIEW
+                                                    },
+                                                    variant = GameButtonVariant.DANGER,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    height = 36.dp,
+                                                    lipHeight = 3.dp,
+                                                    cornerRadius = 11.dp
+                                                ) {
+                                                    Text("سخت · ۶ امتیاز", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                                }
                                             }
                                         }
                                     }
@@ -1392,7 +1454,7 @@ fun ActiveGameScreen(
                                                                 ringColor = borderColor,
                                                                 size = 18.dp,
                                                                 isLeader = idx == 0 && mIdx == 0,
-                                                                emotion = if (idx == 0) AvatarEmotion.WINNER else AvatarEmotion.NEUTRAL
+                                                                emotion = if (idx == 0) AvatarEmotion.WINNER else AvatarEmotion.NORMAL
                                                             )
                                                             if (team.members.size <= 2) {
                                                                 Text(

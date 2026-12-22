@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.blpsoft.pantomdoor.R
 import ir.blpsoft.pantomdoor.data.AppSettings
 import ir.blpsoft.pantomdoor.data.Categories
 import ir.blpsoft.pantomdoor.data.GameConfig
@@ -58,7 +59,10 @@ import ir.blpsoft.pantomdoor.designsystem.buttons.DsGameButton
 import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
 import ir.blpsoft.pantomdoor.designsystem.components.DsCategoryTile
 import ir.blpsoft.pantomdoor.designsystem.components.DsIconBadgeButton
+import ir.blpsoft.pantomdoor.designsystem.components.DsJewelFrame
+import ir.blpsoft.pantomdoor.designsystem.components.DsSpriteButton
 import ir.blpsoft.pantomdoor.designsystem.components.DsStageCard
+import ir.blpsoft.pantomdoor.designsystem.components.JewelFrameTone
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 
 private data class TeamDraft(val name: String, val size: Int)
@@ -112,11 +116,9 @@ fun PantomimeSetupScreen(
     ) {
         if (step == 1) {
             // === STEP 2 OF 3: FLEXIBLE TEAMS ===
-            DsStageCard(
-                topColor = Color(0xEE5B21B6),
-                bottomColor = Color(0xF2240A4E),
-                borderColor = Color(0xFFC084FC),
-                lipColor = Color(0xFF14052B)
+            DsJewelFrame(
+                modifier = Modifier.fillMaxWidth(),
+                tone = JewelFrameTone.PURPLE
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -275,24 +277,24 @@ fun PantomimeSetupScreen(
                 }
             }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DsIconBadgeButton(
-                    text = "قبلی",
-                    icon = Icons.Rounded.ArrowForward,
-                    variant = GameButtonVariant.SECONDARY_BLUE,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DsSpriteButton(
+                    drawableRes = R.drawable.ui_btn_prev,
+                    contentDescription = "قبلی",
                     onClick = onBack,
                     modifier = Modifier.weight(1f),
-                    height = 54.dp,
-                    fontSizeSp = 17
+                    height = 60.dp
                 )
-                DsIconBadgeButton(
-                    text = "تأیید",
-                    icon = Icons.Rounded.ArrowBack,
-                    variant = GameButtonVariant.SUCCESS,
+                DsSpriteButton(
+                    drawableRes = R.drawable.ui_btn_confirm,
+                    contentDescription = "تأیید",
                     onClick = { step = 2 },
                     modifier = Modifier.weight(1f),
-                    height = 54.dp,
-                    fontSizeSp = 17
+                    height = 60.dp
                 )
             }
         } else {
@@ -481,15 +483,17 @@ fun PantomimeSetupScreen(
                 }
             }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DsIconBadgeButton(
-                    text = "قبلی",
-                    icon = Icons.Rounded.ArrowForward,
-                    variant = GameButtonVariant.SECONDARY_BLUE,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DsSpriteButton(
+                    drawableRes = R.drawable.ui_btn_prev,
+                    contentDescription = "قبلی",
                     onClick = { step = 1 },
-                    modifier = Modifier.weight(0.42f),
-                    height = 56.dp,
-                    fontSizeSp = 15
+                    modifier = Modifier.weight(0.38f),
+                    height = 60.dp
                 )
                 DsIconBadgeButton(
                     text = "شروع پانتومیم",

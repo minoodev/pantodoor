@@ -1,6 +1,4 @@
 import {
-  ArrowLeft,
-  ArrowRight,
   Check,
   Lock,
   Minus,
@@ -18,6 +16,7 @@ import {formatFaNumber} from '../data/wordBank';
 import type {CategoryId, DowrSubMode, GameConfig, TableSkin, Team, WordLengthTier} from '../types';
 import {GlossyCategoryBadge} from './CategoryIcon';
 import {buildDowrTableSeats, DowrRoundTable, TABLE_SKIN_META} from './DowrRoundTable';
+import {JewelFrame, SpriteButton} from './JewelFrame';
 import {PlayerAvatar} from './PlayerAvatar';
 
 interface DowrSetupViewProps {
@@ -150,17 +149,25 @@ export function DowrSetupView({
   if (step === 'teams') {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-28 md:pb-14 space-y-5">
-        <section className="stage-panel-blue p-4 sm:p-5 text-center space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/15 border border-white/30 text-[11px] font-extrabold text-[#FFE899]">
-            <span>مرحله ۲ از ۳</span>
-            <span>·</span>
-            <span>تیم‌های دونفره دُور</span>
+        <JewelFrame tone="blue" innerClassName="p-4 sm:p-5 flex items-center justify-center gap-3 text-right">
+          <img
+            src="/assets/game/badge_dor_ribbon.png"
+            alt="بازی دور"
+            className="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)] pointer-events-none"
+            draggable={false}
+          />
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/15 border border-[#FDE68A]/60 text-[11px] font-extrabold text-[#FFE899]">
+              <span>مرحله ۲ از ۳</span>
+              <span>·</span>
+              <span>تیم‌های دونفره دُور</span>
+            </div>
+            <h1 className="font-display text-3xl text-white drop-shadow">انتخاب بازیکنان</h1>
+            <p className="text-xs font-bold text-sky-100/90">
+              یارهای هم‌رنگ روبه‌روی هم می‌نشینند ({formatFaNumber(pairCount)} تیم دونفره)
+            </p>
           </div>
-          <h1 className="font-display text-3xl text-white drop-shadow">انتخاب بازیکنان</h1>
-          <p className="text-xs font-bold text-sky-100/90">
-            یارهای هم‌رنگ روبه‌روی هم می‌نشینند ({formatFaNumber(pairCount)} تیم دونفره)
-          </p>
-        </section>
+        </JewelFrame>
 
         {/* Sub-mode switcher */}
         <section className="grid sm:grid-cols-2 gap-3">
@@ -284,31 +291,22 @@ export function DowrSetupView({
         </section>
 
         {/* Bottom Step Nav */}
-        <div className="grid grid-cols-2 gap-3 pt-1">
-          <button
-            type="button"
+        <div className="grid grid-cols-2 gap-3 pt-1 items-center max-w-md mx-auto">
+          <SpriteButton
+            kind="prev"
+            alt="قبلی"
             onClick={onBack}
-            className="game-btn game-btn-blue min-h-[56px] rounded-2xl px-3 flex items-center gap-2 cursor-pointer"
-          >
-            <span className="w-10 h-10 rounded-full bg-white/25 border border-white/60 flex items-center justify-center shrink-0">
-              <ArrowRight className="w-5 h-5" strokeWidth={2.8} />
-            </span>
-            <span className="font-display text-2xl flex-1 text-center pl-4">قبلی</span>
-          </button>
-
-          <button
-            type="button"
+            className="w-full h-16"
+          />
+          <SpriteButton
+            kind="confirm"
+            alt="تأیید"
             onClick={() => {
               setStep('table');
               window.scrollTo({top: 0, behavior: 'smooth'});
             }}
-            className="game-btn game-btn-green min-h-[56px] rounded-2xl px-3 flex items-center gap-2 cursor-pointer"
-          >
-            <span className="w-10 h-10 rounded-full bg-white/25 border border-white/60 flex items-center justify-center shrink-0">
-              <ArrowLeft className="w-5 h-5" strokeWidth={2.8} />
-            </span>
-            <span className="font-display text-2xl flex-1 text-center pl-4">تأیید</span>
-          </button>
+            className="w-full h-16"
+          />
         </div>
       </div>
     );
@@ -317,17 +315,25 @@ export function DowrSetupView({
   // === STEP 3 OF 3: 3D TABLE, WORD-COUNT DIFFICULTY, TIMER & 3-COL ICON CATEGORIES ===
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-28 md:pb-14 space-y-5">
-      <section className="stage-panel-amber p-4 sm:p-5 text-center space-y-1">
-        <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-black/25 border border-white/30 text-[11px] font-extrabold text-[#FFF7B2]">
-          <span>مرحله ۳ از ۳</span>
-          <span>·</span>
-          <span>میز سه‌بعدی، سختی و موضوعات</span>
+      <JewelFrame tone="gold" innerClassName="p-4 sm:p-5 flex items-center justify-center gap-3 text-right">
+        <img
+          src="/assets/game/badge_dor_ribbon.png"
+          alt="میز دُور"
+          className="w-16 h-16 object-contain shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)] pointer-events-none"
+          draggable={false}
+        />
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-black/25 border border-[#FDE68A]/60 text-[11px] font-extrabold text-[#FFF7B2]">
+            <span>مرحله ۳ از ۳</span>
+            <span>·</span>
+            <span>میز سه‌بعدی، سختی و موضوعات</span>
+          </div>
+          <h1 className="font-display text-3xl text-white drop-shadow">آماده‌سازی میز دُور</h1>
         </div>
-        <h1 className="font-display text-3xl text-white drop-shadow">آماده‌سازی میز دُور</h1>
-      </section>
+      </JewelFrame>
 
       {/* Live 3D Table Preview + 4 Skin Selector */}
-      <section className="stage-panel p-4 sm:p-5 space-y-3">
+      <JewelFrame tone="blue" innerClassName="p-4 sm:p-5 space-y-3">
         <DowrRoundTable
           seats={previewSeats}
           activeSpeakerSeatIdx={0}
@@ -370,7 +376,7 @@ export function DowrSetupView({
             );
           })}
         </div>
-      </section>
+      </JewelFrame>
 
       {/* Word-Count Difficulty Selector (تک‌کلمه‌ای / دوکلمه‌ای / چندکلمه‌ای) */}
       <section className="stage-panel p-5 space-y-3">
@@ -567,18 +573,18 @@ export function DowrSetupView({
       </section>
 
       {/* Bottom Sticky Action Row */}
-      <div className="sticky bottom-20 md:bottom-4 z-20 grid grid-cols-12 gap-2.5">
-        <button
-          type="button"
-          onClick={() => {
-            setStep('teams');
-            window.scrollTo({top: 0, behavior: 'smooth'});
-          }}
-          className="col-span-4 sm:col-span-3 game-btn game-btn-blue min-h-[58px] rounded-2xl px-2 flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          <ArrowRight className="w-5 h-5" strokeWidth={2.8} />
-          <span className="font-display text-xl">قبلی</span>
-        </button>
+      <div className="sticky bottom-20 md:bottom-4 z-20 grid grid-cols-12 gap-2.5 items-center">
+        <div className="col-span-4 sm:col-span-3 flex items-center justify-center">
+          <SpriteButton
+            kind="prev"
+            alt="قبلی"
+            onClick={() => {
+              setStep('teams');
+              window.scrollTo({top: 0, behavior: 'smooth'});
+            }}
+            className="w-full h-16"
+          />
+        </div>
 
         <button
           type="button"

@@ -23,6 +23,7 @@ import {
 } from '../utils/notifications';
 import {clearGameHistory, loadNotifLog} from '../utils/storage';
 import {AD_NETWORK_LABELS, AdBannerSlot} from './AdBannerSlot';
+import {JewelFrame} from './JewelFrame';
 import {PWAInstallButton} from './PWAInstallButton';
 
 interface SettingsViewProps {
@@ -124,14 +125,22 @@ window.PantomDowrAds = {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-28 md:pb-14 space-y-6">
       {/* Header Banner */}
-      <div className="stage-panel-violet p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-extrabold text-[#FFE047]">
-            پکیج اندروید: <span className="font-mono">{PACKAGE_NAME}</span>
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl text-white drop-shadow-[0_3px_0_rgba(0,0,0,0.45)] mt-0.5">
-            تنظیمات، اعلان و تبلیغات
-          </h1>
+      <JewelFrame tone="gold" innerClassName="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <img
+            src="/assets/game/badge_dor_ribbon.png"
+            alt="آیکون دور"
+            className="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)] pointer-events-none"
+            draggable={false}
+          />
+          <div>
+            <p className="text-xs font-extrabold text-[#FFE047]">
+              پکیج اندروید: <span className="font-mono">{PACKAGE_NAME}</span>
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl text-white drop-shadow-[0_3px_0_rgba(0,0,0,0.45)] mt-0.5">
+              تنظیمات، اعلان و تبلیغات
+            </h1>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a
@@ -152,10 +161,10 @@ window.PantomDowrAds = {
           </a>
           <PWAInstallButton />
         </div>
-      </div>
+      </JewelFrame>
 
       {/* Audio & Behavior */}
-      <section className="stage-panel p-5 sm:p-6 space-y-4">
+      <JewelFrame tone="purple" innerClassName="p-5 sm:p-6 space-y-4">
         <h2 className="font-display text-2xl text-white inline-flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-[#FFE047]" />
           <span>صدا، لرزش و رفتار بازی</span>
@@ -211,7 +220,7 @@ window.PantomDowrAds = {
             <Trash2 className="w-4 h-4" />
           </button>
         </div>
-      </section>
+      </JewelFrame>
 
       {/* Active Push / Local Notifications */}
       <section className="stage-panel-gold p-5 sm:p-6 space-y-5">

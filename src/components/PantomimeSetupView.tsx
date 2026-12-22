@@ -1,6 +1,4 @@
 import {
-  ArrowLeft,
-  ArrowRight,
   Check,
   Lock,
   Minus,
@@ -16,6 +14,7 @@ import {CATEGORIES, DEFAULT_TEAM_NAMES, DIFFICULTY_LABELS, TEAM_COLORS} from '..
 import {formatFaNumber} from '../data/wordBank';
 import type {CategoryId, Difficulty, GameConfig, Team} from '../types';
 import {GlossyCategoryBadge} from './CategoryIcon';
+import {JewelFrame, SpriteButton} from './JewelFrame';
 
 interface PantomimeSetupViewProps {
   defaultSound: boolean;
@@ -168,8 +167,8 @@ export function PantomimeSetupView({
   if (step === 'teams') {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-28 md:pb-14 space-y-5">
-        <section className="stage-panel-violet p-4 sm:p-5 text-center space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/15 border border-white/30 text-[11px] font-extrabold text-[#FFE899]">
+        <JewelFrame tone="purple" innerClassName="p-4 sm:p-5 text-center space-y-1.5">
+          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/15 border border-[#FDE68A]/60 text-[11px] font-extrabold text-[#FFE899]">
             <span>مرحله ۲ از ۳</span>
             <span>·</span>
             <span>تیم‌های پانتومیم</span>
@@ -181,9 +180,9 @@ export function PantomimeSetupView({
           <p className="text-xs font-bold text-purple-100/90 tabular-nums">
             {formatFaNumber(teams.length)} تیم · مجموع {formatFaNumber(totalPlayers)} بازیکن
           </p>
-        </section>
+        </JewelFrame>
 
-        <section className="stage-panel p-5 space-y-4">
+        <JewelFrame tone="gold" innerClassName="p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-2xl text-[#FFE899] inline-flex items-center gap-2">
               <Users className="w-6 h-6 text-[#C084FC]" />
@@ -269,33 +268,24 @@ export function PantomimeSetupView({
               </div>
             ))}
           </div>
-        </section>
+        </JewelFrame>
 
-        <div className="grid grid-cols-2 gap-3 pt-1">
-          <button
-            type="button"
+        <div className="grid grid-cols-2 gap-3 pt-1 items-center max-w-md mx-auto">
+          <SpriteButton
+            kind="prev"
+            alt="قبلی"
             onClick={onBack}
-            className="game-btn game-btn-blue min-h-[56px] rounded-2xl px-3 flex items-center gap-2 cursor-pointer"
-          >
-            <span className="w-10 h-10 rounded-full bg-white/25 border border-white/60 flex items-center justify-center shrink-0">
-              <ArrowRight className="w-5 h-5" strokeWidth={2.8} />
-            </span>
-            <span className="font-display text-2xl flex-1 text-center pl-4">قبلی</span>
-          </button>
-
-          <button
-            type="button"
+            className="w-full h-16"
+          />
+          <SpriteButton
+            kind="confirm"
+            alt="تأیید"
             onClick={() => {
               setStep('config');
               window.scrollTo({top: 0, behavior: 'smooth'});
             }}
-            className="game-btn game-btn-green min-h-[56px] rounded-2xl px-3 flex items-center gap-2 cursor-pointer"
-          >
-            <span className="w-10 h-10 rounded-full bg-white/25 border border-white/60 flex items-center justify-center shrink-0">
-              <ArrowLeft className="w-5 h-5" strokeWidth={2.8} />
-            </span>
-            <span className="font-display text-2xl flex-1 text-center pl-4">تأیید</span>
-          </button>
+            className="w-full h-16"
+          />
         </div>
       </div>
     );
@@ -304,16 +294,16 @@ export function PantomimeSetupView({
   // === STEP 3 OF 3: RULES & 3-COL GLOSSY ICON CATEGORIES ===
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-28 md:pb-14 space-y-5">
-      <section className="stage-panel-violet p-4 sm:p-5 text-center space-y-1">
-        <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/15 border border-white/30 text-[11px] font-extrabold text-[#FFE899]">
+      <JewelFrame tone="purple" innerClassName="p-4 sm:p-5 text-center space-y-1">
+        <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/15 border border-[#FDE68A]/60 text-[11px] font-extrabold text-[#FFE899]">
           <span>مرحله ۳ از ۳</span>
           <span>·</span>
           <span>قوانین و دسته‌بندی‌ها</span>
         </div>
         <h1 className="font-display text-3xl text-white drop-shadow">تنظیمات نهایی پانتومیم</h1>
-      </section>
+      </JewelFrame>
 
-      <section className="stage-panel p-5 space-y-5">
+      <JewelFrame tone="blue" innerClassName="p-5 space-y-5">
         <div className="grid md:grid-cols-2 gap-5">
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -440,10 +430,10 @@ export function PantomimeSetupView({
             </button>
           ))}
         </div>
-      </section>
+      </JewelFrame>
 
       {/* 3-Column Glossy Icon Category Grid */}
-      <section className="stage-panel p-5 space-y-4">
+      <JewelFrame tone="gold" innerClassName="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-2xl text-[#FFE899]">دسته‌بندی‌ها</h2>
@@ -499,20 +489,20 @@ export function PantomimeSetupView({
           })}
         </div>
         {errorMsg && <p className="text-sm font-extrabold text-rose-300">{errorMsg}</p>}
-      </section>
+      </JewelFrame>
 
-      <div className="sticky bottom-20 md:bottom-4 z-20 grid grid-cols-12 gap-2.5">
-        <button
-          type="button"
-          onClick={() => {
-            setStep('teams');
-            window.scrollTo({top: 0, behavior: 'smooth'});
-          }}
-          className="col-span-4 sm:col-span-3 game-btn game-btn-blue min-h-[58px] rounded-2xl px-2 flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          <ArrowRight className="w-5 h-5" strokeWidth={2.8} />
-          <span className="font-display text-xl">قبلی</span>
-        </button>
+      <div className="sticky bottom-20 md:bottom-4 z-20 grid grid-cols-12 gap-2.5 items-center">
+        <div className="col-span-4 sm:col-span-3 flex items-center justify-center">
+          <SpriteButton
+            kind="prev"
+            alt="قبلی"
+            onClick={() => {
+              setStep('teams');
+              window.scrollTo({top: 0, behavior: 'smooth'});
+            }}
+            className="w-full h-16"
+          />
+        </div>
 
         <button
           type="button"

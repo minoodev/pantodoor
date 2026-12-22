@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.blpsoft.pantomdoor.R
 import ir.blpsoft.pantomdoor.data.AppSettings
 import ir.blpsoft.pantomdoor.data.Categories
 import ir.blpsoft.pantomdoor.data.DowrSubMode
@@ -59,7 +60,10 @@ import ir.blpsoft.pantomdoor.designsystem.buttons.DsGameButton
 import ir.blpsoft.pantomdoor.designsystem.buttons.GameButtonVariant
 import ir.blpsoft.pantomdoor.designsystem.components.DsCategoryTile
 import ir.blpsoft.pantomdoor.designsystem.components.DsIconBadgeButton
+import ir.blpsoft.pantomdoor.designsystem.components.DsJewelFrame
+import ir.blpsoft.pantomdoor.designsystem.components.DsSpriteButton
 import ir.blpsoft.pantomdoor.designsystem.components.DsStageCard
+import ir.blpsoft.pantomdoor.designsystem.components.JewelFrameTone
 import ir.blpsoft.pantomdoor.designsystem.tables.DsRoundTable
 import ir.blpsoft.pantomdoor.designsystem.tables.TableSkin
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
@@ -114,34 +118,43 @@ fun DowrSetupScreen(
     ) {
         if (step == 1) {
             // === STEP 2 OF 3: OPPOSITE-SEAT TEAMS & SUBMODE ===
-            DsStageCard(
-                topColor = Color(0xEE1D4ED8),
-                bottomColor = Color(0xF20D1F5A),
-                borderColor = GameColors.ElectricBlue,
-                lipColor = Color(0xFF071338)
+            DsJewelFrame(
+                modifier = Modifier.fillMaxWidth(),
+                tone = JewelFrameTone.BLUE
             ) {
-                Column(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        "مرحله ۲ از ۳ · تیم‌های دونفره دُور",
-                        fontSize = 11.sp,
-                        color = GameColors.GoldBright,
-                        fontWeight = FontWeight.ExtraBold
+                    Image(
+                        painter = painterResource(id = R.drawable.badge_dor_ribbon),
+                        contentDescription = "بازی دور",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(64.dp)
                     )
-                    Text(
-                        "انتخاب بازیکنان",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White
-                    )
-                    Text(
-                        "یارهای هم‌رنگ روبه‌روی هم می‌نشینند (${Categories.toPersianDigits(pairCount)} تیم دونفره)",
-                        fontSize = 11.5.sp,
-                        color = Color(0xFFBAE6FD)
-                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            "مرحله ۲ از ۳ · تیم‌های دونفره دُور",
+                            fontSize = 11.sp,
+                            color = GameColors.GoldBright,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            "انتخاب بازیکنان",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White
+                        )
+                        Text(
+                            "یارهای هم‌رنگ روبه‌روی هم می‌نشینند (${Categories.toPersianDigits(pairCount)} تیم)",
+                            fontSize = 11.sp,
+                            color = Color(0xFFBAE6FD)
+                        )
+                    }
                 }
             }
 
@@ -257,24 +270,24 @@ fun DowrSetupScreen(
                 }
             }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DsIconBadgeButton(
-                    text = "قبلی",
-                    icon = Icons.Rounded.ArrowForward,
-                    variant = GameButtonVariant.SECONDARY_BLUE,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DsSpriteButton(
+                    drawableRes = R.drawable.ui_btn_prev,
+                    contentDescription = "قبلی",
                     onClick = onBack,
                     modifier = Modifier.weight(1f),
-                    height = 54.dp,
-                    fontSizeSp = 17
+                    height = 60.dp
                 )
-                DsIconBadgeButton(
-                    text = "تأیید",
-                    icon = Icons.Rounded.ArrowBack,
-                    variant = GameButtonVariant.SUCCESS,
+                DsSpriteButton(
+                    drawableRes = R.drawable.ui_btn_confirm,
+                    contentDescription = "تأیید",
                     onClick = { step = 2 },
                     modifier = Modifier.weight(1f),
-                    height = 54.dp,
-                    fontSizeSp = 17
+                    height = 60.dp
                 )
             }
         } else {
@@ -520,15 +533,17 @@ fun DowrSetupScreen(
             }
 
             // Bottom Action Row
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DsIconBadgeButton(
-                    text = "قبلی",
-                    icon = Icons.Rounded.ArrowForward,
-                    variant = GameButtonVariant.SECONDARY_BLUE,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DsSpriteButton(
+                    drawableRes = R.drawable.ui_btn_prev,
+                    contentDescription = "قبلی",
                     onClick = { step = 1 },
-                    modifier = Modifier.weight(0.42f),
-                    height = 56.dp,
-                    fontSizeSp = 15
+                    modifier = Modifier.weight(0.38f),
+                    height = 60.dp
                 )
                 DsIconBadgeButton(
                     text = "شروع بازی (${Categories.toPersianDigits(playerCount)})",
