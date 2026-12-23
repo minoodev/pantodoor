@@ -82,6 +82,7 @@ import ir.blpsoft.pantomdoor.designsystem.tables.DsRoundTable
 import ir.blpsoft.pantomdoor.designsystem.tables.TableSkin
 import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DowrSetupScreen(
     wordRepo: WordRepository,

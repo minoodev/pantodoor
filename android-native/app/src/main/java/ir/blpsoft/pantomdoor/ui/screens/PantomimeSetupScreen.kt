@@ -1,6 +1,7 @@
 package ir.blpsoft.pantomdoor.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -82,7 +83,7 @@ import ir.blpsoft.pantomdoor.designsystem.theme.GameColors
 
 private data class TeamDraft(val name: String, val size: Int)
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun PantomimeSetupScreen(
     categoryCounts: Map<String, Int>,
