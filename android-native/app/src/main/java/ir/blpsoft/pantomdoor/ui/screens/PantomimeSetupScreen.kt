@@ -18,7 +18,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -109,11 +122,20 @@ fun PantomimeSetupScreen(
         if (step == 2) step = 1 else onBack()
     }
 
+    val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val isKeyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = 16.dp,
+                bottom = if (isKeyboardOpen) 28.dp else 110.dp
+            ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (step == 1) {
@@ -245,10 +267,12 @@ fun PantomimeSetupScreen(
                                             .background(tColor)
                                             .border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape)
                                     )
+                                    val bringIntoView = remember { BringIntoViewRequester() }
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(42.dp)
+                                            .bringIntoViewRequester(bringIntoView)
+                                            .height(44.dp)
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(Color(0xFF1A093E))
                                             .border(1.2.dp, Color(0x88FDE68A), RoundedCornerShape(12.dp))
@@ -260,6 +284,8 @@ fun PantomimeSetupScreen(
                                             onValueChange = { teamsDraft[idx] = draft.copy(name = it) },
                                             singleLine = true,
                                             cursorBrush = SolidColor(GameColors.GoldBright),
+                                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                                             textStyle = TextStyle(
                                                 color = Color.White,
                                                 fontSize = 14.sp,
@@ -267,7 +293,16 @@ fun PantomimeSetupScreen(
                                                 textAlign = TextAlign.Start,
                                                 platformStyle = PlatformTextStyle(includeFontPadding = false)
                                             ),
-                                            modifier = Modifier.fillMaxWidth()
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .onFocusChanged { state ->
+                                                    if (state.isFocused) {
+                                                        scope.launch {
+                                                            delay(220)
+                                                            bringIntoView.bringIntoView()
+                                                        }
+                                                    }
+                                                }
                                         )
                                     }
                                     if (teamsDraft.size > 2) {

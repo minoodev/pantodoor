@@ -14,10 +14,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -48,6 +51,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -135,13 +139,16 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     } else {
+                        val imeBottomPx = WindowInsets.ime.getBottom(LocalDensity.current)
+                        val isKeyboardOpen = imeBottomPx > 0
                         TheatricalStageBackground(style = backdropStyle) {
                             Box(modifier = Modifier.fillMaxSize()) {
                                 Scaffold(
                                     containerColor = Color.Transparent,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .statusBarsPadding(),
+                                        .statusBarsPadding()
+                                        .imePadding(),
                                     topBar = {
                                         CrystalTopHeaderBar(
                                             title = tab.title,
@@ -228,11 +235,14 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 // Truly floating transparent bottom action bar overlaid above the full cosmic grid!
-                                CrystalBottomActionBar(
-                                    currentTab = tab,
-                                    onSelect = { tab = it },
-                                    modifier = Modifier.align(Alignment.BottomCenter)
-                                )
+                                // Automatically hides while the soft keyboard is open so typing player names is never blocked.
+                                if (!isKeyboardOpen) {
+                                    CrystalBottomActionBar(
+                                        currentTab = tab,
+                                        onSelect = { tab = it },
+                                        modifier = Modifier.align(Alignment.BottomCenter)
+                                    )
+                                }
                             }
                         }
                     }

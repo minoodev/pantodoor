@@ -41,12 +41,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.blpsoft.pantomdoor.R
@@ -109,11 +123,20 @@ fun DowrSetupScreen(
         if (step == 2) step = 1 else onBack()
     }
 
+    val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val isKeyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = 16.dp,
+                bottom = if (isKeyboardOpen) 28.dp else 110.dp
+            ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (step == 1) {
@@ -258,10 +281,12 @@ fun DowrSetupScreen(
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf(seatA, seatB).forEach { sIdx ->
+                                        val bringIntoView = remember { BringIntoViewRequester() }
                                         Box(
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(42.dp)
+                                                .bringIntoViewRequester(bringIntoView)
+                                                .height(44.dp)
                                                 .clip(RoundedCornerShape(12.dp))
                                                 .background(Color(0xFF1A093E))
                                                 .border(1.2.dp, Color(0x88FDE68A), RoundedCornerShape(12.dp))
@@ -273,6 +298,8 @@ fun DowrSetupScreen(
                                                 onValueChange = { players[sIdx] = it },
                                                 singleLine = true,
                                                 cursorBrush = SolidColor(GameColors.GoldBright),
+                                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                                                 textStyle = TextStyle(
                                                     color = Color.White,
                                                     fontSize = 14.sp,
@@ -280,7 +307,16 @@ fun DowrSetupScreen(
                                                     textAlign = TextAlign.Center,
                                                     platformStyle = PlatformTextStyle(includeFontPadding = false)
                                                 ),
-                                                modifier = Modifier.fillMaxWidth()
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .onFocusChanged { state ->
+                                                        if (state.isFocused) {
+                                                            scope.launch {
+                                                                delay(220)
+                                                                bringIntoView.bringIntoView()
+                                                            }
+                                                        }
+                                                    }
                                             )
                                         }
                                     }
