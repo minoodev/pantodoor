@@ -51,11 +51,11 @@ export function ModeSelectView({onSelectMode, onBack, onOpenSettings}: ModeSelec
               x="130"
               y="66"
               textAnchor="middle"
-              className="font-display"
-              fontSize="66"
+              className="font-display font-black"
+              fontSize="72"
               fill="#230847"
               stroke="#230847"
-              strokeWidth="12"
+              strokeWidth="14"
               strokeLinejoin="round"
               paintOrder="stroke"
             >
@@ -66,26 +66,26 @@ export function ModeSelectView({onSelectMode, onBack, onOpenSettings}: ModeSelec
               x="130"
               y="62"
               textAnchor="middle"
-              className="font-display"
-              fontSize="66"
+              className="font-display font-black"
+              fontSize="72"
               fill="url(#dowrGoldBevel)"
               stroke="#3B125E"
-              strokeWidth="9"
+              strokeWidth="10"
               strokeLinejoin="round"
               paintOrder="stroke"
             >
               دور و
             </text>
-            {/* Crisp metallic gold foreground face with sharp cream highlight */}
+            {/* Crisp metallic gold foreground face with sharp bronze rim */}
             <text
               x="130"
               y="58"
               textAnchor="middle"
-              className="font-display"
-              fontSize="66"
+              className="font-display font-black"
+              fontSize="72"
               fill="url(#dowrGoldFace)"
               stroke="#5A2204"
-              strokeWidth="2.4"
+              strokeWidth="3.4"
               strokeLinejoin="round"
               paintOrder="stroke"
             >

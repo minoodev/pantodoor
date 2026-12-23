@@ -35,8 +35,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -88,39 +90,57 @@ fun ModeSelectScreen(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Upper plaque title: "دور و" crafted in exact 3D metallic beveled gold matching "پانتومیم"
+                // Upper plaque title: "دور و" crafted in exact chunky 3D metallic beveled gold matching "پانتومیم"
+                val density = LocalDensity.current
+                val titleFontSize = with(density) { (w * 0.145f).toSp() }
+                val outerStrokePx = with(density) { (w * 0.022f).toPx() }
+                val midStrokePx = with(density) { (w * 0.015f).toPx() }
+                val rimStrokePx = with(density) { (w * 0.0065f).toPx() }
                 Box(
                     modifier = Modifier
-                        .offset(x = w * 0.18f, y = h * 0.136f)
-                        .width(w * 0.64f)
-                        .height(h * 0.092f),
+                        .offset(x = w * 0.16f, y = h * 0.130f)
+                        .width(w * 0.68f)
+                        .height(h * 0.105f),
                     contentAlignment = Alignment.Center
                 ) {
+                    val baseTitleStyle = TextStyle(
+                        fontSize = titleFontSize,
+                        fontWeight = FontWeight.Black,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    )
+                    // Deep purple 3D outer shadow extrusion
                     Text(
                         text = "دور و",
-                        style = TextStyle(
+                        style = baseTitleStyle.copy(
                             color = Color(0xFF230847),
-                            fontSize = 38.sp,
-                            fontWeight = FontWeight.Black,
-                            drawStyle = Stroke(width = 14f, join = StrokeJoin.Round)
+                            drawStyle = Stroke(width = outerStrokePx, join = StrokeJoin.Round)
                         ),
                         maxLines = 1,
-                        modifier = Modifier.offset(y = 3.dp)
+                        modifier = Modifier.offset(y = w * 0.010f)
                     )
+                    // Mid violet-bronze 3D bevel extrusion
                     Text(
                         text = "دور و",
-                        style = TextStyle(
+                        style = baseTitleStyle.copy(
                             color = Color(0xFF3B125E),
-                            fontSize = 38.sp,
-                            fontWeight = FontWeight.Black,
-                            drawStyle = Stroke(width = 9f, join = StrokeJoin.Round)
+                            drawStyle = Stroke(width = midStrokePx, join = StrokeJoin.Round)
                         ),
                         maxLines = 1,
-                        modifier = Modifier.offset(y = 1.dp)
+                        modifier = Modifier.offset(y = w * 0.005f)
                     )
+                    // Crisp dark bronze rim outline directly around gold face
                     Text(
                         text = "دور و",
-                        style = TextStyle(
+                        style = baseTitleStyle.copy(
+                            color = Color(0xFF5A2204),
+                            drawStyle = Stroke(width = rimStrokePx, join = StrokeJoin.Round)
+                        ),
+                        maxLines = 1
+                    )
+                    // Lush metallic 3D gold gradient face
+                    Text(
+                        text = "دور و",
+                        style = baseTitleStyle.copy(
                             brush = Brush.verticalGradient(
                                 listOf(
                                     Color(0xFFFFFDE8),
@@ -129,9 +149,7 @@ fun ModeSelectScreen(
                                     Color(0xFFDF8B12),
                                     Color(0xFFB86206)
                                 )
-                            ),
-                            fontSize = 38.sp,
-                            fontWeight = FontWeight.Black
+                            )
                         ),
                         maxLines = 1
                     )
